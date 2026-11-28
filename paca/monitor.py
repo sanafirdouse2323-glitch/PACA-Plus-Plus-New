@@ -20,10 +20,6 @@ from typing import Any
 from .authority import grant_pattern_is_subset as _grant_is_subset
 from .engine import PolicyEngine
 from .ledger import OperationLedger, task_scope_key
-from .obligations import ObligationRunner
-from .parser import parse_policy_set
-from .provenance import Label
-from .runtime import ACTIONS, Capability, Decision, Request, Violation
 from .monitor_targets import (
     INTERNAL_RE,
     PATH_ACTIONS,
@@ -35,6 +31,10 @@ from .monitor_targets import (
     is_internal_host,
     match_grant,
 )
+from .obligations import ObligationRunner
+from .parser import parse_policy_set
+from .provenance import Label
+from .runtime import ACTIONS, Capability, Decision, Request, Violation
 
 CHECKS = {
     "C1": (
