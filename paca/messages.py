@@ -16,16 +16,14 @@ from typing import Any
 
 from .authority import grant_pattern_is_subset
 from .authority_runtime import (
-    _b64decode,
-    _b64encode,
     AuthorityRegistryError,
     HMACCapabilityAuthority,
+    _b64decode,
+    _b64encode,
 )
 from .durable import SQLiteProvenanceRepository
 from .memory import MemoryAccessDenied, TrustedMemoryAdapter, canonical_value_bytes
 from .provenance import Arg, Label
-
-
 
 class HMACAgentMessageCodec:
     """Sign inter-agent message envelopes while preserving Arg labels and lineage."""
