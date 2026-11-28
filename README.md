@@ -118,7 +118,7 @@ CI success and bounded TLC model checks establish results only for the tests and
 
 Use each document for one primary purpose:
 
-- **Current implementation and next work:** [security roadmap](docs/security-roadmap.md) (implementation snapshot); [seven requirements](docs/SEVEN_REQUIREMENTS_STATUS.md) (requirement-by-requirement evidence).
+- **Current implementation and next work:** [security roadmap](docs/security-roadmap.md) (frozen 28 November assessment with a separate 29 November `main` pointer); [seven requirements](docs/SEVEN_REQUIREMENTS_STATUS.md) (frozen requirement-by-requirement assessment with a current-head pointer at the top).
 - **Research:** [research programme](docs/AGENT_LIFECYCLE_SECURITY_RESEARCH.md) (question and related work); [prototype dossier](docs/RESEARCH_PROTOTYPE_DOSSIER.md) (PhD-facing synthesis); [six-point evaluation protocol](docs/SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) (study design).
 - **Target design and semantics:** [architecture specification](docs/ARCHITECTURE_SPECIFICATION.md) (proposed architecture only); [security semantics](docs/SECURITY_SEMANTICS.md); [versioned protocol contracts](contracts/v1.0.0/README.md).
 - **Implemented boundaries:** [lifecycle enforcement](docs/AGENT_LIFECYCLE_ENFORCEMENT.md); [durable lifecycle](docs/DURABLE_LIFECYCLE_SECURITY.md); [communication integration](docs/LIFECYCLE_COMMUNICATION_INTEGRATION.md); [AgentDojo](docs/agentdojo-integration.md); [PostgreSQL checkpoint adapter](docs/POSTGRES_CHECKPOINT_AND_LIFECYCLE_MODEL.md); [Linux broker deployment](docs/UNIX_BROKER_DEPLOYMENT.md).
