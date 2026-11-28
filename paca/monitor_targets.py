@@ -17,6 +17,7 @@ INTERNAL_RE = re.compile(
 )
 PATH_ACTIONS = frozenset({"read_file", "write_file", "delete_file"})
 
+
 def canonical_path_target(value: Any) -> str | None:
     """Return a lexically safe absolute POSIX path, or None for an invalid path.
 
