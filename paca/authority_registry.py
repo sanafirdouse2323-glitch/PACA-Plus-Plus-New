@@ -25,8 +25,8 @@ from .authority import (
     AuthorityLineageGraph,
     grant_pattern_is_subset,
 )
-from .json_serialization import stable_json_bytes as _canonical
 from .authority_schema import initialize_authority_schema
+from .json_serialization import stable_json_bytes as _canonical
 
 
 class AuthorityRegistryError(RuntimeError):
