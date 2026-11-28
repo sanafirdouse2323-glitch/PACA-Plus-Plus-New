@@ -15,26 +15,16 @@ from collections.abc import Iterable
 from typing import Any
 
 from .authority import grant_pattern_is_subset
-from .authority_runtime import AuthorityRegistryError, HMACCapabilityAuthority
+from .authority_runtime import (
+    AuthorityRegistryError,
+    HMACCapabilityAuthority,
+    _b64decode,
+    _b64encode,
+)
 from .durable import SQLiteProvenanceRepository
 from .memory import MemoryAccessDenied, TrustedMemoryAdapter, canonical_value_bytes
 from .provenance import Arg, Label
 
-
-def _b64encode(value: bytes) -> str:
-    import base64
-
-    return base64.urlsafe_b64encode(value).rstrip(b"=").decode("ascii")
-
-
-def _b64decode(value: str) -> bytes:
-    import base64
-
-    return base64.b64decode(
-        value + ("=" * (-len(value) % 4)),
-        altchars=b"-_",
-        validate=True,
-    )
 
 
 class HMACAgentMessageCodec:
