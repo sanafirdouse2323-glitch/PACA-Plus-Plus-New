@@ -11,6 +11,7 @@ def test_agent_runtime_legacy_and_package_imports_are_compatible():
     assert paca.memory.PACAAgentRuntime is ExtractedRuntime
     assert ExtractedRuntime.__module__ == "paca.memory"
 
+
 def test_agent_runtime_lifecycle_phase_module_export_is_compatible():
     from paca.agent_runtime import LifecyclePhase
     from paca.lifecycle import LifecyclePhase as CanonicalLifecyclePhase
