@@ -25,6 +25,7 @@ from .durable import SQLiteProvenanceRepository
 from .memory import MemoryAccessDenied, TrustedMemoryAdapter, canonical_value_bytes
 from .provenance import Arg, Label
 
+
 class HMACAgentMessageCodec:
     """Sign inter-agent message envelopes while preserving Arg labels and lineage."""
 
