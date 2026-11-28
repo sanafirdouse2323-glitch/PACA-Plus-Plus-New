@@ -59,9 +59,7 @@ def parse_filesystem_journal(
             "filesystem journal fields are incomplete or unknown"
         )
     if value["version"] != 1 or value["operation_id"] != operation_id:
-        raise ResourceCommitDenied(
-            "filesystem journal version or identity is invalid"
-        )
+        raise ResourceCommitDenied("filesystem journal version or identity is invalid")
     if value["temp_name"] != f".paca-{operation_id}.tmp":
         raise ResourceCommitDenied("filesystem journal staging filename is invalid")
     if value["backup_name"] != f"{operation_id}.bak":
@@ -99,18 +97,14 @@ def parse_filesystem_journal(
         ):
             raise ResourceCommitDenied("filesystem journal old_digest is invalid")
     elif value["old_digest"] is not None:
-        raise ResourceCommitDenied(
-            "filesystem journal has an unexpected old digest"
-        )
+        raise ResourceCommitDenied("filesystem journal has an unexpected old digest")
     relative = validate_relative_resource(
         value["resource"],
         value["tenant"],
         value["task_id"],
     )
     if relative != value["relative_path"]:
-        raise ResourceCommitDenied(
-            "filesystem journal resource path is inconsistent"
-        )
+        raise ResourceCommitDenied("filesystem journal resource path is inconsistent")
     return value
 
 
