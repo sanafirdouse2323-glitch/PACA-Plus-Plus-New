@@ -18,10 +18,10 @@ from typing import Any
 from .agent_communication import AgentCommunication
 from .authority_runtime import HMACCapabilityAuthority
 from .lifecycle import (
-    LifecyclePhase as LifecyclePhase,
     LifecycleSecurityController,
     LifecycleSecurityError,
 )
+from .lifecycle import LifecyclePhase as LifecyclePhase
 from .memory import (
     MemoryAccessDenied,
     TrustedMemoryAdapter,
