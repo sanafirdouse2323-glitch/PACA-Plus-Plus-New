@@ -17,6 +17,7 @@ from contextlib import closing
 from pathlib import Path
 
 from .provenance import Label, LineageNode, ProvenanceGraph
+from .json_serialization import stable_json_text as _canonical_json
 
 
 class ProvenanceStoreError(RuntimeError):
@@ -29,16 +30,6 @@ class ImmutableLineageConflict(ProvenanceStoreError):
 
 class LineageIntegrityError(ProvenanceStoreError):
     """Stored lineage metadata failed canonical or graph validation."""
-
-
-def _canonical_json(value: object) -> str:
-    return json.dumps(
-        value,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-        allow_nan=False,
-    )
 
 
 def _node_from_record(record: str, expected_id: str) -> LineageNode:
