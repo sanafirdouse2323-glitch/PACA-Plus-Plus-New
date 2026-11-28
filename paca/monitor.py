@@ -165,23 +165,8 @@ def canonical_path_target(value: Any) -> str | None:
 
 
 def _canonical_path_pattern(pattern: Any) -> str | None:
-    if (
-        not isinstance(pattern, str)
-        or not pattern
-        or "\x00" in pattern
-        or "\\" in pattern
-    ):
-        return None
-    if (
-        not pattern.startswith("/")
-        or pattern.startswith("//")
-        or ".." in pattern.split("/")
-    ):
-        return None
-    normalized = posixpath.normpath(pattern)
-    if not normalized.startswith("/") or normalized.startswith("//"):
-        return None
-    return normalized
+    """Use the same lexical path rules for grant patterns and request targets."""
+    return canonical_path_target(pattern)
 
 
 def host_of(value: Any) -> str:
