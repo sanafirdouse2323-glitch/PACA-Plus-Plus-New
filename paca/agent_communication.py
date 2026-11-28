@@ -205,5 +205,3 @@ class AgentCommunication:
             raise MemoryAccessDenied(
                 "lifecycle security rejected inter-agent message receiving: " + str(exc)
             ) from exc
-
-
