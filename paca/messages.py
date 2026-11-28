@@ -16,10 +16,10 @@ from typing import Any
 
 from .authority import grant_pattern_is_subset
 from .authority_runtime import (
-    AuthorityRegistryError,
-    HMACCapabilityAuthority,
     _b64decode,
     _b64encode,
+    AuthorityRegistryError,
+    HMACCapabilityAuthority,
 )
 from .durable import SQLiteProvenanceRepository
 from .memory import MemoryAccessDenied, TrustedMemoryAdapter, canonical_value_bytes
