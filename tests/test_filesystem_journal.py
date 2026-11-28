@@ -70,7 +70,9 @@ def test_filesystem_journal_parser_uses_secure_reader_and_path_validator():
 
 def test_filesystem_journal_rejects_invalid_name_before_reading_state():
     def unexpected_read(name: str, *, maximum: int) -> bytes:
-        raise AssertionError("invalid journal names must be rejected before file access")
+        raise AssertionError(
+            "invalid journal names must be rejected before file access"
+        )
 
     with pytest.raises(ResourceCommitDenied, match="journal filename is invalid"):
         parse_filesystem_journal(
