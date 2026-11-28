@@ -21,9 +21,9 @@ from .authority import grant_pattern_is_subset as _grant_is_subset
 from .engine import PolicyEngine
 from .ledger import OperationLedger, task_scope_key
 from .monitor_targets import (
-    INTERNAL_RE,
+    INTERNAL_RE as INTERNAL_RE,
     PATH_ACTIONS,
-    _canonical_path_pattern,
+    _canonical_path_pattern as _canonical_path_pattern,
     canonical_path_target,
     host_of,
     is_allowed_network_host,
