@@ -27,9 +27,7 @@ def initialize_authority_schema(
     ).fetchone()
     version = int(row["value"]) if row else 0
     if version > schema_version:
-        raise error_factory(
-            "authority database schema is newer than this package"
-        )
+        raise error_factory("authority database schema is newer than this package")
     if version < 1:
         connection.execute(
             "CREATE TABLE authority_state ("
@@ -230,8 +228,7 @@ def initialize_authority_schema(
             ).fetchall()
         }
         if (
-            not {"permit_id", "idempotency_key", "result_version"}
-            <= commit_columns
+            not {"permit_id", "idempotency_key", "result_version"} <= commit_columns
             or not {
                 "paca_resource_commit_permit_id_idx",
                 "paca_resource_commit_idempotency_idx",
@@ -249,7 +246,5 @@ def initialize_authority_schema(
         "SELECT value FROM paca_authority_meta WHERE key='authority_store_id'"
     ).fetchone()
     if store_row is None or not store_row["value"]:
-        raise error_factory(
-            "authority database store identity is missing"
-        )
+        raise error_factory("authority database store identity is missing")
     return "sqlite:" + store_row["value"]
