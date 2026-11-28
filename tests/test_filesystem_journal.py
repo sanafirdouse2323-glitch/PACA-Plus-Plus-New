@@ -65,9 +65,7 @@ def test_filesystem_journal_parser_uses_secure_reader_and_path_validator():
 
     assert parsed == record
     assert reads == [(str(record["operation_id"]) + ".json", 64 * 1024)]
-    assert validations == [
-        ("/acme/docs/report.txt", "acme", "task-1")
-    ]
+    assert validations == [("/acme/docs/report.txt", "acme", "task-1")]
 
 
 def test_filesystem_journal_rejects_invalid_name_before_reading_state():
