@@ -16,8 +16,8 @@ from collections.abc import Iterable, Iterator
 from contextlib import closing
 from pathlib import Path
 
-from .provenance import Label, LineageNode, ProvenanceGraph
 from .json_serialization import stable_json_text as _canonical_json
+from .provenance import Label, LineageNode, ProvenanceGraph
 
 
 class ProvenanceStoreError(RuntimeError):
