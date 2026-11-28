@@ -4,6 +4,7 @@
 
 This section records changes merged to `main` after the 0.3.2 packaging release. It does not claim production readiness or improved real-agent attack resistance.
 
+- Extracts the shared provider OAuth/HTTP/capture primitives and Gmail, Microsoft Graph, Slack and Qdrant read-only adapters into focused modules while preserving the legacy `providers.py` imports and pickle paths.
 - Refreshes current repository snapshot references and records the 29 November 2026 branch-protection/ruleset recheck; CI results remain tied to the commits that ran them.
 - Adds durable provenance and memory reference components, signed capability envelopes, policy epochs, revocation, per-capability and tenant/task aggregate quotas, and persistent message replay receipts.
 - Adds an optional PostgreSQL shared-primary authority registry and an Ed25519 issuer/verifier separation primitive.
