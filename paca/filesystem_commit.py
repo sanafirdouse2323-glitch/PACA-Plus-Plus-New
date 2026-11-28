@@ -21,11 +21,11 @@ from pathlib import Path
 from typing import Any
 
 from .authority_runtime import HMACCapabilityAuthority
-from .resource_commit import FencedResourceExecutor, ResourceCommitDenied
 from .filesystem_journal import (
     filesystem_receipt_matches,
     parse_filesystem_journal,
 )
+from .resource_commit import FencedResourceExecutor, ResourceCommitDenied
 from .runtime import Request
 from .secure_io import SecurePathError, SecurePathUnavailable, SecureRoot
 
