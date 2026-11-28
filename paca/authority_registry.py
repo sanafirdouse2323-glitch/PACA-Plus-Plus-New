@@ -26,6 +26,7 @@ from .authority import (
     AuthorityLineageGraph,
     grant_pattern_is_subset,
 )
+from .json_serialization import stable_json_bytes as _canonical
 
 
 class AuthorityRegistryError(RuntimeError):
@@ -67,16 +68,6 @@ class VerifiedResourceCommitPermit:
 # public logical-resource namespace. Public resource keys using this prefix are
 # rejected below so they cannot address filesystem sidecar rows.
 _INTERNAL_RESOURCE_NAMESPACE_PREFIX = "__paca_internal_resource_namespace_v1__/"
-
-
-def _canonical(value: object) -> bytes:
-    return json.dumps(
-        value,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-        allow_nan=False,
-    ).encode("utf-8")
 
 
 def _record_from_dict(data: Mapping[str, object]) -> AuthorityLineage:

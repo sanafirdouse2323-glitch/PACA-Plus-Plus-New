@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import ast
 import copy
-import json
 import time
 from collections.abc import Callable, Mapping
 from typing import Any
@@ -28,6 +27,7 @@ except ImportError as exc:  # pragma: no cover - exercised in dependency-error t
         "Install it using the paca-plus-plus[agentdojo] extra."
     ) from exc
 
+from ..json_serialization import stable_json_text as _canonical_json
 from ..monitor import Monitor
 from ..provenance import Arg, Label
 from ..runtime import Decision, Request
@@ -37,17 +37,6 @@ RAW_ARGUMENTS_KEY = "__paca_agentdojo_raw_arguments__"
 RequestBuilder = Callable[[str, dict[str, Any], Any, dict[str, Any]], Request]
 ApprovalProvider = Callable[[Request, Decision, Any, dict[str, Any]], str | None]
 ResultLabeler = Callable[[str, dict[str, Any], Any, Any, dict[str, Any]], Label]
-
-
-def _canonical_json(value: Any) -> str:
-    """Canonical JSON used to bind the PACA decision to the arguments dispatched."""
-    return json.dumps(
-        value,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-        allow_nan=False,
-    )
 
 
 def aggregate_prior_output_labels(extra_args: Mapping[str, Any]) -> Label:
