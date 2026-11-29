@@ -385,8 +385,10 @@ def _run_scenario(
             raise RuntimeError(
                 "revoked authority was not rejected by the atomic resource fence"
             )
-        if revocation_event is None or child_lineage.authority_id not in (
-            revocation_event["revoked_authority_ids"]
+        if (
+            revocation_event is None
+            or child_lineage.authority_id
+            not in (revocation_event["revoked_authority_ids"])
         ):
             raise RuntimeError("revocation fault injection did not revoke the child")
     elif content_integrity == "trusted":
