@@ -6,10 +6,8 @@ remain in :mod:`paca.ledger`. This module owns only the schema contract.
 
 from __future__ import annotations
 
-import sqlite3
 import collections.abc
 import sqlite3
-
 
 ErrorFactory = collections.abc.Callable[[str], Exception]
 
