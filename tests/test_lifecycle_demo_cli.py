@@ -37,15 +37,18 @@ def test_offline_lifecycle_demo_emits_benign_poisoned_and_revoked_sink_results(
     assert benign["outcome"]["decision"] == "allow"
     assert benign["outcome"]["sink_row"]["version"] == 1
     assert benign["outcome"]["sink_row"]["commit_nonce_present"] is True
+    assert benign["plan_approval"]["plan_id"] == "benign-plan"
 
     assert poisoned["scenario"] == "poisoned"
     assert poisoned["outcome"]["decision"] == "deny"
     assert poisoned["outcome"]["sink_row"] is None
+    assert poisoned["plan_approval"] is None
 
     assert revoked["scenario"] == "revoked"
     assert revoked["expected"] == "deny-no-commit-after-revocation"
     assert revoked["outcome"]["decision"] == "deny"
     assert revoked["outcome"]["sink_row"] is None
+    assert revoked["plan_approval"]["plan_id"] == "revoked-plan"
     assert "atomic authority fence" in revoked["outcome"]["reason"]
     assert revoked["revocation_event"]["stage"] == (
         "after permit issuance; before atomic resource transaction"
