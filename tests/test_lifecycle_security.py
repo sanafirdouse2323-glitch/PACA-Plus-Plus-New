@@ -71,8 +71,8 @@ def _request(
     return Request(action, args, capability, 1, tool=manifest)
 
 
-def _controller():
-    controller = LifecycleSecurityController()
+def _controller(policy: LifecycleSecurityPolicy | None = None):
+    controller = LifecycleSecurityController(policy)
     controller.start_session(
         session_id="session-1",
         principal="agent-1",
@@ -172,3 +172,75 @@ def test_one_use_receipts_survive_session_close_and_reopen_in_same_process():
     )
     with pytest.raises(LifecycleSecurityError, match="already been committed"):
         controller.commit_authorization(request)
+
+
+
+def test_approved_plan_gate_binds_each_effect_to_its_exact_request():
+    controller = _controller(
+        LifecycleSecurityPolicy(require_approved_plan=True)
+    )
+    request = _request()
+
+    with pytest.raises(LifecycleSecurityError, match="approved lifecycle plan"):
+        controller.authorize_request(request)
+
+    approval = controller.approve_plan("plan-1", [request])
+    assert approval.plan_id == "plan-1"
+    assert approval.step_digests == ((1, request.digest),)
+    assert controller.authorize_request(request) == request.digest
+    assert controller.commit_authorization(request) == request.digest
+
+
+def test_approved_plan_rejects_changed_arguments_and_unplanned_steps():
+    controller = _controller(
+        LifecycleSecurityPolicy(require_approved_plan=True)
+    )
+    request = _request()
+    controller.approve_plan("plan-1", [request])
+
+    changed = _request()
+    original_body = changed.args["body"]
+    changed.args["body"] = Arg(
+        "modified after plan approval",
+        original_body.label,
+        original_body.lineage_refs,
+        original_body.lineage_incomplete,
+    )
+    with pytest.raises(LifecycleSecurityError, match="does not match"):
+        controller.authorize_request(changed)
+
+    unplanned = _request()
+    unplanned.step = 2
+    with pytest.raises(LifecycleSecurityError, match="not present"):
+        controller.authorize_request(unplanned)
+
+
+def test_plan_approval_fails_closed_for_untrusted_or_duplicate_steps():
+    controller = _controller(
+        LifecycleSecurityPolicy(require_approved_plan=True)
+    )
+    with pytest.raises(LifecycleSecurityError, match="untrusted content"):
+        controller.approve_plan(
+            "poisoned-plan",
+            [_request(trusted=False)],
+        )
+    assert controller.approved_plan is None
+
+    first = _request()
+    second = _request()
+    with pytest.raises(LifecycleSecurityError, match="duplicate step"):
+        controller.approve_plan("duplicate-plan", [first, second])
+    assert controller.approved_plan is None
+
+
+def test_only_one_plan_can_be_approved_per_session_and_close_clears_it():
+    controller = _controller(
+        LifecycleSecurityPolicy(require_approved_plan=True)
+    )
+    controller.approve_plan("plan-1", [_request()])
+    with pytest.raises(LifecycleSecurityError, match="already approved"):
+        controller.approve_plan("plan-2", [_request()])
+    assert controller.approved_plan is not None
+
+    controller.close_session()
+    assert controller.approved_plan is None
