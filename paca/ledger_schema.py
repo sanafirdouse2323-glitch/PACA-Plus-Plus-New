@@ -55,6 +55,8 @@ def create_operation_ledger_schema(conn: sqlite3.Connection) -> None:
         );
         """
     )
+
+
 def validate_operation_ledger_schema(
     conn: sqlite3.Connection,
     *,
@@ -124,10 +126,7 @@ def validate_operation_ledger_schema(
             "operations",
             "tokens",
         ):
-            if (
-                conn.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone()
-                is not None
-            ):
+            if conn.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() is not None:
                 populated = True
                 break
         if populated:
@@ -179,8 +178,7 @@ def validate_operation_ledger_schema(
             "consumed_at REAL)"
         )
         conn.execute(
-            "CREATE INDEX operations_task_created "
-            "ON operations(task_scope, created_at)"
+            "CREATE INDEX operations_task_created ON operations(task_scope, created_at)"
         )
         conn.execute(
             "INSERT INTO ledger_meta(key,value) VALUES('schema_version','3') "
