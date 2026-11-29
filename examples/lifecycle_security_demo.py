@@ -20,7 +20,12 @@ from unittest.mock import patch
 from paca.agent_runtime import PACAAgentRuntime
 from paca.authority_runtime import HMACCapabilityAuthority, SQLiteAuthorityRegistry
 from paca.durable import SQLiteProvenanceRepository
-from paca.lifecycle import LifecyclePhase, LifecycleSecurityController
+from paca.lifecycle import (
+    LifecyclePhase,
+    LifecycleSecurityController,
+    LifecycleSecurityError,
+    LifecycleSecurityPolicy,
+)
 from paca.memory import (
     HMACAgentMessageCodec,
     MemoryAccessDenied,
@@ -275,7 +280,14 @@ def _run_scenario(
     child_lineage = child.capability.authority_lineage
     if child_lineage is None:
         raise RuntimeError("delegated capability lost immutable authority lineage")
-    worker_lifecycle = LifecycleSecurityController(clock=clock)
+    worker_lifecycle = LifecycleSecurityController(
+        LifecycleSecurityPolicy(
+            allowed_actions=frozenset({"write_file"}),
+            allowed_tools=frozenset({"write_file"}),
+            require_approved_plan=True,
+        ),
+        clock=clock,
+    )
     worker_lifecycle.start_session(
         session_id=f"{scenario}-worker-session",
         principal=CHILD_PRINCIPAL,
@@ -305,6 +317,13 @@ def _run_scenario(
         tool=write_tool,
     )
     worker_lifecycle.observe(
+        LifecyclePhase.PLAN,
+        "typed_effect_plan_candidate",
+        subject="write_file",
+        digest=request.digest,
+        trusted=False,
+    )
+    worker_lifecycle.observe(
         LifecyclePhase.TOOL,
         "fixed_demo_executor_request",
         subject="write_file",
@@ -315,7 +334,20 @@ def _run_scenario(
     executor = SQLiteFencedResourceExecutor(authority)
     outcome: dict[str, Any]
     revocation_event: dict[str, Any] | None = None
+    plan_approval: dict[str, Any] | None = None
     try:
+        approved = worker_lifecycle.approve_plan(
+            f"{scenario}-plan",
+            [request],
+        )
+        plan_approval = {
+            "plan_id": approved.plan_id,
+            "digest": approved.digest,
+            "step_digests": [
+                {"step": step, "request_digest": digest}
+                for step, digest in approved.step_digests
+            ],
+        }
         if revoke_before_commit:
             # Deterministic fault injection at the resource-registry boundary:
             # execute_effect has authorised the request and issued its short-
@@ -371,7 +403,7 @@ def _run_scenario(
                 else None
             ),
         }
-    except (MemoryAccessDenied, ResourceCommitDenied) as exc:
+    except (LifecycleSecurityError, MemoryAccessDenied, ResourceCommitDenied) as exc:
         row = _resource_row(registry, RESOURCE)
         outcome = {
             "decision": "deny",
@@ -411,6 +443,7 @@ def _run_scenario(
             else "deny-no-commit"
         ),
         "outcome": outcome,
+        "plan_approval": plan_approval,
         "revocation_event": revocation_event,
         "sender_lifecycle_events": _event_rows(sender_lifecycle),
         "worker_lifecycle_events": _event_rows(worker_lifecycle),
@@ -445,7 +478,8 @@ def main() -> int:
                 "poisoned": "Untrusted source content was denied before any resource row was committed.",
                 "revoked": "A previously authorised delegated capability was revoked after permit issuance; the atomic local resource fence rejected the stale permit and committed no row.",
                 "limits": [
-                    "The plan is a deterministic fixture, not an LLM planning result.",
+                    "The plan is a deterministic typed-request fixture, not an LLM planning result.",
+                    "The optional plan gate binds the exact approved PACA Request digest to its execution step; it does not inspect hidden model reasoning.",
                     "The connector identity and integrity labels are trusted host configuration.",
                     "The example uses HMAC demonstration keys and a permissive memory metadata callback.",
                     "The SQLite resource is a local logical sink, not a real filesystem or remote provider.",
