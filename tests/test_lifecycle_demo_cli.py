@@ -6,7 +6,9 @@ import sys
 from pathlib import Path
 
 
-def test_offline_lifecycle_demo_emits_benign_poisoned_and_revoked_sink_results(tmp_path):
+def test_offline_lifecycle_demo_emits_benign_poisoned_and_revoked_sink_results(
+    tmp_path,
+):
     repository_root = Path(__file__).resolve().parents[1]
     script = repository_root / "examples" / "lifecycle_security_demo.py"
     report_path = tmp_path / "lifecycle-demo.json"
