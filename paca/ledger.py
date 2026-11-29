@@ -24,7 +24,7 @@ from typing import (
 )
 
 from .ledger_schema import (
-    initialize_operation_ledger_schema,
+    create_operation_ledger_schema,
     validate_operation_ledger_schema,
 )
 
@@ -166,7 +166,8 @@ class SQLiteOperationLedger:
             try:
                 conn.execute("PRAGMA journal_mode = WAL")
                 conn.execute("PRAGMA synchronous = FULL")
-                initialize_operation_ledger_schema(conn, error_factory=LedgerError)
+                create_operation_ledger_schema(conn)
+                self._validate_scope_schema(conn)
                 return
             except sqlite3.OperationalError as exc:
                 if "locked" not in str(exc).lower() or time.monotonic() >= deadline:

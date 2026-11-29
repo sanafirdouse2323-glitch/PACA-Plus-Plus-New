@@ -8,7 +8,7 @@ import pytest
 from paca import memory as memory_compat
 from paca import unix_broker as broker_compat
 from paca.ledger import LedgerError, SQLiteOperationLedger
-from paca.ledger_schema import initialize_operation_ledger_schema
+from paca.ledger_schema import create_operation_ledger_schema
 from paca.memory_store import (
     MemoryIntegrityError as StoreIntegrityError,
     SQLiteMemoryValueStore as Store,
@@ -100,7 +100,8 @@ def test_ledger_schema_extraction_keeps_safe_migration_and_legacy_guard(tmp_path
             "INSERT INTO task_state(task_id, strikes) VALUES('shared-task', 2)"
         )
         with pytest.raises(LedgerError, match="legacy or inconsistent"):
-            initialize_operation_ledger_schema(legacy, error_factory=LedgerError)
+            create_operation_ledger_schema(legacy)
+            SQLiteOperationLedger._validate_scope_schema(legacy)
         row = legacy.execute(
             "SELECT task_id, strikes FROM task_state"
         ).fetchone()

@@ -13,12 +13,8 @@ from collections.abc import Callable
 ErrorFactory = Callable[[str], Exception]
 
 
-def initialize_operation_ledger_schema(
-    conn: sqlite3.Connection,
-    *,
-    error_factory: ErrorFactory,
-) -> None:
-    """Create the base tables, then validate or safely migrate their schema."""
+def create_operation_ledger_schema(conn: sqlite3.Connection) -> None:
+    """Create the base operation-ledger tables if they do not already exist."""
     conn.executescript(
         """
         CREATE TABLE IF NOT EXISTS capability_state (
@@ -60,9 +56,6 @@ def initialize_operation_ledger_schema(
         );
         """
     )
-    validate_operation_ledger_schema(conn, error_factory=error_factory)
-
-
 def validate_operation_ledger_schema(
     conn: sqlite3.Connection,
     *,
