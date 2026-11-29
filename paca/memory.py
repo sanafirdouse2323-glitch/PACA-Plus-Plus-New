@@ -1,8 +1,7 @@
-"""Trusted memory and connector adapters for PACA++ New.
+"""Trusted memory policy and connector adapters for PACA++ New.
 
-The SQLite value table is separate from lineage metadata. Inter-agent message
-handling lives in :mod:`paca.messages`; this module owns memory storage and policy.
-Reads consult metadata,
+Immutable SQLite value storage lives in :mod:`paca.memory_store`, separate from lineage
+metadata. Inter-agent message handling lives in :mod:`paca.messages`. Reads consult metadata,
 authorization, revocation and authority state before fetching the value bytes. Python
 object boundaries are not host-security boundaries: deployments must keep the value
 database and adapter credentials inaccessible to agent-controlled code.
