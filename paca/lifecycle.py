@@ -12,6 +12,7 @@ process APIs safe by itself.
 from __future__ import annotations
 
 import contextlib
+import copy
 import hashlib
 import json
 import re
@@ -305,13 +306,16 @@ class LifecycleSecurityController:
         with self._lock:
             if self._session is None:
                 return
+            session = self._session
+            # Invalidate plan bindings before calling the trusted audit sink,
+            # which may re-enter the controller.
+            self._approved_plan = None
             self._emit(
                 LifecyclePhase.SHUTDOWN,
                 "close",
                 "allow",
-                subject=self._session.session_id,
+                subject=session.session_id,
             )
-            self._approved_plan = None
             self._session = None
 
     def observe(
@@ -525,7 +529,26 @@ class LifecycleSecurityController:
                         "lifecycle plan contains a duplicate step number"
                     )
                 seen_steps.add(request.step)
-                digest = self._assert_request(request, check_approved_plan=False)
+                try:
+                    original_digest = request.digest
+                    snapshot = copy.deepcopy(request)
+                    snapshot_digest = snapshot.digest
+                except Exception as exc:
+                    raise LifecycleSecurityError(
+                        "plan step could not be safely snapshotted"
+                    ) from exc
+                if snapshot_digest != original_digest:
+                    raise LifecycleSecurityError(
+                        "plan step changed while it was being snapshotted"
+                    )
+                digest = self._assert_request(
+                    snapshot,
+                    check_approved_plan=False,
+                )
+                if digest != original_digest:
+                    raise LifecycleSecurityError(
+                        "plan step changed during lifecycle validation"
+                    )
                 if self._stopped_reason is not None or self._session is not session:
                     raise LifecycleSecurityError(
                         "active lifecycle session changed while the plan was being approved"
