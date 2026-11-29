@@ -12,11 +12,13 @@ process APIs safe by itself.
 from __future__ import annotations
 
 import contextlib
+import hashlib
+import json
 import re
 import threading
 import time
 from collections import deque
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from typing import NoReturn, TypeVar
@@ -70,6 +72,8 @@ class LifecycleSecurityPolicy:
     )
     require_authority_lineage: bool = True
     require_tool_implementation_digest: bool = True
+    require_approved_plan: bool = False
+    max_plan_steps: int = 64
     max_audit_events: int = 4096
     # Bound process-local replay memory. Exhaustion fails closed; receipts are
     # deliberately not evicted because eviction would re-enable duplicate commits.
@@ -91,6 +95,14 @@ class LifecycleSecurityPolicy:
                 "unknown lifecycle effect classes: "
                 + ", ".join(sorted(unknown_classes - known_classes))
             )
+        if not isinstance(self.require_approved_plan, bool):
+            raise TypeError("require_approved_plan must be a boolean")
+        if (
+            isinstance(self.max_plan_steps, bool)
+            or not isinstance(self.max_plan_steps, int)
+            or not 1 <= self.max_plan_steps <= 256
+        ):
+            raise ValueError("max_plan_steps must be between 1 and 256")
         if not isinstance(self.require_authority_lineage, bool):
             raise TypeError("require_authority_lineage must be a boolean")
         if not isinstance(self.require_tool_implementation_digest, bool):
@@ -135,6 +147,21 @@ class LifecycleAuditEvent:
     created_at: float
 
 
+@dataclass(frozen=True)
+class LifecyclePlanApproval:
+    """Metadata-only approval binding typed plan steps to exact PACA requests."""
+
+    plan_id: str
+    session_id: str
+    principal: str
+    tenant: str
+    task_id: str
+    purpose: str
+    policy_epoch: int | None
+    digest: str
+    step_digests: tuple[tuple[int, str], ...]
+
+
 class LifecycleSecurityController:
     """Enforce and audit the PACA-owned part of an agent lifecycle.
 
@@ -163,6 +190,7 @@ class LifecycleSecurityController:
         )
         self._used_effects: set[str] = set()
         self._session: LifecycleSession | None = None
+        self._approved_plan: LifecyclePlanApproval | None = None
         self._stopped_reason: str | None = None
         self._sequence = 0
         self._lock = threading.RLock()
@@ -171,6 +199,12 @@ class LifecycleSecurityController:
     def session(self) -> LifecycleSession | None:
         with self._lock:
             return self._session
+
+    @property
+    def approved_plan(self) -> LifecyclePlanApproval | None:
+        """Return the immutable metadata for the active approved plan, if any."""
+        with self._lock:
+            return self._approved_plan
 
     @property
     def stopped(self) -> bool:
@@ -277,6 +311,7 @@ class LifecycleSecurityController:
                 "allow",
                 subject=self._session.session_id,
             )
+            self._approved_plan = None
             self._session = None
 
     def observe(
@@ -438,7 +473,127 @@ class LifecycleSecurityController:
         )
         raise LifecycleSecurityError(reason)
 
-    def _assert_request(self, request: Request) -> str:
+    def approve_plan(
+        self,
+        plan_id: str,
+        requests: Sequence[Request],
+    ) -> LifecyclePlanApproval:
+        """Approve bounded typed steps before any planned effect executes.
+
+        Each step is bound to Request.digest, including exact arguments,
+        provenance labels/lineage, authority snapshot, step number and tool
+        manifest. The caller must derive these fields from trusted adapters;
+        this method does not inspect model reasoning or authenticate the host.
+        """
+        self._required_text("plan_id", plan_id)
+        if isinstance(requests, (str, bytes)) or not isinstance(requests, Sequence):
+            raise TypeError("requests must be a finite sequence of typed PACA Requests")
+        candidates = tuple(requests)
+        if not candidates:
+            raise ValueError("a lifecycle plan must contain at least one step")
+        if len(candidates) > self.policy.max_plan_steps:
+            raise LifecycleSecurityError("lifecycle plan exceeds the configured step limit")
+
+        with self._lock:
+            if self._stopped_reason is not None:
+                raise LifecycleSecurityError("lifecycle controller is stopped")
+            session = self._session
+            if session is None:
+                raise LifecycleSecurityError("an active lifecycle session is required")
+            if self._approved_plan is not None:
+                raise LifecycleSecurityError(
+                    "a lifecycle plan is already approved for this session"
+                )
+
+            step_digests: list[tuple[int, str]] = []
+            seen_steps: set[int] = set()
+            for request in candidates:
+                if not isinstance(request, Request):
+                    raise LifecycleSecurityError(
+                        "lifecycle plans require typed PACA Request steps"
+                    )
+                if (
+                    isinstance(request.step, bool)
+                    or not isinstance(request.step, int)
+                    or request.step < 0
+                ):
+                    raise LifecycleSecurityError(
+                        "lifecycle plan step numbers must be non-negative integers"
+                    )
+                if request.step in seen_steps:
+                    raise LifecycleSecurityError(
+                        "lifecycle plan contains a duplicate step number"
+                    )
+                seen_steps.add(request.step)
+                digest = self._assert_request(request, check_approved_plan=False)
+                if self._stopped_reason is not None or self._session is not session:
+                    raise LifecycleSecurityError(
+                        "active lifecycle session changed while the plan was being approved"
+                    )
+                step_digests.append((request.step, digest))
+
+            step_digests.sort()
+            plan_payload = {
+                "plan_id": plan_id,
+                "session_id": session.session_id,
+                "principal": session.principal,
+                "tenant": session.tenant,
+                "task_id": session.task_id,
+                "purpose": session.purpose,
+                "policy_epoch": session.policy_epoch,
+                "steps": [[step, digest] for step, digest in step_digests],
+            }
+            plan_bytes = json.dumps(
+                plan_payload,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+                allow_nan=False,
+            ).encode("utf-8")
+            approval = LifecyclePlanApproval(
+                plan_id=plan_id,
+                session_id=session.session_id,
+                principal=session.principal,
+                tenant=session.tenant,
+                task_id=session.task_id,
+                purpose=session.purpose,
+                policy_epoch=session.policy_epoch,
+                digest=hashlib.sha256(plan_bytes).hexdigest(),
+                step_digests=tuple(step_digests),
+            )
+
+            # Reserve before invoking the trusted audit sink, which may re-enter.
+            self._approved_plan = approval
+            try:
+                self._emit(
+                    LifecyclePhase.PLAN,
+                    "approve",
+                    "allow",
+                    subject=plan_id,
+                    digest=approval.digest,
+                )
+            except Exception:
+                if self._approved_plan is approval:
+                    self._approved_plan = None
+                raise
+            if (
+                self._stopped_reason is not None
+                or self._session is not session
+                or self._approved_plan is not approval
+            ):
+                if self._approved_plan is approval:
+                    self._approved_plan = None
+                raise LifecycleSecurityError(
+                    "active lifecycle session changed during plan approval"
+                )
+            return approval
+
+    def _assert_request(
+        self,
+        request: Request,
+        *,
+        check_approved_plan: bool = True,
+    ) -> str:
         if not isinstance(request, Request):
             raise LifecycleSecurityError("lifecycle requires a typed PACA Request")
         if self._stopped_reason is not None:
@@ -524,6 +679,31 @@ class LifecycleSecurityController:
             digest = request.digest
         except Exception as exc:
             self._reject(request, f"request digest could not be computed: {exc}")
+        if check_approved_plan and self.policy.require_approved_plan:
+            approval = self._approved_plan
+            if approval is None or approval.session_id != session.session_id:
+                self._reject(
+                    request,
+                    "effect request is not covered by an approved lifecycle plan",
+                )
+            expected_digest = next(
+                (
+                    planned_digest
+                    for planned_step, planned_digest in approval.step_digests
+                    if planned_step == request.step
+                ),
+                None,
+            )
+            if expected_digest is None:
+                self._reject(
+                    request,
+                    "effect request step is not present in the approved lifecycle plan",
+                )
+            if digest != expected_digest:
+                self._reject(
+                    request,
+                    "effect request does not match the approved lifecycle plan step",
+                )
         self._emit(
             LifecyclePhase.EFFECT,
             "authorize",
@@ -564,6 +744,7 @@ class LifecycleSecurityController:
 
 __all__ = [
     "LifecycleAuditEvent",
+    "LifecyclePlanApproval",
     "LifecyclePhase",
     "LifecycleSecurityController",
     "LifecycleSecurityError",
