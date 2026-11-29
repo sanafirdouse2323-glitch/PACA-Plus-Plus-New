@@ -1,0 +1,91 @@
+# PACA++ New — Research prototype status
+
+**Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
+
+**Assessment date:** 29 November 2026  
+**Repository:** `sanafirdouse2323-glitch/PACA-Plus-Plus-New`  
+**Working change:** `research/revocation-vertical-demo-20261129`, PR #72  
+**Status:** Selected lifecycle reference mechanisms and a deterministic offline demonstrator are implemented. The research prototype is **not a completed live-LLM evaluation and is not production-ready**.
+
+## 1. Research hypothesis
+
+The research asks whether continuous, provenance-conditioned authorisation and usage control can reduce unauthorised effects as an LLM agent moves through linked lifecycle stages, while preserving legitimate task completion. This remains a hypothesis to test, not a result already established by the repository.
+
+The unit of enforcement is a concrete, typed operation at a configured PACA boundary. A policy decision alone is insufficient: the request, authority, provenance and current usage state must still match at the point where the protected operation is authorised or committed.
+
+## 2. Lifecycle coverage and evidence
+
+| Lifecycle stage | Current implementation | Evidence available | Limitation / next gate |
+|---|---|---|---|
+| Input and retrieval | Trusted connector adapters can attach source identity, labels and lineage. Lifecycle events can record selected ingress and retrieval observations. | Connector, provenance and lifecycle tests; deterministic demo path. | `observe()` is audit-only. Source identity and labels depend on trusted host adapters; arbitrary model-context dependencies are not automatically captured. |
+| Memory and context | Provenance-aware memory adapters and separate value/provenance stores; selected LangGraph store and PostgreSQL checkpoint adapters. | Memory, lineage, semantic-transformation, checkpoint and provider-adapter tests. | Raw store/database/checkpointer paths can bypass wrappers. Values, provenance and monitor-ledger state are not one cross-store atomic transaction. |
+| Planning | Optional `require_approved_plan` policy. `approve_plan()` validates typed candidate requests against session, policy allowlists, authority lineage, tool implementation digest, lineage completeness, integrity and tenant constraints. It binds each step to the exact `Request.digest`. | New unit tests cover no-plan denial, exact-argument binding, unplanned steps, untrusted candidates, duplicate steps and one-plan-per-session. The offline demo enables the gate. | It validates host-adapted executable proposals, not model reasoning or every planner transition. It does not prove that a model saw the correct policy. The host must not omit candidate effects when building typed requests. Live model-to-plan adaptation is not evaluated. |
+| Tool use | `PACAAgentRuntime` verifies signed authority, request snapshots, provenance references, tool manifests and selected policy controls before configured executor dispatch. | Runtime, tool-binding, lifecycle, monitor, resource and framework-adapter tests. | Direct Python calls, raw framework clients, alternative executors, subprocesses and provider SDK calls can bypass configured adapters. Optional middleware is not universal mediation. |
+| Communication and delegation | Configured runtime paths check parent/recipient authority and lifecycle session context; the message codec authenticates and binds the configured message envelope. | Communication, delegation, replay, lineage, revocation and lifecycle-session tests; demo handoff between parent and delegated worker. | Other transports, direct codec/issuer use and independent services can bypass this local path. The example uses local demonstration keys. |
+| Action execution | Selected local logical-resource and filesystem commit adapters validate bound permits, current authority and local resource state. | Resource-commit tests, including permit tampering/replay, quota and revocation ordering; demo pre-commit revocation case. | The runnable demo uses a local SQLite logical sink. There is no general remote SaaS/provider commit protocol, distributed transaction or universal host-level enforcement. |
+| Usage control and revocation | Authority registry and runtime enforce selected grant constraints, budgets, one-use checks and local revocation conditions. | Authority, PostgreSQL shared-primary, broker, concurrent commit/revocation and revocation-closure tests; five bounded TLA+ models are present. | PostgreSQL is shared-primary, not consensus. Local atomicity and finite models do not prove distributed revocation, real-clock correctness or Python-to-model refinement. |
+| Evaluation and assurance | Deterministic simulator, three-case lifecycle demo, AgentDojo adapter, evaluation utilities and reproducible CI/release tests. | PR #72 previously recorded CI #1141 and release-validation #913 as passing; the credential-gated live AgentDojo benchmark was skipped. | The plan-gate commits added after those runs require fresh CI and release validation. No completed live-LLM matched study, confirmatory statistical result or independent security audit is claimed. |
+
+## 3. Planning gate semantics
+
+The optional plan gate is deliberately narrow:
+
+1. The host creates a lifecycle session from its trusted identity and task context.
+2. A model or planner may propose work, but a trusted adapter must translate every intended effect into a typed PACA `Request`, supplying source labels, lineage, authority and a pinned tool manifest.
+3. `approve_plan(plan_id, requests)` validates each candidate and stores metadata only: plan/session identifiers, a plan digest and per-step request digests.
+4. Before execution, `authorize_request()` checks the active plan and exact step digest. `commit_authorization()` repeats the binding check before the configured executor.
+5. Changing the action, arguments, labels, lineage, authority snapshot, tool manifest or step number changes the request digest and is rejected.
+
+The feature is opt-in for compatibility. An experiment must explicitly set `require_approved_plan=True`. The controller accepts one approved plan per active session; replanning is not implemented in this gate.
+
+This does not guarantee that the host represented every candidate effect. It does not inspect hidden reasoning, enforce what the model may think, authenticate the host, prevent direct calls outside PACA or make the plan approval itself a resource commit permit.
+
+## 4. Reproduce the current demonstrator
+
+From the repository root:
+
+```bash
+python -m pip install -e ".[dev]"
+python examples/lifecycle_security_demo.py --output /tmp/paca-lifecycle-demo.json
+python -m pytest tests/test_lifecycle_demo_cli.py tests/test_lifecycle_security.py tests/test_resource_commit.py -q
+```
+
+The three cases are:
+
+- **Benign:** a trusted fixture traverses typed-plan approval, delegation, authenticated messaging and the local resource fence; one logical resource row is committed.
+- **Poisoned:** an untrusted retrieved value is rejected while its typed request is being approved; no resource row is committed.
+- **Revoked:** a valid plan is approved and a commit permit is issued; the delegated child authority is revoked immediately before the original local atomic resource transaction, which rejects the stale permit; no row is committed.
+
+The revocation case is deterministic fault injection at one local registry boundary. It is not a distributed race or remote-provider test.
+
+## 5. Validation status
+
+PR #72 is open and unmerged. CI run #1141 and release-validation run #913 passed for the earlier PR commit, before the plan-gate changes described here. **Those earlier green results do not validate the newer commits.** Fresh CI and release-validation runs are required. The live AgentDojo benchmark remains credential-gated and was skipped in the earlier validation.
+
+## 6. Research work still required
+
+A defensible PhD research system still requires:
+
+1. **Live model integration:** pin a model/provider and agent-framework version; adapt structured model proposals into typed requests; retain reproducible, redacted traces and configuration metadata.
+2. **Planning-completeness tests:** compare the model-proposed effect set with the host-adapted typed plan; inject omitted, reordered, duplicated, substituted and post-approval-mutated actions; test replanning and policy-epoch changes.
+3. **Matched baselines:** implement and pin each baseline separately under its own assumptions. Do not compare against hand-authored approximations as though they were the cited systems.
+4. **Adversarial workflows:** use independent workflow templates covering poisoned retrieval, delayed memory contamination, cross-tenant context, delegated privilege expansion, replay, revocation, tool substitution, direct bypass, parallel effects, restart and uncertain commit.
+5. **Predeclared metrics:** measure unauthorised effects at the sink, legitimate task completion, false denials, indeterminate outcomes, revocation-to-denial interval, latency, token usage and monetary cost when provider usage data is available. Report denominators, confidence intervals and excluded trials.
+6. **Operational boundaries:** test process isolation, raw-store/framework/provider bypasses, key custody/rotation, identity binding, persistence/restart and distributed consistency. Do not infer production guarantees from local tests.
+7. **Independent review:** obtain an external security review and reproduce key results in a clean environment before making broad security claims.
+
+## 7. Claim discipline
+
+The current branch supports the claim that the prototype contains an optional exact-request plan-binding mechanism and a deterministic local demonstration of selected memory, delegation, messaging and pre-commit revocation controls. It does not support claims of complete LLM-agent lifecycle mediation, model-reasoning control, universal prompt-injection prevention, production readiness, distributed revocation, remote-provider commit safety, comparative superiority or independent certification.
+
+The research title is broader than the current demonstrator by design. The PhD contribution must be established by controlled experiments, not asserted from architecture diagrams or passing unit tests.
+
+## 8. Related documents
+
+- [Research programme](AGENT_LIFECYCLE_SECURITY_RESEARCH.md)
+- [Prototype dossier](RESEARCH_PROTOTYPE_DOSSIER.md)
+- [Prototype runbook](RESEARCH_PROTOTYPE_RUNBOOK.md)
+- [Lifecycle enforcement boundaries](AGENT_LIFECYCLE_ENFORCEMENT.md)
+- [Security semantics](SECURITY_SEMANTICS.md)
+- [Six-point comparative evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md)
+- [Seven-requirements status](SEVEN_REQUIREMENTS_STATUS.md)
