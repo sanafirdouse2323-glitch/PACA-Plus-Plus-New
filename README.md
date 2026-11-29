@@ -35,7 +35,7 @@ python -m pip install -e ".[dev]"
 python examples/lifecycle_security_demo.py --output /tmp/paca-lifecycle-demo.json
 ```
 
-This deterministic, local SQLite example runs one trusted and one untrusted source through selected retrieval, delegation, messaging and resource-write paths. It uses fixed test data, demonstration HMAC keys and a permissive test metadata callback. It does not call an LLM or external provider and is not a deployment recipe. See [the communication integration notes](docs/LIFECYCLE_COMMUNICATION_INTEGRATION.md).
+This deterministic, local SQLite example runs three cases through selected retrieval, delegation, messaging and resource-write paths: trusted input commits, untrusted input is denied, and a delegated capability revoked after permit issuance is denied by the atomic pre-commit fence. The revocation case uses deterministic fault injection at the registry boundary. It uses fixed test data, demonstration HMAC keys and a permissive test metadata callback. It does not call an LLM or external provider and is not a deployment recipe. See the [research prototype runbook](docs/RESEARCH_PROTOTYPE_RUNBOOK.md) and [communication integration notes](docs/LIFECYCLE_COMMUNICATION_INTEGRATION.md).
 
 ## What is implemented
 
@@ -119,7 +119,7 @@ CI success and bounded TLC model checks establish results only for the tests and
 Use each document for one primary purpose:
 
 - **Current implementation and next work:** [security roadmap](docs/security-roadmap.md) (frozen 28 November assessment with a separate 29 November pre-documentation code-baseline pointer); [seven requirements](docs/SEVEN_REQUIREMENTS_STATUS.md) (frozen requirement-by-requirement assessment with the same code-baseline pointer at the top).
-- **Research:** [research programme](docs/AGENT_LIFECYCLE_SECURITY_RESEARCH.md) (question and related work); [prototype dossier](docs/RESEARCH_PROTOTYPE_DOSSIER.md) (PhD-facing synthesis); [six-point evaluation protocol](docs/SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) (study design).
+- **Research:** [research programme](docs/AGENT_LIFECYCLE_SECURITY_RESEARCH.md) (question and related work); [prototype dossier](docs/RESEARCH_PROTOTYPE_DOSSIER.md) (PhD-facing synthesis); [prototype runbook](docs/RESEARCH_PROTOTYPE_RUNBOOK.md) (reproducible local demonstration and interpretation); [six-point evaluation protocol](docs/SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) (study design).
 - **Target design and semantics:** [architecture specification](docs/ARCHITECTURE_SPECIFICATION.md) (proposed architecture only); [security semantics](docs/SECURITY_SEMANTICS.md); [versioned protocol contracts](contracts/v1.0.0/README.md).
 - **Implemented boundaries:** [lifecycle enforcement](docs/AGENT_LIFECYCLE_ENFORCEMENT.md); [durable lifecycle](docs/DURABLE_LIFECYCLE_SECURITY.md); [communication integration](docs/LIFECYCLE_COMMUNICATION_INTEGRATION.md); [AgentDojo](docs/agentdojo-integration.md); [PostgreSQL checkpoint adapter](docs/POSTGRES_CHECKPOINT_AND_LIFECYCLE_MODEL.md); [Linux broker deployment](docs/UNIX_BROKER_DEPLOYMENT.md).
 - **Evaluations and historical records:** [Phase A baseline audit](docs/LIFECYCLE_PHASE_A_BASELINE_AUDIT.md) and [Phase 1 adversarial audit](docs/ADVERSARIAL_SECURITY_AUDIT_PHASE_1.md) are historical snapshots, not current full-repository audits; [containment evaluation](docs/CONTAINMENT_EVALUATION.md); [policy continuity](docs/POLICY_CONTINUITY_EVALUATION.md).
