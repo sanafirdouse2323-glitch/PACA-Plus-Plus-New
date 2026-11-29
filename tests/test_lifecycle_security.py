@@ -173,12 +173,8 @@ def test_one_use_receipts_survive_session_close_and_reopen_in_same_process():
     with pytest.raises(LifecycleSecurityError, match="already been committed"):
         controller.commit_authorization(request)
 
-
-
 def test_approved_plan_gate_binds_each_effect_to_its_exact_request():
-    controller = _controller(
-        LifecycleSecurityPolicy(require_approved_plan=True)
-    )
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
     request = _request()
 
     with pytest.raises(LifecycleSecurityError, match="approved lifecycle plan"):
