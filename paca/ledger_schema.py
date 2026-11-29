@@ -7,10 +7,11 @@ remain in :mod:`paca.ledger`. This module owns only the schema contract.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable
+import collections.abc
+import sqlite3
 
 
-ErrorFactory = Callable[[str], Exception]
+ErrorFactory = collections.abc.Callable[[str], Exception]
 
 
 def create_operation_ledger_schema(conn: sqlite3.Connection) -> None:
