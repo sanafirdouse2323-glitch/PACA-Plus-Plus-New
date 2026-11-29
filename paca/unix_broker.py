@@ -33,8 +33,8 @@ from .unix_broker_protocol import (
     BrokerTransportError,
     _decode_object,
     _encode_frame,
-    _reject_duplicate_keys,
-    _reject_non_finite,
+    _reject_duplicate_keys as _reject_duplicate_keys,
+    _reject_non_finite as _reject_non_finite,
     _session_from_wire,
     _session_wire,
 )

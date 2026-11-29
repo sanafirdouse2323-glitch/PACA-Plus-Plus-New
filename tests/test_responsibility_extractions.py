@@ -10,24 +10,24 @@ from paca import unix_broker as broker_compat
 from paca.ledger import LedgerError, SQLiteOperationLedger
 from paca.ledger_schema import create_operation_ledger_schema
 from paca.memory_store import (
-    MemoryIntegrityError as StoreIntegrityError,
-    SQLiteMemoryValueStore as Store,
-    canonical_value_bytes as store_canonical_value_bytes,
+    canonical_value_bytes,
+    MemoryIntegrityError,
+    SQLiteMemoryValueSQLiteMemoryValueStore,
 )
 from paca.unix_broker import PeerBinding
 from paca.unix_broker_protocol import (
-    BrokerTransportError as ProtocolTransportError,
-    _decode_object as decode_object,
-    _encode_frame as encode_frame,
-    _session_from_wire as session_from_wire,
-    _session_wire as session_wire,
+    BrokerTransportError,
+    __decode_object,
+    __encode_frame,
+    __session_from_wire,
+    __session_wire,
 )
 
 
 def test_memory_store_extraction_preserves_legacy_imports_and_immutability(tmp_path):
-    assert memory_compat.MemoryIntegrityError is StoreIntegrityError
+    assert memory_compat.MemoryIntegrityError is MemoryIntegrityError
     assert memory_compat.SQLiteMemoryValueStore is Store
-    assert memory_compat.canonical_value_bytes is store_canonical_value_bytes
+    assert memory_compat.canonical_value_bytes is canonical_value_bytes
 
     value = {"z": [3, 2, 1], "a": "value"}
     encoded = store_canonical_value_bytes(value)
@@ -46,7 +46,7 @@ def test_memory_store_extraction_preserves_legacy_imports_and_immutability(tmp_p
 
 
 def test_unix_protocol_extraction_preserves_strict_frame_and_session_contract():
-    assert broker_compat.BrokerTransportError is ProtocolTransportError
+    assert broker_compat.BrokerTransportError is BrokerTransportError
     assert broker_compat._decode_object is decode_object
     assert broker_compat._encode_frame is encode_frame
     assert broker_compat._session_wire is session_wire
