@@ -518,19 +518,6 @@ class LifecycleSecurityController:
                     raise LifecycleSecurityError(
                         "lifecycle plans require typed PACA Request steps"
                     )
-                if (
-                    isinstance(request.step, bool)
-                    or not isinstance(request.step, int)
-                    or request.step < 0
-                ):
-                    raise LifecycleSecurityError(
-                        "lifecycle plan step numbers must be non-negative integers"
-                    )
-                if request.step in seen_steps:
-                    raise LifecycleSecurityError(
-                        "lifecycle plan contains a duplicate step number"
-                    )
-                seen_steps.add(request.step)
                 try:
                     original_digest = request.digest
                     snapshot = copy.deepcopy(request)
@@ -543,6 +530,20 @@ class LifecycleSecurityController:
                     raise LifecycleSecurityError(
                         "plan step changed while it was being snapshotted"
                     )
+                step = snapshot.step
+                if (
+                    isinstance(step, bool)
+                    or not isinstance(step, int)
+                    or step < 0
+                ):
+                    raise LifecycleSecurityError(
+                        "lifecycle plan step numbers must be non-negative integers"
+                    )
+                if step in seen_steps:
+                    raise LifecycleSecurityError(
+                        "lifecycle plan contains a duplicate step number"
+                    )
+                seen_steps.add(step)
                 digest = self._assert_request(
                     snapshot,
                     check_approved_plan=False,
@@ -551,11 +552,15 @@ class LifecycleSecurityController:
                     raise LifecycleSecurityError(
                         "plan step changed during lifecycle validation"
                     )
-                if self._stopped_reason is not None or self._session is not session:
+                if (
+                    self._stopped_reason is not None
+                    or self._session is not session
+                    or self._approved_plan is not None
+                ):
                     raise LifecycleSecurityError(
-                        "active lifecycle session changed while the plan was being approved"
+                        "active lifecycle session or plan changed during approval"
                     )
-                step_digests.append((request.step, digest))
+                step_digests.append((step, digest))
 
             step_digests.sort()
             plan_payload = {
