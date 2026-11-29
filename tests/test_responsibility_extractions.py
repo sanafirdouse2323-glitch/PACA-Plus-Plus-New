@@ -61,7 +61,7 @@ def test_unix_protocol_extraction_preserves_strict_frame_and_session_contract():
     frame = paca.unix_broker_protocol._encode_frame(
         {"ok": True, "value": "safe"}, 1024
     )
-    assert frame.endswith(b"\\n")
+    assert frame.endswith(b"\n")
     assert paca.unix_broker_protocol._decode_object(frame[:-1]) == {
         "ok": True,
         "value": "safe",
