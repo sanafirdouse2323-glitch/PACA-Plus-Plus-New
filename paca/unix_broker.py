@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
-import json
 import math
 import os
 import secrets
@@ -30,14 +29,19 @@ from dataclasses import dataclass
 from typing import Any
 
 from .contracts.broker import BrokerSessionContext
+from .unix_broker_protocol import (
+    BrokerTransportError,
+    _decode_object,
+    _encode_frame,
+    _session_from_wire,
+    _session_wire,
+)
+from .unix_broker_protocol import _reject_duplicate_keys as _reject_duplicate_keys
+from .unix_broker_protocol import _reject_non_finite as _reject_non_finite
 
 _SESSION_DOMAIN = b"PACA++/UNIX-BROKER-SESSION/V1\n"
 _ALLOWED_OPERATIONS = frozenset({"read", "write"})
 _DEFAULT_FRAME_LIMIT = 1_048_576
-
-
-class BrokerTransportError(RuntimeError):
-    """A local broker transport or session exchange failed."""
 
 
 @dataclass(frozen=True)
@@ -143,74 +147,6 @@ class BrokerMediatorDispatcher:
         if operation == "write" and self._write is not None:
             return self._write.write(message, session=session)
         raise PermissionError("operation is outside the configured broker profile")
-
-
-def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    result: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("duplicate JSON object key")
-        result[key] = value
-    return result
-
-
-def _reject_non_finite(value: str) -> None:
-    raise ValueError(f"non-finite JSON number is not permitted: {value}")
-
-
-def _decode_object(frame: bytes) -> dict[str, Any]:
-    try:
-        value = json.loads(
-            frame.decode("utf-8"),
-            object_pairs_hook=_reject_duplicate_keys,
-            parse_constant=_reject_non_finite,
-        )
-    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
-        raise BrokerTransportError("invalid_json") from exc
-    if not isinstance(value, dict):
-        raise BrokerTransportError("request_must_be_object")
-    return value
-
-
-def _encode_frame(value: Mapping[str, Any], max_bytes: int) -> bytes:
-    try:
-        encoded = json.dumps(
-            dict(value),
-            ensure_ascii=False,
-            allow_nan=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        ).encode("utf-8")
-    except (TypeError, ValueError) as exc:
-        raise BrokerTransportError("response_not_json") from exc
-    if len(encoded) > max_bytes:
-        raise BrokerTransportError("frame_too_large")
-    return encoded + b"\n"
-
-
-def _session_wire(session: BrokerSessionContext) -> dict[str, str]:
-    return {
-        "session_id": session.session_id,
-        "issuer": session.issuer,
-        "key_id": session.key_id,
-        "audience": session.audience,
-        "channel_binding_digest": session.channel_binding_digest,
-        "principal_id": session.principal_id,
-        "workload_id": session.workload_id,
-        "tenant_id": session.tenant_id,
-        "task_id": session.task_id,
-        "purpose": session.purpose,
-        "principal_kind": session.principal_kind,
-    }
-
-
-def _session_from_wire(value: Any) -> BrokerSessionContext:
-    if not isinstance(value, dict):
-        raise BrokerTransportError("invalid_session")
-    try:
-        return BrokerSessionContext(**value)
-    except (TypeError, ValueError) as exc:
-        raise BrokerTransportError("invalid_session") from exc
 
 
 class _BoundedUnixServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
