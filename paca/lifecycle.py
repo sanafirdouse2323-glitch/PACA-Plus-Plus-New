@@ -496,7 +496,9 @@ class LifecycleSecurityController:
         if not candidates:
             raise ValueError("a lifecycle plan must contain at least one step")
         if len(candidates) > self.policy.max_plan_steps:
-            raise LifecycleSecurityError("lifecycle plan exceeds the configured step limit")
+            raise LifecycleSecurityError(
+                "lifecycle plan exceeds the configured step limit"
+            )
 
         with self._lock:
             if self._stopped_reason is not None:
