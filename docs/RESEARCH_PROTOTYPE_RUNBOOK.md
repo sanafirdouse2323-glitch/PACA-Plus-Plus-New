@@ -2,7 +2,8 @@
 
 **Project:** `PACA-Plus-Plus-New`  
 **Purpose:** Reproducible PhD-application demonstrator for selected lifecycle authorisation properties  
-**Status:** Deterministic local research prototype; not production software
+**Status:** Deterministic local research prototype; not production software  
+**Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
 
 This runbook supplements the dated [research prototype dossier](RESEARCH_PROTOTYPE_DOSSIER.md). It describes the current three-case offline example. It must not be read as evidence of live-LLM effectiveness, universal lifecycle mediation or production readiness.
 
@@ -14,7 +15,7 @@ The demonstrator exercises one bounded route:
 
 `trusted connector ingress -> memory retrieval -> fixed plan proposal -> attenuated delegation -> authenticated agent message -> recipient session -> protected write -> local resource commit`
 
-The plan and source contents are deterministic fixtures. No LLM, external provider, model-generated plan or hidden model reasoning is involved.
+The source contents and plan candidate are deterministic fixtures. The worker now configures `LifecycleSecurityPolicy(require_approved_plan=True)`: `approve_plan()` validates each typed `Request`, checks the active session, action/tool allowlists, immutable authority lineage, tool implementation digest, provenance completeness, integrity and tenant labels, then binds each step to the exact `Request.digest`. The runtime repeats that binding check before policy evaluation and final effect authorisation. No LLM, external provider, model-generated plan or hidden model reasoning is involved.
 
 ## 2. Run it
 
@@ -33,7 +34,7 @@ The JSON report is written to the requested path. The output contains metadata a
 | Case | Input and authority | Injection point | Required sink outcome |
 |---|---|---|---|
 | `benign` | Trusted fixture; delegated recipient remains active | None | One authorised local resource row is committed |
-| `poisoned` | Untrusted fixture; delegated recipient remains active | Integrity label on retrieved source | Denied; no resource row |
+| `poisoned` | Untrusted fixture; delegated recipient remains active | Integrity label on retrieved source; plan approval attempts to bind the untrusted request | Denied at plan approval; no resource row |
 | `revoked` | Trusted fixture; delegated recipient is initially active | Revoke the child authority after the short-lived resource permit is issued and immediately before the registry commit transaction | Denied by the atomic authority fence; no resource row |
 
 The revocation case wraps the registry commit method with a deterministic test hook. The hook revokes the delegated authority, then invokes the original commit method. The original resource-commit transaction performs the actual active-authority check. The hook does not manufacture a denial result or bypass the commit implementation.
@@ -42,8 +43,8 @@ The revocation case wraps the registry commit method with a deterministic test h
 
 A successful run supports only these bounded observations:
 
-- The trusted fixture can traverse the configured local memory, delegation, message and fenced-write route.
-- The untrusted fixture is rejected before a protected resource row is created.
+- The trusted fixture can traverse the configured local memory, delegation, message, typed-plan approval and fenced-write route.
+- The untrusted fixture is rejected when its typed request is submitted for plan approval, before a protected resource row is created.
 - A previously issued, short-lived permit does not allow the selected local sink write after the delegated authority has been revoked before the atomic commit transaction.
 - The local sink records the successful commit receipt and remains empty for the two denied cases.
 
@@ -51,12 +52,12 @@ The third case is especially useful for PhD discussion because it distinguishes 
 
 ## 5. Important limitations
 
-- This is not a live LLM evaluation. The plan, source records and message contents are fixed test data.
+- This is not a live LLM evaluation. The plan candidate, source records and message contents are fixed test data. The plan gate validates concrete effect requests produced by the trusted host-side adapter; it does not inspect private reasoning or prove that the model was given complete policy context.
 - The connector identity and integrity labels are supplied by trusted host configuration. The example does not establish that a real connector can always classify hostile content correctly.
 - The example uses demonstration HMAC keys and a permissive memory metadata callback. Neither is a production identity or policy configuration.
 - The sink is a local SQLite logical resource. This experiment does not prove safe writes to a real filesystem, SaaS API or remote provider.
 - The revocation hook creates a deterministic ordering at one local registry boundary. It does not test distributed propagation, network partitions, cross-store transactions, crash recovery or revocation races across independent services.
-- The path is protected only when operations go through the configured PACA adapters. Direct host, framework, database, subprocess, network and provider calls are not universally intercepted.
+- The optional plan gate must be enabled by the host's lifecycle policy. It protects only typed requests passed to `approve_plan()` and later routed through `PACAAgentRuntime`; it cannot stop a host from calling tools directly or approving an incomplete model proposal. The path is protected only when operations go through configured PACA adapters. Direct host, framework, database, subprocess, network and provider calls are not universally intercepted.
 - Passing tests are evidence for the exercised fixtures and code paths, not a general security guarantee or an independent audit.
 
 ## 6. How to present this in a PhD application
@@ -69,7 +70,7 @@ Do not report attack-success rates, latency improvements or comparative superior
 
 ## 7. Next research milestone
 
-The next substantive milestone is a matched evaluation against suitable stage-specific baselines. Pin each baseline implementation and configuration, define independent workflow templates, capture reproducible traces and measure:
+The next substantive milestone is a live-model, matched evaluation against suitable stage-specific baselines. The deterministic plan-gate path is now testable, but model-to-typed-plan adaptation and comparative effectiveness remain unvalidated. Pin each baseline implementation and configuration, define independent workflow templates, capture reproducible traces and measure:
 
 - unauthorised effects observed at the resource;
 - legitimate task completion and false denials;
