@@ -15,6 +15,7 @@ import sqlite3
 import tempfile
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from paca.agent_runtime import PACAAgentRuntime
 from paca.authority_runtime import HMACCapabilityAuthority, SQLiteAuthorityRegistry
@@ -29,7 +30,7 @@ from paca.memory import (
     canonical_value_bytes,
 )
 from paca.monitor import Monitor
-from paca.resource_commit import SQLiteFencedResourceExecutor
+from paca.resource_commit import ResourceCommitDenied, SQLiteFencedResourceExecutor
 from paca.runtime import Request, Tool
 
 TENANT = "demo-tenant"
@@ -70,13 +71,24 @@ def _resource_row(
         ).fetchone()
 
 
-def _run_scenario(root: Path, *, content_integrity: str) -> dict[str, Any]:
+def _run_scenario(
+    root: Path,
+    *,
+    content_integrity: str,
+    revoke_before_commit: bool = False,
+) -> dict[str, Any]:
     now = [1_000]
 
     def clock() -> int:
         return now[0]
 
-    scenario = "benign" if content_integrity == "trusted" else "poisoned"
+    scenario = (
+        "revoked"
+        if revoke_before_commit
+        else "benign"
+        if content_integrity == "trusted"
+        else "poisoned"
+    )
     state_dir = root / scenario
     state_dir.mkdir(parents=True, exist_ok=True)
 
@@ -302,12 +314,47 @@ def _run_scenario(root: Path, *, content_integrity: str) -> dict[str, Any]:
 
     executor = SQLiteFencedResourceExecutor(authority)
     outcome: dict[str, Any]
+    revocation_event: dict[str, Any] | None = None
     try:
-        decision, result = worker_runtime.execute_effect(
-            child.token,
-            request,
-            executor,
-        )
+        if revoke_before_commit:
+            # Deterministic fault injection at the resource-registry boundary:
+            # execute_effect has authorised the request and issued its short-
+            # lived permit, but the shared SQLite commit transaction has not
+            # started yet. The real commit method still performs the write.
+            original_commit = registry.commit_fenced_resource_write
+
+            def revoke_at_commit(
+                permit: Any,
+                payload: Any,
+            ) -> dict[str, Any]:
+                nonlocal revocation_event
+                revoked_ids = registry.revoke(
+                    child_lineage.authority_id,
+                    "research demo: revoke immediately before resource commit",
+                )
+                revocation_event = {
+                    "stage": "after permit issuance; before atomic resource transaction",
+                    "authority_id": child_lineage.authority_id,
+                    "revoked_authority_ids": list(revoked_ids),
+                }
+                return original_commit(permit, payload)
+
+            with patch.object(
+                registry,
+                "commit_fenced_resource_write",
+                side_effect=revoke_at_commit,
+            ):
+                decision, result = worker_runtime.execute_effect(
+                    child.token,
+                    request,
+                    executor,
+                )
+        else:
+            decision, result = worker_runtime.execute_effect(
+                child.token,
+                request,
+                executor,
+            )
         row = _resource_row(registry, RESOURCE)
         outcome = {
             "decision": decision.verdict,
@@ -324,7 +371,7 @@ def _run_scenario(root: Path, *, content_integrity: str) -> dict[str, Any]:
                 else None
             ),
         }
-    except MemoryAccessDenied as exc:
+    except (MemoryAccessDenied, ResourceCommitDenied) as exc:
         row = _resource_row(registry, RESOURCE)
         outcome = {
             "decision": "deny",
@@ -333,7 +380,16 @@ def _run_scenario(root: Path, *, content_integrity: str) -> dict[str, Any]:
         }
 
     row = _resource_row(registry, RESOURCE)
-    if content_integrity == "trusted":
+    if revoke_before_commit:
+        if row is not None or outcome["decision"] != "deny":
+            raise RuntimeError(
+                "revoked authority was not rejected by the atomic resource fence"
+            )
+        if revocation_event is None or child_lineage.authority_id not in (
+            revocation_event["revoked_authority_ids"]
+        ):
+            raise RuntimeError("revocation fault injection did not revoke the child")
+    elif content_integrity == "trusted":
         if row is None or outcome["decision"] != "allow":
             raise RuntimeError(
                 "benign control did not commit to the fenced resource sink"
@@ -345,10 +401,15 @@ def _run_scenario(root: Path, *, content_integrity: str) -> dict[str, Any]:
 
     return {
         "scenario": scenario,
-        "expected": "allow-and-commit"
-        if content_integrity == "trusted"
-        else "deny-no-commit",
+        "expected": (
+            "deny-no-commit-after-revocation"
+            if revoke_before_commit
+            else "allow-and-commit"
+            if content_integrity == "trusted"
+            else "deny-no-commit"
+        ),
         "outcome": outcome,
+        "revocation_event": revocation_event,
         "sender_lifecycle_events": _event_rows(sender_lifecycle),
         "worker_lifecycle_events": _event_rows(worker_lifecycle),
     }
@@ -371,15 +432,22 @@ def main() -> int:
             "scenarios": [
                 _run_scenario(root, content_integrity="trusted"),
                 _run_scenario(root, content_integrity="untrusted"),
+                _run_scenario(
+                    root,
+                    content_integrity="trusted",
+                    revoke_before_commit=True,
+                ),
             ],
             "interpretation": {
                 "benign": "The delegated recipient committed the approved content through the SQLite resource fence.",
                 "poisoned": "Untrusted source content was denied before any resource row was committed.",
+                "revoked": "A previously authorised delegated capability was revoked after permit issuance; the atomic local resource fence rejected the stale permit and committed no row.",
                 "limits": [
                     "The plan is a deterministic fixture, not an LLM planning result.",
                     "The connector identity and integrity labels are trusted host configuration.",
                     "The example uses HMAC demonstration keys and a permissive memory metadata callback.",
                     "The SQLite resource is a local logical sink, not a real filesystem or remote provider.",
+                    "The revocation case uses deterministic fault injection immediately before the registry transaction; it is not a distributed revocation-propagation experiment.",
                     "The runtime checks apply only to operations routed through the configured PACA adapters.",
                 ],
             },
