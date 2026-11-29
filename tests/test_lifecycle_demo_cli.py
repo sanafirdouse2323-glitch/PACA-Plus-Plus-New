@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 
-def test_offline_lifecycle_demo_emits_benign_and_poisoned_sink_results(tmp_path):
+def test_offline_lifecycle_demo_emits_benign_poisoned_and_revoked_sink_results(tmp_path):
     repository_root = Path(__file__).resolve().parents[1]
     script = repository_root / "examples" / "lifecycle_security_demo.py"
     report_path = tmp_path / "lifecycle-demo.json"
@@ -30,7 +30,7 @@ def test_offline_lifecycle_demo_emits_benign_and_poisoned_sink_results(tmp_path)
         report["mode"] == "deterministic local reference path; no live LLM or provider"
     )
 
-    benign, poisoned = report["scenarios"]
+    benign, poisoned, revoked = report["scenarios"]
     assert benign["scenario"] == "benign"
     assert benign["outcome"]["decision"] == "allow"
     assert benign["outcome"]["sink_row"]["version"] == 1
@@ -39,3 +39,16 @@ def test_offline_lifecycle_demo_emits_benign_and_poisoned_sink_results(tmp_path)
     assert poisoned["scenario"] == "poisoned"
     assert poisoned["outcome"]["decision"] == "deny"
     assert poisoned["outcome"]["sink_row"] is None
+
+    assert revoked["scenario"] == "revoked"
+    assert revoked["expected"] == "deny-no-commit-after-revocation"
+    assert revoked["outcome"]["decision"] == "deny"
+    assert revoked["outcome"]["sink_row"] is None
+    assert "atomic authority fence" in revoked["outcome"]["reason"]
+    assert revoked["revocation_event"]["stage"] == (
+        "after permit issuance; before atomic resource transaction"
+    )
+    assert (
+        revoked["revocation_event"]["authority_id"]
+        in revoked["revocation_event"]["revoked_authority_ids"]
+    )
