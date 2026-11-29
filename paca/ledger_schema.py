@@ -19,47 +19,47 @@ def initialize_operation_ledger_schema(
     error_factory: ErrorFactory,
 ) -> None:
     """Create the base tables, then validate or safely migrate their schema."""
-        conn.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS capability_state (
-                cap_id TEXT PRIMARY KEY,
-                task_id TEXT NOT NULL,
-                authority_digest TEXT NOT NULL,
-                calls INTEGER NOT NULL DEFAULT 0 CHECK (calls >= 0)
-            );
-            CREATE TABLE IF NOT EXISTS task_state (
-                task_scope TEXT PRIMARY KEY,
-                strikes INTEGER NOT NULL DEFAULT 0 CHECK (strikes >= 0)
-            );
-            CREATE TABLE IF NOT EXISTS destinations (
-                task_scope TEXT NOT NULL,
-                destination TEXT NOT NULL,
-                PRIMARY KEY (task_scope, destination)
-            );
-            CREATE TABLE IF NOT EXISTS operations (
-                operation_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                cap_id TEXT NOT NULL,
-                tenant TEXT NOT NULL,
-                task_scope TEXT NOT NULL,
-                task_id TEXT NOT NULL,
-                action TEXT NOT NULL,
-                request_digest TEXT NOT NULL,
-                decision TEXT NOT NULL,
-                checks_json TEXT NOT NULL,
-                execution_state TEXT NOT NULL,
-                created_at REAL NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS tokens (
-                token_hash TEXT PRIMARY KEY,
-                operation_id INTEGER NOT NULL REFERENCES operations(operation_id),
-                request_digest TEXT NOT NULL,
-                state TEXT NOT NULL CHECK (state IN ('issued', 'consumed', 'expired')),
-                issued_at REAL NOT NULL,
-                expires_at REAL NOT NULL,
-                consumed_at REAL
-            );
-            """
-        )
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS capability_state (
+            cap_id TEXT PRIMARY KEY,
+            task_id TEXT NOT NULL,
+            authority_digest TEXT NOT NULL,
+            calls INTEGER NOT NULL DEFAULT 0 CHECK (calls >= 0)
+        );
+        CREATE TABLE IF NOT EXISTS task_state (
+            task_scope TEXT PRIMARY KEY,
+            strikes INTEGER NOT NULL DEFAULT 0 CHECK (strikes >= 0)
+        );
+        CREATE TABLE IF NOT EXISTS destinations (
+            task_scope TEXT NOT NULL,
+            destination TEXT NOT NULL,
+            PRIMARY KEY (task_scope, destination)
+        );
+        CREATE TABLE IF NOT EXISTS operations (
+            operation_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            cap_id TEXT NOT NULL,
+            tenant TEXT NOT NULL,
+            task_scope TEXT NOT NULL,
+            task_id TEXT NOT NULL,
+            action TEXT NOT NULL,
+            request_digest TEXT NOT NULL,
+            decision TEXT NOT NULL,
+            checks_json TEXT NOT NULL,
+            execution_state TEXT NOT NULL,
+            created_at REAL NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS tokens (
+            token_hash TEXT PRIMARY KEY,
+            operation_id INTEGER NOT NULL REFERENCES operations(operation_id),
+            request_digest TEXT NOT NULL,
+            state TEXT NOT NULL CHECK (state IN ('issued', 'consumed', 'expired')),
+            issued_at REAL NOT NULL,
+            expires_at REAL NOT NULL,
+            consumed_at REAL
+        );
+        """
+    )
     validate_operation_ledger_schema(conn, error_factory=error_factory)
 
 
@@ -68,7 +68,6 @@ def validate_operation_ledger_schema(
     *,
     error_factory: ErrorFactory,
 ) -> None:
-def _validate_scope_schema(conn: sqlite3.Connection) -> None:
     """Validate tenant-scoped quotas and operation-history identity.
 
     Legacy task counters and operation records lack a trusted tenant mapping.
@@ -199,5 +198,3 @@ def _validate_scope_schema(conn: sqlite3.Connection) -> None:
     except Exception:
         conn.rollback()
         raise
-
-

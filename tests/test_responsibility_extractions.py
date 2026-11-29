@@ -7,7 +7,6 @@ import pytest
 
 from paca import memory as memory_compat
 from paca import unix_broker as broker_compat
-from paca.contracts.broker import BrokerSessionContext
 from paca.ledger import LedgerError, SQLiteOperationLedger
 from paca.ledger_schema import initialize_operation_ledger_schema
 from paca.memory_store import (
