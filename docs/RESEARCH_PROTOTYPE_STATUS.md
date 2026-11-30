@@ -60,7 +60,16 @@ The revocation case is deterministic fault injection at one local registry bound
 
 ## 5. Validation status
 
-PR #72 is open and unmerged. CI run #1141 and release-validation run #913 passed for the earlier PR commit, before the plan-gate changes described here. **Those earlier green results do not validate the newer commits.** Fresh CI and release-validation runs are required. The live AgentDojo benchmark remains credential-gated and was skipped in the earlier validation.
+PR #72 remains open and unmerged pending the final review/merge decision.
+
+The implementation at code commit `17d306b65837aed6c13d5aa7c2f6bac3c9ef69ed` passed the following exact-head validation on 30 November 2026:
+
+- **CI run #1167** ([run](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46356352315)): Python 3.10, 3.11, 3.12 and 3.13 test jobs passed; Python 3.11 reported **513 passed, 36 skipped, 1 warning**. Ruff lint and formatting passed. Core, research and extended security-contract profiles passed. Broker UID isolation, LangGraph integration, PostgreSQL checkpoint integration, AgentDojo adapter tests, wheel smoke test and Docker build passed.
+- **Release validation #939** ([run](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46356352290)): complete suite **607 passed, 13 skipped**; lint, formatting and security-critical type checks passed; all three security-contract profiles and broker isolation passed; wheel and source distribution were built, installed and smoke-tested; SHA-256 checksums were generated and release artifacts uploaded.
+- The live AgentDojo real-model benchmark was **skipped** because its protected model credentials were unavailable. No live-model result is claimed.
+- GitHub Release and version-specific container publication steps were skipped. The Docker image was built in CI but was not published.
+
+The validation-section update following this code commit is documentation-only; it does not change executable code. Passing CI establishes the tested code and packaging checks, not complete lifecycle mediation, production readiness or independent security assurance.
 
 ## 6. Research work still required
 
