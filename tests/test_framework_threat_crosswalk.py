@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import paca.scenarios
 from paca.harness import REGISTRY
+from paca.scenarios import a01
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,7 +18,7 @@ def _crosswalk():
 def test_framework_crosswalk_uses_current_scenario_registry():
     data = _crosswalk()
     mapped_catalog = data["scenario_catalog"]
-    assert paca.scenarios.__name__ == "paca.scenarios"
+    assert callable(a01)
     registered_attacks = {
         scenario.id: scenario for scenario in REGISTRY if scenario.kind == "attack"
     }
