@@ -2,6 +2,7 @@ import pytest
 
 from paca.authority import AuthorityLineage
 from paca.lifecycle import (
+    LifecyclePhase,
     LifecycleSecurityController,
     LifecycleSecurityError,
     LifecycleSecurityPolicy,
@@ -71,8 +72,8 @@ def _request(
     return Request(action, args, capability, 1, tool=manifest)
 
 
-def _controller():
-    controller = LifecycleSecurityController()
+def _controller(policy: LifecycleSecurityPolicy | None = None):
+    controller = LifecycleSecurityController(policy)
     controller.start_session(
         session_id="session-1",
         principal="agent-1",
@@ -172,3 +173,205 @@ def test_one_use_receipts_survive_session_close_and_reopen_in_same_process():
     )
     with pytest.raises(LifecycleSecurityError, match="already been committed"):
         controller.commit_authorization(request)
+
+
+def test_plan_approval_requires_the_enforcement_policy_to_be_enabled():
+    controller = _controller()
+
+    with pytest.raises(
+        LifecycleSecurityError,
+        match="approved-plan enforcement is disabled",
+    ):
+        controller.approve_plan("disabled-plan", [_request()])
+
+    assert controller.approved_plan is None
+
+
+def test_approved_plan_gate_binds_each_effect_to_its_exact_request():
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
+    request = _request()
+
+    with pytest.raises(LifecycleSecurityError, match="approved lifecycle plan"):
+        controller.authorize_request(request)
+
+    approval = controller.approve_plan("plan-1", [request])
+    assert approval.plan_id == "plan-1"
+    assert approval.step_digests == ((1, request.digest),)
+    assert controller.authorize_request(request) == request.digest
+    assert controller.commit_authorization(request) == request.digest
+
+
+def test_plan_approval_audit_does_not_claim_effect_authorization():
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
+    request = _request()
+
+    controller.approve_plan("plan-audit", [request])
+
+    events = controller.audit_events
+    assert any(
+        event.phase == LifecyclePhase.PLAN.value
+        and event.operation == "validate_step"
+        and event.decision == "allow"
+        for event in events
+    )
+    assert not any(
+        event.phase == LifecyclePhase.EFFECT.value and event.operation == "authorize"
+        for event in events
+    )
+
+    controller.authorize_request(request)
+    assert any(
+        event.phase == LifecyclePhase.EFFECT.value and event.operation == "authorize"
+        for event in controller.audit_events
+    )
+
+
+def test_approved_plan_rejects_changed_arguments_and_unplanned_steps():
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
+    request = _request()
+    controller.approve_plan("plan-1", [request])
+
+    changed = _request()
+    original_body = changed.args["body"]
+    changed.args["body"] = Arg(
+        "modified after plan approval",
+        original_body.label,
+        original_body.lineage_refs,
+        original_body.lineage_incomplete,
+    )
+    with pytest.raises(LifecycleSecurityError, match="does not match"):
+        controller.authorize_request(changed)
+
+    unplanned = _request()
+    unplanned.step = 2
+    with pytest.raises(LifecycleSecurityError, match="not present"):
+        controller.authorize_request(unplanned)
+
+
+def test_plan_approval_fails_closed_for_untrusted_or_duplicate_steps():
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
+    with pytest.raises(LifecycleSecurityError, match="untrusted content"):
+        controller.approve_plan(
+            "poisoned-plan",
+            [_request(trusted=False)],
+        )
+    assert controller.approved_plan is None
+
+    first = _request()
+    second = _request()
+    with pytest.raises(LifecycleSecurityError, match="duplicate step"):
+        controller.approve_plan("duplicate-plan", [first, second])
+    assert controller.approved_plan is None
+
+
+def test_only_one_plan_can_be_approved_per_session_and_close_clears_it():
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
+    controller.approve_plan("plan-1", [_request()])
+    with pytest.raises(LifecycleSecurityError, match="already approved"):
+        controller.approve_plan("plan-2", [_request()])
+    assert controller.approved_plan is not None
+
+    controller.close_session()
+    assert controller.approved_plan is None
+
+
+def test_close_session_invalidates_plan_before_reentrant_audit_callback():
+    controller_ref = {}
+    reentry_errors = {}
+
+    def audit_sink(event):
+        if event.phase != LifecyclePhase.SHUTDOWN.value or event.operation != "close":
+            return
+        controller = controller_ref["controller"]
+        assert controller.session is None
+        with pytest.raises(LifecycleSecurityError, match="active lifecycle session"):
+            controller.approve_plan("reentrant-plan", [_request()])
+        with pytest.raises(LifecycleSecurityError, match="transition is in progress"):
+            controller.start_session(
+                session_id="session-2",
+                principal="agent-1",
+                tenant="acme",
+                task_id="task-1",
+                purpose="test",
+                policy_epoch=7,
+            )
+        reentry_errors["blocked"] = True
+
+    controller = LifecycleSecurityController(
+        LifecycleSecurityPolicy(require_approved_plan=True),
+        audit_sink=audit_sink,
+    )
+    controller_ref["controller"] = controller
+    controller.start_session(
+        session_id="session-1",
+        principal="agent-1",
+        tenant="acme",
+        task_id="task-1",
+        purpose="test",
+        policy_epoch=7,
+    )
+    controller.approve_plan("original-plan", [_request()])
+
+    controller.close_session()
+
+    assert reentry_errors == {"blocked": True}
+    assert controller.session is None
+    assert controller.approved_plan is None
+    close_event = next(
+        event for event in controller.audit_events if event.operation == "close"
+    )
+    assert close_event.session_id == "session-1"
+    assert close_event.principal == "agent-1"
+
+
+def test_effect_audit_callbacks_cannot_close_session_and_return_authorization():
+    def controller_for(callback):
+        holder = {}
+
+        def audit_sink(event):
+            callback(holder["controller"], event)
+
+        controller = LifecycleSecurityController(audit_sink=audit_sink)
+        holder["controller"] = controller
+        controller.start_session(
+            session_id="session-1",
+            principal="agent-1",
+            tenant="acme",
+            task_id="task-1",
+            purpose="test",
+            policy_epoch=7,
+        )
+        return controller
+
+    request = _request()
+
+    def close_during_authorization(controller, event):
+        if (
+            event.phase == LifecyclePhase.EFFECT.value
+            and event.operation == "authorize"
+            and event.decision == "allow"
+        ):
+            controller.close_session()
+
+    authorize_controller = controller_for(close_during_authorization)
+    with pytest.raises(
+        LifecycleSecurityError,
+        match="active lifecycle session changed during request audit",
+    ):
+        authorize_controller.authorize_request(request)
+    assert authorize_controller.session is None
+
+    def close_during_commit(controller, event):
+        if (
+            event.phase == LifecyclePhase.COMMIT.value
+            and event.operation == "effect_authorized"
+        ):
+            controller.close_session()
+
+    commit_controller = controller_for(close_during_commit)
+    with pytest.raises(
+        LifecycleSecurityError,
+        match="active lifecycle session changed during commit audit",
+    ):
+        commit_controller.commit_authorization(request)
+    assert commit_controller.session is None
