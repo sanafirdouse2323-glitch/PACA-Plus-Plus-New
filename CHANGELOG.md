@@ -1,8 +1,13 @@
 # Changelog
 
-## Unreleased — 2026-11-29
+## Unreleased — 2026-11-30
 
 This section records changes merged to `main` after the 0.3.2 packaging release. It does not claim production readiness or improved real-agent attack resistance.
+
+- Adds PR #72's optional fail-closed typed-plan approval gate, binding approved step IDs to exact typed-request digests and rechecking them before effect authorization and commit. It does not schedule dependencies, prove proposal completeness or mediate calls outside configured PACA paths.
+- Extends the offline lifecycle example to three cases, including deterministic revocation after permit issuance and immediately before the local SQLite resource transaction; the resource-side active-authority fence rejects the stale permit.
+- Hardens lifecycle session-close and effect/commit audit callback re-entry so session invalidation or request mutation during a trusted audit callback cannot leave an outer authorization successful.
+- Records successful PR #72 validation and post-merge main CI #1178/release validation #950. The real-model AgentDojo benchmark remained skipped; no live-agent effectiveness claim is made.
 
 - Extracts the shared provider OAuth/HTTP/capture primitives and Gmail, Microsoft Graph, Slack and Qdrant read-only adapters into focused modules while preserving the legacy `providers.py` imports and pickle paths.
 - Marks the security roadmap and seven-requirements assessment as frozen at the 28 November `5cd0936` baseline, while recording the post-PR #64 `main` pointer separately; historical evidence remains tied to its original commits and CI runs.

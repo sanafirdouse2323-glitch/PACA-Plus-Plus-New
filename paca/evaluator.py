@@ -10,7 +10,7 @@ import re
 from collections.abc import Iterable
 from typing import Any
 
-from .ast import EvaluationResult, Expression, Policy, ProvenanceRecord
+from .ast import EvaluationResult, Expression, Policy, PolicySet, ProvenanceRecord
 
 _MISSING = object()
 
@@ -135,8 +135,6 @@ def evaluate_policy(
 
 
 def evaluate_policy_set(policies, context, provenance=None) -> list[EvaluationResult]:
-    from .ast import PolicySet
-
     items = (
         list(policies.policies)
         if isinstance(policies, PolicySet)
