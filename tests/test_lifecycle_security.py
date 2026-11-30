@@ -274,15 +274,13 @@ def test_only_one_plan_can_be_approved_per_session_and_close_clears_it():
     controller.close_session()
     assert controller.approved_plan is None
 
+
 def test_close_session_invalidates_plan_before_reentrant_audit_callback():
     controller_ref = {}
     reentry_errors = {}
 
     def audit_sink(event):
-        if (
-            event.phase != LifecyclePhase.SHUTDOWN.value
-            or event.operation != "close"
-        ):
+        if event.phase != LifecyclePhase.SHUTDOWN.value or event.operation != "close":
             return
         controller = controller_ref["controller"]
         assert controller.session is None
