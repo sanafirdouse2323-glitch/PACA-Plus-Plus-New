@@ -279,7 +279,10 @@ def test_close_session_invalidates_plan_before_reentrant_audit_callback():
     reentry_errors = {}
 
     def audit_sink(event):
-        if event.phase != LifecyclePhase.SHUTDOWN.value or event.operation != "close":
+        if (
+            event.phase != LifecyclePhase.SHUTDOWN.value
+            or event.operation != "close"
+        ):
             return
         controller = controller_ref["controller"]
         assert controller.session is None
