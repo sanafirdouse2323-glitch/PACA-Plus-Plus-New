@@ -52,7 +52,6 @@ The central research question is whether connecting provenance-conditioned autho
 The current prototype demonstrates selected mechanisms, deterministic local scenarios, tests, integrations and bounded formal models. It does **not** demonstrate universal agent protection, complete lifecycle mediation, protection of every memory/tool/provider path, remote-provider commit enforcement, distributed revocation guarantees, production readiness or superiority over existing systems. The live-LLM comparative evaluation and independent security assurance remain incomplete. See [current prototype status](docs/RESEARCH_PROTOTYPE_STATUS.md) for the implementation/evidence matrix and remaining gates.
 
 
-
 ## Framework threat crosswalk
 
 **Assessment snapshot: 30 November 2026.** This section relates the repository's own deterministic scenarios and selected implemented controls to public AI-security frameworks. It is a research crosswalk, **not** an OWASP, MITRE or NIST compliance claim, certification, endorsement or assertion that PACA++ New prevents every mapped threat.
