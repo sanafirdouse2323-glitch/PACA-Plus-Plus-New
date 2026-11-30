@@ -497,6 +497,10 @@ class LifecycleSecurityController:
         this method does not inspect model reasoning or authenticate the host.
         """
         self._required_text("plan_id", plan_id)
+        if not self.policy.require_approved_plan:
+            raise LifecycleSecurityError(
+                "approved-plan enforcement is disabled by lifecycle policy"
+            )
         if isinstance(requests, (str, bytes)) or not isinstance(requests, Sequence):
             raise TypeError("requests must be a finite sequence of typed PACA Requests")
         candidates = tuple(requests)
