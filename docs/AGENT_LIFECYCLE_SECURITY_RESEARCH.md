@@ -1,4 +1,8 @@
-# PAC++ New: Agent-Lifecycle Security Research Programme
+# PACA++ New: Agent-Lifecycle Security Research Programme
+
+**Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
+
+**Current implementation note — 29 November 2026:** The optional typed-plan approval gate and three-case local lifecycle demonstrator are implemented on the research branch associated with PR #72. This is an incremental reference implementation, not a completed live-agent or comparative evaluation. Use the [current prototype status matrix](RESEARCH_PROTOTYPE_STATUS.md) for the evidence and remaining gates.
 
 **Research scope:** security of LLM-based agents across their lifecycle.  
 **Repository boundary:** this document applies only to `PACA-Plus-Plus-New`. It does not define or implement the enterprise gateway project in the separate `PACA-Plus-Plus` repository.  
