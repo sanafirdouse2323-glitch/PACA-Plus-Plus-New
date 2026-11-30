@@ -2,6 +2,7 @@ import pytest
 
 from paca.authority import AuthorityLineage
 from paca.lifecycle import (
+    LifecyclePhase,
     LifecycleSecurityController,
     LifecycleSecurityError,
     LifecycleSecurityPolicy,
@@ -236,9 +237,7 @@ def test_approved_plan_rejects_changed_arguments_and_unplanned_steps():
 
 
 def test_plan_approval_fails_closed_for_untrusted_or_duplicate_steps():
-    controller = _controller(
-        LifecycleSecurityPolicy(require_approved_plan=True)
-    )
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
     with pytest.raises(LifecycleSecurityError, match="untrusted content"):
         controller.approve_plan(
             "poisoned-plan",
@@ -254,9 +253,7 @@ def test_plan_approval_fails_closed_for_untrusted_or_duplicate_steps():
 
 
 def test_only_one_plan_can_be_approved_per_session_and_close_clears_it():
-    controller = _controller(
-        LifecycleSecurityPolicy(require_approved_plan=True)
-    )
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
     controller.approve_plan("plan-1", [_request()])
     with pytest.raises(LifecycleSecurityError, match="already approved"):
         controller.approve_plan("plan-2", [_request()])
