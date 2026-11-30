@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — 2026-11-29
+## Unreleased — 2026-11-30
 
 This section records changes merged to `main` after the 0.3.2 packaging release. It does not claim production readiness or improved real-agent attack resistance.
 
