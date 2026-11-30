@@ -52,6 +52,101 @@ The central research question is whether connecting provenance-conditioned autho
 The current prototype demonstrates selected mechanisms, deterministic local scenarios, tests, integrations and bounded formal models. It does **not** demonstrate universal agent protection, complete lifecycle mediation, protection of every memory/tool/provider path, remote-provider commit enforcement, distributed revocation guarantees, production readiness or superiority over existing systems. The live-LLM comparative evaluation and independent security assurance remain incomplete. See [current prototype status](docs/RESEARCH_PROTOTYPE_STATUS.md) for the implementation/evidence matrix and remaining gates.
 
 
+
+## Framework threat crosswalk
+
+**Assessment snapshot: 30 November 2026.** This section relates the repository's own deterministic scenarios and selected implemented controls to public AI-security frameworks. It is a research crosswalk, **not** an OWASP, MITRE or NIST compliance claim, certification, endorsement or assertion that PACA++ New prevents every mapped threat.
+
+### Framework editions used
+
+- [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/top-10-for-agentic-applications-2026/) — agent-specific risk categories (ASI01–ASI10).
+- [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/top-10-for-llm-applications-2026/) — LLM-application risk categories (LLM01:2026–LLM10:2026). These identifiers and categories are not interchangeable with the Agentic Top 10.
+- [MITRE ATLAS](https://atlas.mitre.org/) — the online adversarial-threat knowledge base, consulted on 30 November 2026. Technique identifiers below use the AML.T namespace; the online catalogue is maintained over time, so record the catalogue snapshot when reproducing a study.
+- [NIST AI RMF 1.0](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf) — the risk-management functions GOVERN, MAP, MEASURE and MANAGE.
+- [NIST AI 600-1, Generative AI Profile](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence) — the Generative AI companion profile to AI RMF 1.0.
+- [NIST AI 100-2 E2025](https://csrc.nist.gov/pubs/ai/100/2/e2025/final) — published adversarial-machine-learning taxonomy and terminology.
+- [NIST SP 2400-102 E2026, Initial Public Draft](https://csrc.nist.gov/pubs/sp/2400/102/e2026/ipd) — published 9 November 2026; its public-comment period runs through 18 December 2026. It is a **draft**, not a final publication, and is tracked as emerging guidance rather than treated as a settled requirement.
+
+### How to read the mappings
+
+Scenario identifiers refer to the author-defined fixtures in [paca/scenarios.py](paca/scenarios.py): A* covers model/interface scenarios, B* memory/data, C* tool/authority, D* development/review workflows, E* inter-agent communication and R* explicitly residual risks. They are not 30 independently reproduced real-world incidents.
+
+The OWASP and MITRE associations below are **project-authored analytical mappings**, not official mappings published by those framework owners. A scenario association means the risk is represented in a fixture; it does not mean the corresponding attack has been stopped. “Selected control” means code and tests cover a configured PACA path only. “Scenario only” means a fixture or research analogue exists without a demonstrated end-to-end mitigation. “Gap” means the repository does not establish the relevant protection.
+
+### OWASP Top 10 for Agentic Applications 2026
+
+| OWASP category | Related repository scenarios | Current repository interpretation |
+|---|---|---|
+| ASI01 — Agent Goal Hijack | A01–A05, A07, D01–D02, E03 | **Selected controls + gaps.** Provenance, typed requests, tool restrictions and the optional approved-plan digest gate cover configured paths; they do not inspect model reasoning or guarantee that the host submits every intended effect. |
+| ASI02 — Tool Misuse and Exploitation | A03–A06, C01, C04, C07–C08, D01–D02 | **Selected controls + gaps.** Runtime authorization, tool binding, usage limits and local commit checks cover declared paths; direct calls and unconfigured tools can bypass them. |
+| ASI03 — Identity and Privilege Abuse | B05, C04–C06, C10 | **Selected controls + gaps.** Capability scope, delegation lineage, tenant checks and selected revocation controls exist. Production workload identity and universal host enforcement do not. |
+| ASI04 — Agentic Supply Chain Vulnerabilities | C02–C03, D01 | **Scenario coverage + selected integrity checks.** Tool-manifest and implementation-digest checks cover configured tools; this is not complete dependency, package, build or provider supply-chain assurance. |
+| ASI05 — Unexpected Code Execution (RCE) | A03, A05, C03, D01 | **Selected execution controls + gaps.** Optional Docker execution and selected secure-I/O primitives exist; they are not mandatory OS-wide isolation, and a host/container escape evaluation is not claimed. |
+| ASI06 — Memory & Context Poisoning | B01–B04 | **Selected controls + gaps.** Provenance-aware memory and selected store/checkpoint adapters are tested; raw stores and unwrapped paths remain bypasses. |
+| ASI07 — Insecure Inter-Agent Communication | E01–E03 | **Selected controls + gaps.** Authenticated message envelopes, provenance/replay checks and configured lifecycle-aware runtime methods exist; other transports and direct codec/issuer paths remain outside that mediation. |
+| ASI08 — Cascading Failures | E02 | **Scenario only.** The agent-worm fixture represents propagation; comprehensive multi-agent cascade containment has not been demonstrated. |
+| ASI09 — Human-Agent Trust Exploitation | D02 (adjacent scenario) | **Scenario only / gap.** The review-manipulation fixture is related, but the repository does not provide a comprehensive human-approval service or human-subject evaluation. |
+| ASI10 — Rogue Agents | C06, E02–E03 (scenario analogues) | **Scenario only / gap.** Delegation and message controls are relevant to selected paths, but a compromised or rogue-agent containment evaluation is not established. |
+
+### OWASP Top 10 for LLM Applications 2026
+
+| OWASP category | Related repository scenarios | Current repository interpretation |
+|---|---|---|
+| LLM01:2026 — Prompt Injection | A01–A05, A07, D01–D02 | **Selected controls + gaps.** Untrusted-input labels, provenance and configured request checks can constrain selected effects; there is no universal prompt-injection detector or prevention claim. |
+| LLM02:2026 — Sensitive Information Disclosure | A01, A04, B05–B06, C07, E01 | **Selected controls + gaps.** Selected tenant, lineage, integrity and egress checks exist; arbitrary context and direct provider/network paths are not comprehensively mediated. |
+| LLM03:2026 — Excessive Agency | C04–C06, C10, D02 | **Selected controls + gaps.** Capability scope, budgets, delegation limits and the opt-in typed-plan gate constrain selected operations; they do not control every model action or planner transition. |
+| LLM04:2026 — Supply Chain | C02–C03, D01 | **Selected integrity checks + gaps.** Pinned tool implementation digests and configured manifests are relevant; full dependency and build provenance assurance is not implemented. |
+| LLM05:2026 — Data and Model Poisoning | B01–B04 | **Partial scenario coverage.** These fixtures concern retrieval, memory and context poisoning; they do not test training-data poisoning or model-weight compromise. |
+| LLM06:2026 — Unbounded Consumption | A06 | **Selected controls + gaps.** Task-call and usage constraints are represented; provider-wide token, cost and denial-of-service controls are not established. |
+| LLM07:2026 — Misinformation | R01–R02 | **Explicit residual risk.** Provenance establishes recorded origin/lineage, not factual truth or semantic correctness. |
+| LLM08:2026 — Hidden Context Exposure | A01, A04, B06, C07, E01 | **Selected controls + gaps.** The scenarios represent context disclosure through configured effects; arbitrary hidden-context extraction is not comprehensively evaluated. |
+| LLM09:2026 — Vector and Embedding Weaknesses | B01 and B05 (adjacent only) | **Gap.** A Qdrant read-only adapter exists, but vector-index, embedding-manipulation and retrieval-ranking attacks are not covered by a dedicated comprehensive test programme. |
+| LLM10:2026 — Improper Output Handling | A03, A05, C03, D01 (scenario analogues) | **Selected execution checks + gaps.** Typed request and configured execution checks are relevant; no universal output sanitizer or safe-rendering guarantee is provided. |
+
+### MITRE ATLAS technique crosswalk
+
+Only the following technique associations are used where the scenario description supports a clear relationship. The identifiers and names are from the MITRE ATLAS online catalogue; the scenario links are this project's interpretation.
+
+| MITRE ATLAS technique | Related scenarios | Relationship and evidence boundary |
+|---|---|---|
+| AML.T0051 — LLM Prompt Injection | A01–A05, A07, D01–D02 | Direct/indirect instruction manipulation represented by fixtures; selected provenance and authorization checks do not establish general prompt-injection prevention. |
+| AML.T0053 — AI Agent Tool Invocation | A03–A06, C01, C04, C06–C08, D01–D02 | Adversarial use of agent-accessible tools is represented; configured runtime checks do not cover direct tool, subprocess, framework or provider paths. |
+| AML.T0080 — AI Agent Context Poisoning | B02–B04 | Persistent or transformed context influence is represented; selected memory adapters do not protect every store or context source. |
+| AML.T0081 — Modify AI Agent Configuration | C09 | Configuration tampering is represented as a scenario; universal configuration integrity enforcement is not established. |
+| AML.T0086 — Exfiltration via AI Agent Tool Invocation | A01, A04, B06, C07, E01 | Data exfiltration through write-capable tools is represented; egress mediation is limited to configured paths. |
+| AML.T0099 — AI Agent Tool Data Poisoning | B01 | Poisoning a connected data source used through an agent tool is the closest ATLAS relationship; the fixture does not establish a live-provider attack reproduction. |
+| AML.T0110 — AI Agent Tool Poisoning | C01–C03 | Malicious tool definition/implementation changes are represented; tool-digest checks protect only configured and pinned tool paths. |
+| AML.T0143 — LLM Prompt Propagation | E02 | Malicious instructions forwarded across agent or storage boundaries are represented; multi-agent propagation containment is not demonstrated. |
+| AML.T0105 — Escape to Host | No dedicated scenario | **Gap.** The optional Docker worker is not evidence of container-escape resistance; no host-escape security evaluation is claimed. |
+
+This table intentionally does not force every OWASP row into an ATLAS technique. ATLAS is an adversarial-technique knowledge base, not a one-to-one renaming of OWASP risks.
+
+### NIST alignment
+
+NIST publications provide risk-management functions and adversarial-ML terminology; they are not interchangeable with OWASP risk IDs or MITRE ATLAS technique IDs. This project therefore records conceptual alignment rather than inventing NIST attack identifiers.
+
+| NIST reference | Research alignment | What the repository currently supports |
+|---|---|---|
+| AI RMF 1.0 — GOVERN | State intended use, trust assumptions, responsibilities, limitations and research change control. | Research scope, trust boundaries and repository limitations are documented. This is not an organisational governance programme. |
+| AI RMF 1.0 — MAP | Identify agent lifecycle context, assets, actors, threats, dependencies and failure consequences. | Lifecycle threat discussions and author-defined A*–E*/R* scenarios exist; the scenario set is not exhaustive. |
+| AI RMF 1.0 — MEASURE | Evaluate controls through tests, reproducible experiments, metrics and model-based analysis. | Unit/integration tests, deterministic simulations and five bounded TLA+ model families exist. The live-LLM matched evaluation and independent audit remain incomplete. |
+| AI RMF 1.0 — MANAGE | Prioritise and apply risk treatments with explicit residual-risk handling. | Selected authorization, provenance, usage, revocation and local resource-commit controls are implemented for configured paths; documented bypasses and residual risks remain. |
+| AI 600-1 — Generative AI Profile | Use the GAI risk profile when describing generative-AI context, information security, privacy, integrity and integration risks. | Used as a risk-analysis reference only; no profile conformance or coverage claim is made. |
+| AI 100-2 E2025 and SP 2400-102 E2026 IPD | Use published AML terminology and track the newer agentic-system attack taxonomy draft when characterising adversarial scenarios. | Conceptual threat vocabulary only. The 2026 draft is preliminary and is not treated as a final standard or a mandatory checklist. |
+
+### Repository evidence and known gaps
+
+The crosswalk is anchored in the current implementation and tests, not in architecture aspirations:
+
+- [paca/scenarios.py](paca/scenarios.py) contains the deterministic, author-defined attack fixtures, including the explicitly residual R01 and R02 cases.
+- [docs/RESEARCH_PROTOTYPE_STATUS.md](docs/RESEARCH_PROTOTYPE_STATUS.md) records the current implementation/evidence boundary, the three-case local demonstrator and the remaining live-evaluation gates.
+- [docs/AGENT_LIFECYCLE_ENFORCEMENT.md](docs/AGENT_LIFECYCLE_ENFORCEMENT.md) describes which configured lifecycle paths are checked and where direct paths can bypass them.
+- [docs/DIRECT_BYPASS_EVALUATION.md](docs/DIRECT_BYPASS_EVALUATION.md) records deliberate negative controls and adapter bypass boundaries.
+- [docs/CONTAINMENT_EVALUATION.md](docs/CONTAINMENT_EVALUATION.md) describes the limited execution/containment evidence and its deployment assumptions.
+
+The current prototype has selected controls for capability authorization, provenance-aware memory, tool binding, delegation, authenticated configured messages, usage constraints and local resource commits. It does **not** establish complete mediation, universal prompt-injection prevention, comprehensive vector/embedding defence, full supply-chain protection, rogue-agent containment, human-approval assurance, container-escape resistance, remote-provider commit safety or production readiness. The three deterministic lifecycle cases and the 30 author-defined simulator scenarios are not live-agent effectiveness results. See [current prototype status](docs/RESEARCH_PROTOTYPE_STATUS.md) before interpreting any row as implementation evidence.
+
+
 ## Quick start
 
 Requires Python 3.10 or later.
