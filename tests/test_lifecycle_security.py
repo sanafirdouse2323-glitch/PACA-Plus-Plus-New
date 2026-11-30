@@ -173,6 +173,7 @@ def test_one_use_receipts_survive_session_close_and_reopen_in_same_process():
     with pytest.raises(LifecycleSecurityError, match="already been committed"):
         controller.commit_authorization(request)
 
+
 def test_approved_plan_gate_binds_each_effect_to_its_exact_request():
     controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
     request = _request()
@@ -187,10 +188,33 @@ def test_approved_plan_gate_binds_each_effect_to_its_exact_request():
     assert controller.commit_authorization(request) == request.digest
 
 
-def test_approved_plan_rejects_changed_arguments_and_unplanned_steps():
-    controller = _controller(
-        LifecycleSecurityPolicy(require_approved_plan=True)
+def test_plan_approval_audit_does_not_claim_effect_authorization():
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
+    request = _request()
+
+    controller.approve_plan("plan-audit", [request])
+
+    events = controller.audit_events
+    assert any(
+        event.phase is LifecyclePhase.PLAN
+        and event.operation == "validate_step"
+        and event.decision == "allow"
+        for event in events
     )
+    assert not any(
+        event.phase is LifecyclePhase.EFFECT and event.operation == "authorize"
+        for event in events
+    )
+
+    controller.authorize_request(request)
+    assert any(
+        event.phase is LifecyclePhase.EFFECT and event.operation == "authorize"
+        for event in controller.audit_events
+    )
+
+
+def test_approved_plan_rejects_changed_arguments_and_unplanned_steps():
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
     request = _request()
     controller.approve_plan("plan-1", [request])
 
