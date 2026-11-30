@@ -24,7 +24,7 @@ From the repository root:
 ```bash
 python -m pip install -e ".[dev]"
 python examples/lifecycle_security_demo.py --output /tmp/paca-lifecycle-demo.json
-python -m pytest tests/test_lifecycle_demo_cli.py tests/test_resource_commit.py -q
+python -m pytest tests/test_lifecycle_demo_cli.py tests/test_lifecycle_security.py tests/test_resource_commit.py -q
 ```
 
 The JSON report is written to the requested path. The output contains metadata and resource receipts, not capability tokens or raw secret material.
