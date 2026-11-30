@@ -1,5 +1,9 @@
 # PACA++ New: PhD research prototype
 
+**Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
+
+**Current update — 29 November 2026:** PR #72 adds a reproducible pre-commit revocation case and an optional fail-closed typed-plan approval gate. The gate binds exact request digests to approved step identifiers and is exercised in the offline demonstrator; it does not enforce execution order or dependencies. It remains a deterministic local experiment: it does not add live LLM planning, universal host mediation, remote-provider commit fencing or a matched comparative study. See the [current prototype status matrix](RESEARCH_PROTOTYPE_STATUS.md) and [runbook](RESEARCH_PROTOTYPE_RUNBOOK.md). The dated assessment below remains a historical snapshot and should be read with this update.
+
 **Assessment date:** 28 November 2026  
 **Project:** `PACA-Plus-Plus-New`  
 **Current status:** Research prototype. It is not production-ready.  
