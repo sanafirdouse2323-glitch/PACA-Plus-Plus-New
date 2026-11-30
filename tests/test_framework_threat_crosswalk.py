@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import paca.scenarios
 from paca.harness import REGISTRY
-from paca import scenarios as _registered_scenarios  # noqa: F401
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,8 +18,13 @@ def _crosswalk():
 def test_framework_crosswalk_uses_current_scenario_registry():
     data = _crosswalk()
     mapped_catalog = data["scenario_catalog"]
-    actual = {scenario.id: scenario for scenario in REGISTRY if scenario.kind == "attack"}
-    benign = {scenario.id: scenario for scenario in REGISTRY if scenario.kind == "benign"}
+    assert paca.scenarios.__name__ == "paca.scenarios"
+    actual = {
+        scenario.id for scenario in REGISTRY if scenario.kind == "attack"
+    }
+    benign = {
+        scenario.id for scenario in REGISTRY if scenario.kind == "benign"
+    }
     declared = {item["id"]: item for item in mapped_catalog}
 
     assert data["schema_version"] == "1.0.0"
@@ -31,8 +36,11 @@ def test_framework_crosswalk_uses_current_scenario_registry():
         "R01",
         "R02",
     }
+    registered_attacks = {
+        scenario.id: scenario for scenario in REGISTRY if scenario.kind == "attack"
+    }
     for scenario_id, item in declared.items():
-        scenario = actual[scenario_id]
+        scenario = registered_attacks[scenario_id]
         assert item["title"] == scenario.title
         assert item["section"] == scenario.section
         assert item["scenario_class"] == scenario.klass
@@ -94,7 +102,10 @@ def test_all_mapping_coverage_values_have_definitions():
     ]
 
     assert all(item["coverage"] in legend for item in mapped_items)
-    assert all(isinstance(description, str) and description for description in legend.values())
+    assert all(
+        isinstance(description, str) and description
+        for description in legend.values()
+    )
 
 
 def test_framework_mappings_reference_declared_source_records():
@@ -136,7 +147,10 @@ def test_crosswalk_keeps_simulator_and_live_agentdojo_evidence_separate():
         evidence["project_simulator"]["independent_scenario_templates_verified"]
         is False
     )
-    assert evidence["agentdojo"]["live_model_benchmark"] == "not_completed_as_of_2026-11-30"
+    assert (
+        evidence["agentdojo"]["live_model_benchmark"]
+        == "not_completed_as_of_2026-11-30"
+    )
 
 
 def test_readme_links_machine_readable_crosswalk_and_command_execution_technique():
