@@ -698,9 +698,7 @@ class LifecycleSecurityController:
         if effect_class in self.policy.require_complete_lineage_for:
             for name, argument in request.args.items():
                 if not argument.lineage_refs or argument.lineage_incomplete:
-                    reject(
-                        f"{action} argument {name!r} lacks complete trusted lineage"
-                    )
+                    reject(f"{action} argument {name!r} lacks complete trusted lineage")
         for name, argument in request.args.items():
             label = argument.label
             if (
@@ -735,9 +733,7 @@ class LifecycleSecurityController:
                     "effect request step is not present in the approved lifecycle plan"
                 )
             if digest != expected_digest:
-                reject(
-                    "effect request does not match the approved lifecycle plan step"
-                )
+                reject("effect request does not match the approved lifecycle plan step")
         self._emit(
             audit_phase,
             audit_operation,
