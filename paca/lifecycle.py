@@ -757,10 +757,14 @@ class LifecycleSecurityController:
         if self._stopped_reason is not None or self._session is not session:
             reject("active lifecycle session changed during request audit")
         try:
-            if request.digest != digest:
-                reject("effect request changed during lifecycle audit")
+            audited_digest = request.digest
         except Exception as exc:
-            reject(f"effect request could not be revalidated after audit: {exc}")
+            reject(
+                "effect request could not be revalidated after audit: "
+                + type(exc).__name__
+            )
+        if audited_digest != digest:
+            reject("effect request changed during lifecycle audit")
         return digest
 
     def authorize_request(self, request: Request) -> str:
@@ -795,7 +799,15 @@ class LifecycleSecurityController:
                     request,
                     "active lifecycle session changed during commit audit",
                 )
-            if request.digest != digest:
+            try:
+                audited_digest = request.digest
+            except Exception as exc:
+                self._reject(
+                    request,
+                    "effect request could not be revalidated after commit audit: "
+                    + type(exc).__name__,
+                )
+            if audited_digest != digest:
                 self._reject(
                     request,
                     "effect request changed during commit audit",
