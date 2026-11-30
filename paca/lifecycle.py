@@ -635,10 +635,13 @@ class LifecycleSecurityController:
             raise LifecycleSecurityError("lifecycle requires a typed PACA Request")
 
         def reject(reason: str) -> NoReturn:
-            reject(reason,
+            self._reject(
+                request,
+                reason,
                 phase=audit_phase,
                 operation=audit_operation,
             )
+
         if self._stopped_reason is not None:
             reject("lifecycle controller is stopped")
         session = self._session
@@ -652,8 +655,7 @@ class LifecycleSecurityController:
             reject("request authority is outside the active session")
         authority_lineage = request.cap.authority_lineage
         if self.policy.require_authority_lineage and authority_lineage is None:
-            reject("effect request requires immutable authority lineage",
-            )
+            reject("effect request requires immutable authority lineage")
         if authority_lineage is not None:
             if authority_lineage.purpose != session.purpose:
                 reject("request purpose is outside the active session")
@@ -661,8 +663,7 @@ class LifecycleSecurityController:
                 session.policy_epoch is not None
                 and authority_lineage.policy_epoch != session.policy_epoch
             ):
-                reject("request authority is outside the active policy epoch",
-                )
+                reject("request authority is outside the active policy epoch")
         action = request.action
         spec = ACTIONS.get(action)
         if not isinstance(spec, Mapping):
@@ -693,7 +694,8 @@ class LifecycleSecurityController:
         if effect_class in self.policy.require_complete_lineage_for:
             for name, argument in request.args.items():
                 if not argument.lineage_refs or argument.lineage_incomplete:
-                    reject(f"{action} argument {name!r} lacks complete trusted lineage",
+                    reject(
+                        f"{action} argument {name!r} lacks complete trusted lineage"
                     )
         for name, argument in request.args.items():
             label = argument.label
@@ -701,12 +703,12 @@ class LifecycleSecurityController:
                 effect_class in self.policy.deny_untrusted_for
                 and label.integrity == "untrusted"
             ):
-                reject(f"{action} argument {name!r} contains untrusted content",
-                )
+                reject(f"{action} argument {name!r} contains untrusted content")
             if label.tenant_unknown or (
                 label.sensitivity > 0 and session.tenant not in label.tenants
             ):
-                reject(f"{action} argument {name!r} has an unknown or mismatched tenant",
+                reject(
+                    f"{action} argument {name!r} has an unknown or mismatched tenant"
                 )
         try:
             digest = request.digest
@@ -715,8 +717,7 @@ class LifecycleSecurityController:
         if check_approved_plan and self.policy.require_approved_plan:
             approval = self._approved_plan
             if approval is None or approval.session_id != session.session_id:
-                reject("effect request is not covered by an approved lifecycle plan",
-                )
+                reject("effect request is not covered by an approved lifecycle plan")
             expected_digest = next(
                 (
                     planned_digest
@@ -726,10 +727,12 @@ class LifecycleSecurityController:
                 None,
             )
             if expected_digest is None:
-                reject("effect request step is not present in the approved lifecycle plan",
+                reject(
+                    "effect request step is not present in the approved lifecycle plan"
                 )
             if digest != expected_digest:
-                reject("effect request does not match the approved lifecycle plan step",
+                reject(
+                    "effect request does not match the approved lifecycle plan step"
                 )
         self._emit(
             audit_phase,
