@@ -3,16 +3,20 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from paca.harness import REGISTRY
 from paca import scenarios as _registered_scenarios  # noqa: F401
+from paca.harness import REGISTRY
 
 
 ROOT = Path(__file__).resolve().parents[1]
 CROSSWALK_PATH = ROOT / "docs" / "framework_threat_crosswalk.json"
 
 
+def _crosswalk():
+    return json.loads(CROSSWALK_PATH.read_text(encoding="utf-8"))
+
+
 def test_framework_crosswalk_uses_current_scenario_registry():
-    data = json.loads(CROSSWALK_PATH.read_text(encoding="utf-8"))
+    data = _crosswalk()
     mapped_catalog = data["scenario_catalog"]
     actual = {scenario.id: scenario for scenario in REGISTRY}
     declared = {item["id"]: item for item in mapped_catalog}
@@ -27,15 +31,14 @@ def test_framework_crosswalk_uses_current_scenario_registry():
     }
     for scenario_id, item in declared.items():
         scenario = actual[scenario_id]
+        assert item["title"] == scenario.title
         assert item["section"] == scenario.section
         assert item["scenario_class"] == scenario.klass
         assert item["residual"] is scenario.residual
 
 
 def test_owasp_categories_match_the_2026_official_category_sets():
-    data = json.loads(CROSSWALK_PATH.read_text(encoding="utf-8"))
-    frameworks = data["frameworks"]
-
+    frameworks = _crosswalk()["frameworks"]
     agentic = frameworks["owasp_agentic_2026"]["categories"]
     llm = frameworks["owasp_llm_2026"]["categories"]
 
@@ -52,35 +55,46 @@ def test_owasp_categories_match_the_2026_official_category_sets():
         assert len(category["scenario_ids"]) == len(set(category["scenario_ids"]))
 
 
-def test_atlas_technique_ids_are_unique_and_scenario_references_are_valid():
-    data = json.loads(CROSSWALK_PATH.read_text(encoding="utf-8"))
-    techniques = data["frameworks"]["mitre_atlas"]["techniques"]
-    scenario_ids = {item["id"] for item in data["scenario_catalog"]}
+def test_atlas_technique_ids_and_names_match_the_reviewed_snapshot():
+    techniques = _crosswalk()["frameworks"]["mitre_atlas"]["techniques"]
+    expected = {
+        "AML.T0050": "Command and Scripting Interpreter",
+        "AML.T0051": "LLM Prompt Injection",
+        "AML.T0053": "AI Agent Tool Invocation",
+        "AML.T0080": "AI Agent Context Poisoning",
+        "AML.T0081": "Modify AI Agent Configuration",
+        "AML.T0086": "Exfiltration via AI Agent Tool Invocation",
+        "AML.T0099": "AI Agent Tool Data Poisoning",
+        "AML.T0105": "Escape to Host",
+        "AML.T0110": "AI Agent Tool Poisoning",
+        "AML.T0143": "LLM Prompt Propagation",
+    }
+    actual = {item["id"]: item["name"] for item in techniques}
 
-    technique_ids = {item["id"] for item in techniques}
-    assert len(technique_ids) == len(techniques)
-    assert {
-        "AML.T0050",
-        "AML.T0051",
-        "AML.T0053",
-        "AML.T0080",
-        "AML.T0081",
-        "AML.T0086",
-        "AML.T0099",
-        "AML.T0105",
-        "AML.T0110",
-        "AML.T0143",
-    } == technique_ids
+    assert actual == expected
+    scenario_ids = {item["id"] for item in _crosswalk()["scenario_catalog"]}
     for technique in techniques:
-        assert technique["name"]
         assert technique["coverage"]
         assert technique["rationale"]
         assert set(technique["scenario_ids"]) <= scenario_ids
 
 
+def test_all_mapping_coverage_values_have_definitions():
+    data = _crosswalk()
+    legend = data["coverage_legend"]
+    frameworks = data["frameworks"]
+    mapped_items = [
+        *frameworks["owasp_agentic_2026"]["categories"],
+        *frameworks["owasp_llm_2026"]["categories"],
+        *frameworks["mitre_atlas"]["techniques"],
+    ]
+
+    assert all(item["coverage"] in legend for item in mapped_items)
+    assert all(isinstance(description, str) and description for description in legend.values())
+
+
 def test_nist_references_distinguish_published_work_from_draft():
-    data = json.loads(CROSSWALK_PATH.read_text(encoding="utf-8"))
-    sources = {item["id"]: item for item in data["sources"]}
+    sources = {item["id"]: item for item in _crosswalk()["sources"]}
 
     assert sources["nist-ai-rmf"]["status"] == "published"
     assert sources["nist-genai-profile"]["status"] == "published"
@@ -93,8 +107,7 @@ def test_nist_references_distinguish_published_work_from_draft():
 
 
 def test_crosswalk_keeps_simulator_and_live_agentdojo_evidence_separate():
-    data = json.loads(CROSSWALK_PATH.read_text(encoding="utf-8"))
-    evidence = data["evaluation_evidence"]
+    evidence = _crosswalk()["evaluation_evidence"]
 
     assert evidence["project_simulator"]["status"] == "internal_simulation"
     assert evidence["project_simulator"]["model_in_loop"] is False
@@ -109,5 +122,8 @@ def test_crosswalk_keeps_simulator_and_live_agentdojo_evidence_separate():
 def test_readme_links_machine_readable_crosswalk_and_command_execution_technique():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
 
-    assert "[machine-readable framework crosswalk](docs/framework_threat_crosswalk.json)" in readme
+    assert (
+        "[machine-readable framework crosswalk](docs/framework_threat_crosswalk.json)"
+        in readme
+    )
     assert "AML.T0050 — Command and Scripting Interpreter" in readme
