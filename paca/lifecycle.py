@@ -463,13 +463,20 @@ class LifecycleSecurityController:
             )
             return result
 
-    def _reject(self, request: Request, reason: str) -> NoReturn:
+    def _reject(
+        self,
+        request: Request,
+        reason: str,
+        *,
+        phase: LifecyclePhase = LifecyclePhase.EFFECT,
+        operation: str = "authorize",
+    ) -> NoReturn:
         digest = None
         with contextlib.suppress(Exception):
             digest = request.digest
         self._emit(
-            LifecyclePhase.EFFECT,
-            "authorize",
+            phase,
+            operation,
             "deny",
             subject=getattr(request, "action", None),
             digest=digest,
@@ -531,11 +538,7 @@ class LifecycleSecurityController:
                         "plan step changed while it was being snapshotted"
                     )
                 step = snapshot.step
-                if (
-                    isinstance(step, bool)
-                    or not isinstance(step, int)
-                    or step < 0
-                ):
+                if isinstance(step, bool) or not isinstance(step, int) or step < 0:
                     raise LifecycleSecurityError(
                         "lifecycle plan step numbers must be non-negative integers"
                     )
@@ -547,6 +550,8 @@ class LifecycleSecurityController:
                 digest = self._assert_request(
                     snapshot,
                     check_approved_plan=False,
+                    audit_phase=LifecyclePhase.PLAN,
+                    audit_operation="validate_step",
                 )
                 if digest != original_digest:
                     raise LifecycleSecurityError(
@@ -623,70 +628,72 @@ class LifecycleSecurityController:
         request: Request,
         *,
         check_approved_plan: bool = True,
+        audit_phase: LifecyclePhase = LifecyclePhase.EFFECT,
+        audit_operation: str = "authorize",
     ) -> str:
         if not isinstance(request, Request):
             raise LifecycleSecurityError("lifecycle requires a typed PACA Request")
+
+        def reject(reason: str) -> NoReturn:
+            reject(reason,
+                phase=audit_phase,
+                operation=audit_operation,
+            )
         if self._stopped_reason is not None:
-            self._reject(request, "lifecycle controller is stopped")
+            reject("lifecycle controller is stopped")
         session = self._session
         if session is None:
-            self._reject(request, "an active lifecycle session is required")
+            reject("an active lifecycle session is required")
         if (
             request.cap.principal != session.principal
             or request.cap.tenant != session.tenant
             or request.cap.task_id != session.task_id
         ):
-            self._reject(request, "request authority is outside the active session")
+            reject("request authority is outside the active session")
         authority_lineage = request.cap.authority_lineage
         if self.policy.require_authority_lineage and authority_lineage is None:
-            self._reject(
-                request,
-                "effect request requires immutable authority lineage",
+            reject("effect request requires immutable authority lineage",
             )
         if authority_lineage is not None:
             if authority_lineage.purpose != session.purpose:
-                self._reject(request, "request purpose is outside the active session")
+                reject("request purpose is outside the active session")
             if (
                 session.policy_epoch is not None
                 and authority_lineage.policy_epoch != session.policy_epoch
             ):
-                self._reject(
-                    request,
-                    "request authority is outside the active policy epoch",
+                reject("request authority is outside the active policy epoch",
                 )
         action = request.action
         spec = ACTIONS.get(action)
         if not isinstance(spec, Mapping):
-            self._reject(request, "unknown action is not lifecycle-authorized")
+            reject("unknown action is not lifecycle-authorized")
         if (
             self.policy.allowed_actions is not None
             and action not in self.policy.allowed_actions
         ):
-            self._reject(request, "action is outside the lifecycle allowlist")
+            reject("action is outside the lifecycle allowlist")
         effect_class = spec.get("cls")
         require_tool_for = self.policy.require_tool_for
         if require_tool_for is None:
-            self._reject(request, "lifecycle tool policy is not initialized")
+            reject("lifecycle tool policy is not initialized")
         if action in require_tool_for and request.tool is None:
-            self._reject(request, "consequential action requires a typed tool manifest")
+            reject("consequential action requires a typed tool manifest")
         if request.tool is not None:
             if (
                 self.policy.allowed_tools
                 and request.tool.name not in self.policy.allowed_tools
             ):
-                self._reject(request, "tool is outside the lifecycle allowlist")
+                reject("tool is outside the lifecycle allowlist")
             if (
                 action in require_tool_for
                 and self.policy.require_tool_implementation_digest
                 and request.tool.implementation_digest is None
             ):
-                self._reject(request, "tool implementation must be digest-pinned")
+                reject("tool implementation must be digest-pinned")
         if effect_class in self.policy.require_complete_lineage_for:
             for name, argument in request.args.items():
                 if not argument.lineage_refs or argument.lineage_incomplete:
-                    self._reject(
-                        request,
-                        f"{action} argument {name!r} lacks complete trusted lineage",
+                    reject(f"{action} argument {name!r} lacks complete trusted lineage",
                     )
         for name, argument in request.args.items():
             label = argument.label
@@ -694,27 +701,21 @@ class LifecycleSecurityController:
                 effect_class in self.policy.deny_untrusted_for
                 and label.integrity == "untrusted"
             ):
-                self._reject(
-                    request,
-                    f"{action} argument {name!r} contains untrusted content",
+                reject(f"{action} argument {name!r} contains untrusted content",
                 )
             if label.tenant_unknown or (
                 label.sensitivity > 0 and session.tenant not in label.tenants
             ):
-                self._reject(
-                    request,
-                    f"{action} argument {name!r} has an unknown or mismatched tenant",
+                reject(f"{action} argument {name!r} has an unknown or mismatched tenant",
                 )
         try:
             digest = request.digest
         except Exception as exc:
-            self._reject(request, f"request digest could not be computed: {exc}")
+            reject(f"request digest could not be computed: {exc}")
         if check_approved_plan and self.policy.require_approved_plan:
             approval = self._approved_plan
             if approval is None or approval.session_id != session.session_id:
-                self._reject(
-                    request,
-                    "effect request is not covered by an approved lifecycle plan",
+                reject("effect request is not covered by an approved lifecycle plan",
                 )
             expected_digest = next(
                 (
@@ -725,18 +726,14 @@ class LifecycleSecurityController:
                 None,
             )
             if expected_digest is None:
-                self._reject(
-                    request,
-                    "effect request step is not present in the approved lifecycle plan",
+                reject("effect request step is not present in the approved lifecycle plan",
                 )
             if digest != expected_digest:
-                self._reject(
-                    request,
-                    "effect request does not match the approved lifecycle plan step",
+                reject("effect request does not match the approved lifecycle plan step",
                 )
         self._emit(
-            LifecyclePhase.EFFECT,
-            "authorize",
+            audit_phase,
+            audit_operation,
             "allow",
             subject=action,
             digest=digest,
