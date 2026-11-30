@@ -15,7 +15,7 @@ The demonstrator exercises one bounded route:
 
 `trusted connector ingress -> memory retrieval -> fixed plan proposal -> attenuated delegation -> authenticated agent message -> recipient session -> protected write -> local resource commit`
 
-The source contents and plan candidate are deterministic fixtures. The worker now configures `LifecycleSecurityPolicy(require_approved_plan=True)`: `approve_plan()` validates each typed `Request`, checks the active session, action/tool allowlists, immutable authority lineage, tool implementation digest, provenance completeness, integrity and tenant labels, then binds each step to the exact `Request.digest`. The runtime repeats that binding check before policy evaluation and final effect authorisation. No LLM, external provider, model-generated plan or hidden model reasoning is involved.
+The source contents and plan candidate are deterministic fixtures. The worker now configures `LifecycleSecurityPolicy(require_approved_plan=True)`: `approve_plan()` validates each typed `Request`, checks the active session, action/tool allowlists, immutable authority lineage, tool implementation digest, provenance completeness, integrity and tenant labels, then binds each step identifier to the exact `Request.digest`. The runtime repeats that binding check before policy evaluation and final effect authorisation. This is a membership/digest gate, not an execution-order or dependency scheduler; the host orchestrator remains responsible for ordering. No LLM, external provider, model-generated plan or hidden model reasoning is involved.
 
 ## 2. Run it
 
@@ -57,7 +57,7 @@ The third case is especially useful for PhD discussion because it distinguishes 
 - The example uses demonstration HMAC keys and a permissive memory metadata callback. Neither is a production identity or policy configuration.
 - The sink is a local SQLite logical resource. This experiment does not prove safe writes to a real filesystem, SaaS API or remote provider.
 - The revocation hook creates a deterministic ordering at one local registry boundary. It does not test distributed propagation, network partitions, cross-store transactions, crash recovery or revocation races across independent services.
-- The optional plan gate must be enabled by the host's lifecycle policy. It protects only typed requests passed to `approve_plan()` and later routed through `PACAAgentRuntime`; it cannot stop a host from calling tools directly or approving an incomplete model proposal. The path is protected only when operations go through configured PACA adapters. Direct host, framework, database, subprocess, network and provider calls are not universally intercepted.
+- The optional plan gate must be enabled by the host's lifecycle policy. It binds the approved request set but does not enforce step ordering or dependencies. It protects only typed requests passed to `approve_plan()` and later routed through `PACAAgentRuntime`; it cannot stop a host from calling tools directly or approving an incomplete model proposal. The path is protected only when operations go through configured PACA adapters. Direct host, framework, database, subprocess, network and provider calls are not universally intercepted.
 - Passing tests are evidence for the exercised fixtures and code paths, not a general security guarantee or an independent audit.
 
 ## 6. How to present this in a PhD application
