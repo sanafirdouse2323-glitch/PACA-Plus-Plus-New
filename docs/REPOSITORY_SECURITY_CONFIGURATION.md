@@ -4,7 +4,7 @@
 
 ## Observed repository setting
 
-On 29 November 2026, the GitHub API recheck reported that the default `main` branch was not protected (`protected: false`) and the repository rulesets endpoint returned an empty list. The available GitHub connection for this work can inspect these settings but does not expose repository-administration write permission or an action to create/enforce rulesets. Therefore, this document is an administrator action plan; it is not evidence that branch protection has been enabled.
+On 30 November 2026, after PR #72 merged into `main`, the GitHub API recheck again reported that the default branch was not protected (`protected: false`) and the repository rulesets endpoint returned an empty list. PR #72 passed its exact-head CI run #1174 and release validation #946 before merging; those checks do not replace repository governance. The available GitHub connection can inspect these settings but does not expose repository-administration write permission or an action to create/enforce rulesets. Therefore, this document remains an administrator action plan; it is not evidence that branch protection has been enabled.
 
 ## Required `main` ruleset
 
