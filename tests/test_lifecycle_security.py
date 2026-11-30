@@ -323,3 +323,51 @@ def test_close_session_invalidates_plan_before_reentrant_audit_callback():
     assert close_event.session_id == "session-1"
     assert close_event.principal == "agent-1"
 
+def test_effect_audit_callbacks_cannot_close_session_and_return_authorization():
+    def controller_for(callback):
+        holder = {}
+
+        def audit_sink(event):
+            callback(holder["controller"], event)
+
+        controller = LifecycleSecurityController(audit_sink=audit_sink)
+        holder["controller"] = controller
+        controller.start_session(
+            session_id="session-1",
+            principal="agent-1",
+            tenant="acme",
+            task_id="task-1",
+            purpose="test",
+            policy_epoch=7,
+        )
+        return controller
+
+    request = _request()
+
+    authorize_controller = controller_for(
+        lambda controller, event: controller.close_session()
+        if event.phase == LifecyclePhase.EFFECT.value
+        and event.operation == "authorize"
+        and event.decision == "allow"
+        else None
+    )
+    with pytest.raises(
+        LifecycleSecurityError,
+        match="active lifecycle session changed during request audit",
+    ):
+        authorize_controller.authorize_request(request)
+    assert authorize_controller.session is None
+
+    commit_controller = controller_for(
+        lambda controller, event: controller.close_session()
+        if event.phase == LifecyclePhase.COMMIT.value
+        and event.operation == "effect_authorized"
+        else None
+    )
+    with pytest.raises(
+        LifecycleSecurityError,
+        match="active lifecycle session changed during commit audit",
+    ):
+        commit_controller.commit_authorization(request)
+    assert commit_controller.session is None
+
