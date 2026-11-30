@@ -175,6 +175,18 @@ def test_one_use_receipts_survive_session_close_and_reopen_in_same_process():
         controller.commit_authorization(request)
 
 
+def test_plan_approval_requires_the_enforcement_policy_to_be_enabled():
+    controller = _controller()
+
+    with pytest.raises(
+        LifecycleSecurityError,
+        match="approved-plan enforcement is disabled",
+    ):
+        controller.approve_plan("disabled-plan", [_request()])
+
+    assert controller.approved_plan is None
+
+
 def test_approved_plan_gate_binds_each_effect_to_its_exact_request():
     controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
     request = _request()
