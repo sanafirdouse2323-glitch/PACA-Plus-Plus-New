@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from paca import scenarios as _registered_scenarios  # noqa: F401
 from paca.harness import REGISTRY
+from paca import scenarios as _registered_scenarios  # noqa: F401
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,13 +18,15 @@ def _crosswalk():
 def test_framework_crosswalk_uses_current_scenario_registry():
     data = _crosswalk()
     mapped_catalog = data["scenario_catalog"]
-    actual = {scenario.id: scenario for scenario in REGISTRY}
+    actual = {scenario.id: scenario for scenario in REGISTRY if scenario.kind == "attack"}
+    benign = {scenario.id: scenario for scenario in REGISTRY if scenario.kind == "benign"}
     declared = {item["id"]: item for item in mapped_catalog}
 
     assert data["schema_version"] == "1.0.0"
     assert data["repository"] == "sanafirdouse2323-glitch/PACA-Plus-Plus-New"
-    assert len(declared) == len(mapped_catalog)
+    assert len(declared) == len(mapped_catalog) == 30
     assert set(declared) == set(actual)
+    assert set(benign) == {f"N{index:02d}" for index in range(1, 12)}
     assert {key for key, scenario in actual.items() if scenario.residual} == {
         "R01",
         "R02",
