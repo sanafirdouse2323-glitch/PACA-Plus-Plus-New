@@ -7,6 +7,8 @@
 **Integrated change:** PR #72, branch `research/revocation-vertical-demo-20261129`, squash-merged as `a8f9d1c4f32bad20032556fa35029794ce79d32e`  
 **Status:** Selected lifecycle reference mechanisms, a deterministic offline demonstrator and associated regression tests are implemented. The research prototype is **not a completed live-LLM evaluation and is not production-ready**.
 
+**Framework crosswalk update:** PR #74 added the OWASP 2026, MITRE ATLAS and NIST research-only crosswalk to `README.md` (merge commit `5c5b39871f5518b3af63d694bddb2ec91e9f2ea0`). This documentation change did not alter runtime controls, tests, or live-agent evaluation status. The machine-readable mapping and registry-validation test are being added separately; do not treat the crosswalk as evidence of mitigation or compliance.
+
 ## 1. Research hypothesis
 
 The research asks whether continuous, provenance-conditioned authorisation and usage control can reduce unauthorised effects as an LLM agent moves through linked lifecycle stages, while preserving legitimate task completion. This remains a hypothesis to test, not a result already established by the repository.
