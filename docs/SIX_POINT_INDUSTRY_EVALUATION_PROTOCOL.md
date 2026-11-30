@@ -2,10 +2,12 @@
 
 **Status:** execution protocol and baseline evidence register; not a completed comparative experiment.  
 **Repository:** `PACA-Plus-Plus-New` only.  
-**Frozen implementation/evaluation baseline:** PR #59 merge `c45732707cbfccf44bc4903300250f21184aa128` (last `paca/` implementation-code change).  
-**Repository snapshot reviewed:** `5cd0936710809108a661e81a5b1798049a6a26a3`; the message-codec extraction does not change the protocol's evaluated scope.  
+**Protocol implementation baseline at freeze (28 November 2026):** PR #59 merge `c45732707cbfccf44bc4903300250f21184aa128`. This is the baseline used when the protocol was written, not the latest `main` revision.  
+**Repository snapshot reviewed at freeze:** `5cd0936710809108a661e81a5b1798049a6a26a3`; the message-codec extraction did not change that protocol baseline.  
 **Purpose:** turn the six proposed research priorities into a falsifiable, reproducible engineering and evaluation programme.  
 **Claim boundary:** no vendor product is represented as tested until its real service/runtime is configured, version-pinned, exercised, and its raw outputs are retained.
+
+**Current implementation update (30 November 2026):** PR #72 is merged into `main` and adds typed-plan request binding plus a deterministic local pre-commit revocation demonstration. CI #1178 and release validation #950 pass, but the real-model AgentDojo benchmark remains skipped. The six-point comparative study remains incomplete; see [the current prototype status matrix](RESEARCH_PROTOTYPE_STATUS.md).
 
 ## 1. Executive position
 
@@ -357,7 +359,7 @@ At this branch revision, the protocol and machine-readable comparator matrix dis
 
 The immediate implementation order is:
 
-1. Pass the complete latest CI matrix and review AgentDojo indeterminate-result tests, comparator tests, lint and release validation.
+1. Preserve the current validation baseline: main CI #1178 and release validation #950 passed after PR #72. Keep the skipped real-model benchmark separate from adapter tests and dry-run preflight; do not count either as live-agent evidence.
 2. Pin and source-audit candidate research artefacts, with DelegateGuard and Delegation Without Trust treated as primary close novelty comparators; reproduce their native implementations, baselines, attacker models and observable-sink contracts before claiming a distinct delegation/reference-monitor contribution.
 3. Build a versioned, disjoint independent workflow-template corpus; retain the current 30 attack/11 benign fixtures as development/regression examples only. Predefine policy oracles, sink evidence, randomisation and sample-size/power/coverage analysis.
 4. Extend the existing SQLite/PostgreSQL/filesystem/broker fault schedules only where coverage is missing; keep external-provider effects unclaimed until a real provider/sink contract and protected test environment are exercised.
