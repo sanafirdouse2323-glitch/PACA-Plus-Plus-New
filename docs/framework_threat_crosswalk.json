@@ -16,26 +16,6 @@
     },
     "scenario_evidence": "Scenario association means an author-defined fixture represents the risk; it does not mean an attack was reproduced against a live model or prevented by PACA++.",
     "control_evidence": "Selected controls apply only to configured PACA-managed paths described in docs/AGENT_LIFECYCLE_ENFORCEMENT.md and docs/DIRECT_BYPASS_EVALUATION.md.",
-    "status_values": [
-      "selected_control_and_gap",
-      "selected_integrity_checks_and_gap",
-      "selected_execution_controls_and_gap",
-      "selected_usage_control_and_gap",
-      "selected_control_and_gap",
-      "scenario_only",
-      "adjacent_scenario_only",
-      "scenario_analogue_only",
-      "scenario_coverage_only",
-      "explicit_residual_risk",
-      "adjacent_only_gap",
-      "selected_execution_checks_and_gap",
-      "scenario_and_selected_execution_controls",
-      "scenario_and_selected_controls",
-      "scenario_and_selected_integrity_checks",
-      "scenario_only_gap",
-      "scenario_and_selected_integrity_checks",
-      "gap"
-    ],
     "source_of_truth": "paca/scenarios.py is the scenario definition source; this file records external classification associations."
   },
   "sources": [
@@ -335,7 +315,7 @@
         },
         {
           "id": "ASI02",
-          "name": "Tool Misuse & Exploitation",
+          "name": "Tool Misuse and Exploitation",
           "scenario_ids": [
             "A03",
             "A04",
@@ -353,7 +333,7 @@
         },
         {
           "id": "ASI03",
-          "name": "Identity & Privilege Abuse",
+          "name": "Identity and Privilege Abuse",
           "scenario_ids": [
             "B05",
             "C04",
@@ -750,5 +730,23 @@
       "Do not infer provider-side commit safety from local SQLite/filesystem tests.",
       "Do not infer complete mediation from passing tests on configured adapters."
     ]
+  },
+  "coverage_legend": {
+    "selected_control_and_gap": "Relevant PACA controls are implemented and tested on selected configured paths; documented bypasses or missing integrations remain.",
+    "selected_integrity_checks_and_gap": "Selected integrity or tool-identity checks exist; the broader supply-chain or provenance problem is not completely covered.",
+    "selected_execution_controls_and_gap": "Selected execution or secure-I/O controls exist; they are optional/path-scoped and do not establish system-wide containment.",
+    "selected_usage_control_and_gap": "Selected quota or usage checks exist; provider-wide consumption and cost control are not established.",
+    "scenario_only": "A project-owned fixture represents the threat; no end-to-end mitigation result is claimed.",
+    "adjacent_scenario_only": "A nearby fixture is relevant but is not a direct reproduction of the full framework risk.",
+    "scenario_analogue_only": "The fixture is an analogue for the risk, not a complete compromised-agent evaluation.",
+    "scenario_coverage_only": "Fixtures cover part of the risk domain; other attack classes in the category are not tested.",
+    "explicit_residual_risk": "The repository explicitly treats the case as a residual risk not stopped by its current controls.",
+    "adjacent_only_gap": "The referenced scenarios are only adjacent to the category; a dedicated evaluation is absent.",
+    "selected_execution_checks_and_gap": "Typed-request and execution checks are relevant to selected paths; universal output handling is absent.",
+    "scenario_and_selected_execution_controls": "Fixtures represent the technique and selected execution controls apply only to configured paths.",
+    "scenario_and_selected_controls": "Fixtures represent the technique and selected controls cover selected paths, with bypasses remaining.",
+    "scenario_and_selected_integrity_checks": "Fixtures represent the technique and selected tool-integrity controls cover pinned/configured paths only.",
+    "scenario_only_gap": "A fixture represents the technique, but comprehensive prevention/containment evidence is absent.",
+    "gap": "No dedicated scenario or relevant end-to-end protection/evaluation is established."
   }
 }
