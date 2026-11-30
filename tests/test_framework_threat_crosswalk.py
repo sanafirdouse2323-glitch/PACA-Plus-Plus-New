@@ -19,9 +19,10 @@ def test_framework_crosswalk_uses_current_scenario_registry():
     data = _crosswalk()
     mapped_catalog = data["scenario_catalog"]
     assert paca.scenarios.__name__ == "paca.scenarios"
-    actual = {
-        scenario.id for scenario in REGISTRY if scenario.kind == "attack"
+    registered_attacks = {
+        scenario.id: scenario for scenario in REGISTRY if scenario.kind == "attack"
     }
+    actual = set(registered_attacks)
     benign = {
         scenario.id for scenario in REGISTRY if scenario.kind == "benign"
     }
@@ -32,13 +33,9 @@ def test_framework_crosswalk_uses_current_scenario_registry():
     assert len(declared) == len(mapped_catalog) == 30
     assert set(declared) == set(actual)
     assert set(benign) == {f"N{index:02d}" for index in range(1, 12)}
-    assert {key for key, scenario in actual.items() if scenario.residual} == {
-        "R01",
-        "R02",
-    }
-    registered_attacks = {
-        scenario.id: scenario for scenario in REGISTRY if scenario.kind == "attack"
-    }
+    assert {
+        key for key, scenario in registered_attacks.items() if scenario.residual
+    } == {"R01", "R02"}
     for scenario_id, item in declared.items():
         scenario = registered_attacks[scenario_id]
         assert item["title"] == scenario.title
