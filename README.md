@@ -16,6 +16,42 @@ The research asks whether authorisation and usage-control decisions can remain v
 
 The lifecycle is the **research target**, not a claim that every stage is implemented or mediated. The research question is whether a composable model provides measurable protection across transitions beyond focused controls such as [Multi-CaMeL](https://arxiv.org/abs/2610.05640) for cross-agent provenance and [AID-Guard](https://arxiv.org/abs/2608.21159) for delegated effects. PACA++ New has not demonstrated superiority over these systems or a complete lifecycle guarantee. See the [research programme](docs/AGENT_LIFECYCLE_SECURITY_RESEARCH.md).
 
+## Intended uses and research applications
+
+PACA++ New is an **executable research prototype** for studying continuous authorisation and usage control across selected LLM-agent lifecycle boundaries. It is intended for controlled research, security experimentation, framework-integration work and reproducible evaluation—not as a ready-to-deploy security product.
+
+Researchers and developers can use the prototype to:
+
+- **Study provenance and memory:** experiment with source labels, lineage and selected memory/checkpoint adapters, including whether restrictions remain available when information is reused. The host integration must supply trustworthy source and lineage data; raw stores and unwrapped paths can bypass the adapters.
+- **Test planning controls:** evaluate the optional approved-plan gate, which binds approved step identifiers to exact typed-request digests. It does not inspect model reasoning, prove that the host submitted every intended effect, or enforce step order and dependencies.
+- **Examine tool use and execution:** test authorization at configured tool, framework and local resource boundaries, including selected logical-resource, filesystem and broker-mediated operations. Direct calls outside those configured paths are not intercepted.
+- **Investigate delegation and communication:** test authority lineage, scoped delegation, lifecycle-aware message paths and selected revocation cases between agents.
+- **Evaluate usage control and failure handling:** exercise selected quotas, one-use restrictions, replay/tampering checks and revocation timing, and inspect what the protected local resource accepts.
+- **Explore formal models and integrations:** inspect the bounded TLA+ models and experiment with the available AgentDojo, LangChain, LangGraph and read-only provider adapters.
+
+### Example research scenarios
+
+1. **Sensitive information reused from memory:** retrieve information with source and provenance labels, store it through a configured adapter, then test whether a later authorised operation retains and checks the required context. This tests selected wrappers; it does not establish protection for arbitrary memory stores or all model context.
+2. **Delegated agent loses authority:** delegate a bounded capability to a worker, revoke it, and test whether a supported operation is rejected. The offline lifecycle demonstration includes a deterministic local SQLite case in which delegated authority is revoked after permit issuance and before the resource transaction.
+3. **Unapproved or altered plan step:** approve typed candidate requests and then test whether a request with a different digest or an unapproved step is rejected by the optional plan gate. Ordering and plan completeness remain responsibilities of the trusted host/orchestrator.
+4. **Unauthorised resource change:** attempt a selected file or logical-resource operation and inspect the local mediator/commit result, rather than treating a policy decision alone as proof that an effect was prevented.
+5. **Multi-agent information and permission flow:** pass information or delegated authority through configured communication paths and test lineage, tenant and permission constraints at those paths.
+
+### Who may use it
+
+The intended audience includes PhD and university researchers, AI-agent and cybersecurity researchers, framework developers building controlled integrations, and research laboratories studying agent authorization, provenance, delegation, memory security and resource-side enforcement.
+
+### Lifecycle studied
+
+The research connects **input and retrieval → memory and context → planning → tool use and communication/delegation → action execution and resource commit**. This is the lifecycle under investigation, not a statement that every transition is currently mediated by PACA++ New.
+
+### Research claims and boundaries
+
+The central research question is whether connecting provenance-conditioned authorization, delegated authority, usage constraints and selected resource-side checks can reduce unauthorised effects compared with suitable stage-specific baselines while preserving legitimate task completion. That is a hypothesis to evaluate, not a result already established by this repository.
+
+The current prototype demonstrates selected mechanisms, deterministic local scenarios, tests, integrations and bounded formal models. It does **not** demonstrate universal agent protection, complete lifecycle mediation, protection of every memory/tool/provider path, remote-provider commit enforcement, distributed revocation guarantees, production readiness or superiority over existing systems. The live-LLM comparative evaluation and independent security assurance remain incomplete. See [current prototype status](docs/RESEARCH_PROTOTYPE_STATUS.md) for the implementation/evidence matrix and remaining gates.
+
+
 ## Quick start
 
 Requires Python 3.10 or later.
