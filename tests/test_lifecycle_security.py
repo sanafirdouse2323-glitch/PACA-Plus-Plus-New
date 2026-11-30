@@ -273,3 +273,52 @@ def test_only_one_plan_can_be_approved_per_session_and_close_clears_it():
 
     controller.close_session()
     assert controller.approved_plan is None
+
+def test_close_session_invalidates_plan_before_reentrant_audit_callback():
+    controller_ref = {}
+    reentry_errors = {}
+
+    def audit_sink(event):
+        if event.phase != LifecyclePhase.SHUTDOWN.value or event.operation != "close":
+            return
+        controller = controller_ref["controller"]
+        assert controller.session is None
+        with pytest.raises(LifecycleSecurityError, match="active lifecycle session"):
+            controller.approve_plan("reentrant-plan", [_request()])
+        with pytest.raises(LifecycleSecurityError, match="transition is in progress"):
+            controller.start_session(
+                session_id="session-2",
+                principal="agent-1",
+                tenant="acme",
+                task_id="task-1",
+                purpose="test",
+                policy_epoch=7,
+            )
+        reentry_errors["blocked"] = True
+
+    controller = LifecycleSecurityController(
+        LifecycleSecurityPolicy(require_approved_plan=True),
+        audit_sink=audit_sink,
+    )
+    controller_ref["controller"] = controller
+    controller.start_session(
+        session_id="session-1",
+        principal="agent-1",
+        tenant="acme",
+        task_id="task-1",
+        purpose="test",
+        policy_epoch=7,
+    )
+    controller.approve_plan("original-plan", [_request()])
+
+    controller.close_session()
+
+    assert reentry_errors == {"blocked": True}
+    assert controller.session is None
+    assert controller.approved_plan is None
+    close_event = next(
+        event for event in controller.audit_events if event.operation == "close"
+    )
+    assert close_event.session_id == "session-1"
+    assert close_event.principal == "agent-1"
+
