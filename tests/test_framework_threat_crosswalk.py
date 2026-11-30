@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from paca import scenarios
 from paca.harness import REGISTRY
+from paca import scenarios
 
 
 ROOT = Path(__file__).resolve().parents[1]
