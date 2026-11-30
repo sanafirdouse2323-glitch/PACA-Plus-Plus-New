@@ -192,6 +192,7 @@ class LifecycleSecurityController:
         self._used_effects: set[str] = set()
         self._session: LifecycleSession | None = None
         self._approved_plan: LifecyclePlanApproval | None = None
+        self._closing_session = False
         self._stopped_reason: str | None = None
         self._sequence = 0
         self._lock = threading.RLock()
@@ -226,8 +227,9 @@ class LifecycleSecurityController:
         subject: str | None = None,
         digest: str | None = None,
         reason: str | None = None,
+        session_context: LifecycleSession | None = None,
     ) -> LifecycleAuditEvent:
-        session = self._session
+        session = self._session if session_context is None else session_context
         self._sequence += 1
         event = LifecycleAuditEvent(
             sequence=self._sequence,
@@ -265,6 +267,10 @@ class LifecycleSecurityController:
         policy_epoch: int | None = None,
     ) -> LifecycleSession:
         with self._lock:
+            if self._closing_session:
+                raise LifecycleSecurityError(
+                    "a lifecycle session transition is in progress"
+                )
             if self._stopped_reason is not None:
                 raise LifecycleSecurityError("lifecycle controller is stopped")
             if self._session is not None:
@@ -304,19 +310,26 @@ class LifecycleSecurityController:
 
     def close_session(self) -> None:
         with self._lock:
-            if self._session is None:
+            if self._closing_session or self._session is None:
                 return
             session = self._session
-            # Invalidate plan bindings before calling the trusted audit sink,
-            # which may re-enter the controller.
+            # Close controller state before invoking trusted host callbacks.
+            # Preserve the old session only in the audit event, not as active
+            # authority that a re-entrant callback could use to approve or run work.
+            self._closing_session = True
             self._approved_plan = None
-            self._emit(
-                LifecyclePhase.SHUTDOWN,
-                "close",
-                "allow",
-                subject=session.session_id,
-            )
             self._session = None
+            try:
+                self._emit(
+                    LifecyclePhase.SHUTDOWN,
+                    "close",
+                    "allow",
+                    subject=session.session_id,
+                    session_context=session,
+                )
+            finally:
+                self._approved_plan = None
+                self._closing_session = False
 
     def observe(
         self,
