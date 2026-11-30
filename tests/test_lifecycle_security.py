@@ -221,7 +221,7 @@ def test_plan_approval_audit_does_not_claim_effect_authorization():
 
     controller.authorize_request(request)
     assert any(
-        event.phase is LifecyclePhase.EFFECT and event.operation == "authorize"
+        event.phase == LifecyclePhase.EFFECT.value and event.operation == "authorize"
         for event in controller.audit_events
     )
 
