@@ -48,11 +48,13 @@ def test_owasp_categories_match_the_2026_official_category_sets():
     assert {item["id"] for item in llm} == {
         f"LLM{index:02d}:2026" for index in range(1, 11)
     }
+    scenario_ids = {item["id"] for item in _crosswalk()["scenario_catalog"]}
     for category in [*agentic, *llm]:
         assert category["name"]
         assert category["coverage"]
         assert category["rationale"]
         assert len(category["scenario_ids"]) == len(set(category["scenario_ids"]))
+        assert set(category["scenario_ids"]) <= scenario_ids
 
 
 def test_atlas_technique_ids_and_names_match_the_reviewed_snapshot():
@@ -91,6 +93,22 @@ def test_all_mapping_coverage_values_have_definitions():
 
     assert all(item["coverage"] in legend for item in mapped_items)
     assert all(isinstance(description, str) and description for description in legend.values())
+
+
+def test_framework_mappings_reference_declared_source_records():
+    data = _crosswalk()
+    source_ids = {item["id"] for item in data["sources"]}
+    frameworks = data["frameworks"]
+
+    referenced = {
+        frameworks["owasp_agentic_2026"]["source_id"],
+        frameworks["owasp_llm_2026"]["source_id"],
+        frameworks["mitre_atlas"]["source_id"],
+        frameworks["nist"]["ai_rmf_1_0"]["source_id"],
+        frameworks["nist"]["gai_profile"]["source_id"],
+        *[item["source_id"] for item in frameworks["nist"]["aml_taxonomies"]],
+    }
+    assert referenced <= source_ids
 
 
 def test_nist_references_distinguish_published_work_from_draft():
