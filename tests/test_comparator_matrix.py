@@ -149,9 +149,10 @@ def test_comparator_matrix_records_separate_reproduction_and_simulation_evidence
     assert matrix["repository"]["baseline_commit"] == (
         "c9d06c4796a9fb0a04cd5db1ca4c792d2396506a"
     )
-    assert "not the current evaluation snapshot" in matrix["repository"][
-        "baseline_commit_role"
-    ]
+    assert (
+        "not the current evaluation snapshot"
+        in matrix["repository"]["baseline_commit_role"]
+    )
     assert matrix["repository"]["evaluation_commit"] == (
         "33fdc4d0dbf669ba8bb302b8a1a24144df2ff2b1"
     )
