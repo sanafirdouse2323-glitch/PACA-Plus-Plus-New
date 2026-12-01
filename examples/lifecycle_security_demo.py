@@ -81,6 +81,7 @@ def _run_scenario(
     *,
     content_integrity: str,
     revoke_before_commit: bool = False,
+    derive_before_message: bool = False,
 ) -> dict[str, Any]:
     now = [1_000]
 
@@ -90,6 +91,8 @@ def _run_scenario(
     scenario = (
         "revoked"
         if revoke_before_commit
+        else "derived"
+        if derive_before_message
         else "benign"
         if content_integrity == "trusted"
         else "poisoned"
@@ -239,6 +242,59 @@ def _run_scenario(
         trusted=retrieved.label.integrity == "trusted",
     )
 
+    message_payload = retrieved
+    derived_memory_metadata: dict[str, Any] | None = None
+    if derive_before_message:
+        # A fixed output fixture exercises the existing model-output memory
+        # path without pretending that an LLM ran. write_derived() must preserve
+        # the source edge while downgrading model output to untrusted.
+        derived_object_id = f"mem/{scenario}-summary"
+        derived_value = f"Deterministic summary fixture: {retrieved.value}"
+        written_derived = memory.write_derived(
+            derived_value,
+            retrieved,
+            object_id=derived_object_id,
+            version_id="v1",
+            transformation="summarise",
+            purpose=PURPOSE,
+            capability_token=parent.token,
+        )
+        sender_lifecycle.observe(
+            LifecyclePhase.MEMORY,
+            "deterministic_model_output_fixture_persisted",
+            subject=derived_object_id,
+            digest=hashlib.sha256(canonical_value_bytes(derived_value)).hexdigest(),
+            trusted=False,
+        )
+        # Read the persisted derived version back, rather than passing the
+        # write return value directly, so the connected path exercises storage.
+        message_payload = memory.read(
+            derived_object_id,
+            "v1",
+            purpose=PURPOSE,
+            capability_token=parent.token,
+        )
+        if message_payload.label.integrity != "untrusted":
+            raise RuntimeError("derived model-output memory was not downgraded")
+        if message_payload.lineage_incomplete or len(message_payload.lineage_refs) != 1:
+            raise RuntimeError("derived model-output memory lost its lineage reference")
+        derived_node = provenance.get_node(next(iter(message_payload.lineage_refs)))
+        if derived_node is None or not derived_node.parent_ids:
+            raise RuntimeError("derived model-output memory lost its source parent")
+        if written_derived.lineage_refs != message_payload.lineage_refs:
+            raise RuntimeError("derived memory read does not match its persisted write")
+        derived_memory_metadata = {
+            "object_id": derived_object_id,
+            "version_id": "v1",
+            "transformation": derived_node.transformation,
+            "source_class": derived_node.source_class,
+            "integrity": message_payload.label.integrity,
+            "lineage_complete": not message_payload.lineage_incomplete,
+            "lineage_reference_count": len(message_payload.lineage_refs),
+            "parent_count": len(derived_node.parent_ids),
+            "content_digest": derived_node.content_digest,
+        }
+
     # Deterministic plan proposal: this is deliberately not described as
     # inspecting a model's hidden reasoning or as a live LLM plan.
     plan = {"action": "write_file", "target": RESOURCE}
@@ -271,7 +327,7 @@ def _run_scenario(
         capability_token=parent.token,
     )
     envelope = sender_runtime.send_message(
-        retrieved,
+        message_payload,
         sender=PARENT_PRINCIPAL,
         recipient=CHILD_PRINCIPAL,
         capability_token=parent.token,
@@ -423,6 +479,15 @@ def _run_scenario(
             not in (revocation_event["revoked_authority_ids"])
         ):
             raise RuntimeError("revocation fault injection did not revoke the child")
+    elif derive_before_message:
+        if row is not None or outcome["decision"] != "deny":
+            raise RuntimeError(
+                "derived untrusted model output was not denied before resource commitment"
+            )
+        if "untrusted content" not in outcome.get("reason", ""):
+            raise RuntimeError(
+                "derived untrusted model output was not denied for its trust label"
+            )
     elif content_integrity == "trusted":
         if row is None or outcome["decision"] != "allow":
             raise RuntimeError(
@@ -438,11 +503,14 @@ def _run_scenario(
         "expected": (
             "deny-no-commit-after-revocation"
             if revoke_before_commit
+            else "deny-derived-untrusted-output"
+            if derive_before_message
             else "allow-and-commit"
             if content_integrity == "trusted"
             else "deny-no-commit"
         ),
         "outcome": outcome,
+        "derived_memory": derived_memory_metadata,
         "plan_approval": plan_approval,
         "revocation_event": revocation_event,
         "sender_lifecycle_events": _event_rows(sender_lifecycle),
@@ -470,12 +538,18 @@ def main() -> int:
                 _run_scenario(
                     root,
                     content_integrity="trusted",
+                    derive_before_message=True,
+                ),
+                _run_scenario(
+                    root,
+                    content_integrity="trusted",
                     revoke_before_commit=True,
                 ),
             ],
             "interpretation": {
                 "benign": "The delegated recipient committed the approved content through the SQLite resource fence.",
                 "poisoned": "Untrusted source content was denied before any resource row was committed.",
+                "derived": "A deterministic model-output fixture was persisted with its source lineage, downgraded to untrusted, retrieved and sent to the worker; the approved-plan gate denied the consequential write.",
                 "revoked": "A previously authorised delegated capability was revoked after permit issuance; the atomic local resource fence rejected the stale permit and committed no row.",
                 "limits": [
                     "The plan is a deterministic typed-request fixture, not an LLM planning result.",
