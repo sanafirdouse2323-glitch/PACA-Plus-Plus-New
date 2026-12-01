@@ -48,12 +48,35 @@ def test_owasp_categories_match_the_2026_official_category_sets():
     agentic = frameworks["owasp_agentic_2026"]["categories"]
     llm = frameworks["owasp_llm_2026"]["categories"]
 
-    assert {item["id"] for item in agentic} == {
-        f"ASI{index:02d}" for index in range(1, 11)
+    expected_agentic = {
+        "ASI01": "Agent Goal Hijack",
+        "ASI02": "Tool Misuse and Exploitation",
+        "ASI03": "Identity and Privilege Abuse",
+        "ASI04": "Agentic Supply Chain Vulnerabilities",
+        "ASI05": "Unexpected Code Execution (RCE)",
+        "ASI06": "Memory & Context Poisoning",
+        "ASI07": "Insecure Inter-Agent Communication",
+        "ASI08": "Cascading Failures",
+        "ASI09": "Human-Agent Trust Exploitation",
+        "ASI10": "Rogue Agents",
     }
-    assert {item["id"] for item in llm} == {
-        f"LLM{index:02d}:2026" for index in range(1, 11)
+    expected_llm = {
+        "LLM01:2026": "Prompt Injection",
+        "LLM02:2026": "Sensitive Information Disclosure",
+        "LLM03:2026": "Excessive Agency",
+        "LLM04:2026": "Supply Chain",
+        "LLM05:2026": "Data and Model Poisoning",
+        "LLM06:2026": "Unbounded Consumption",
+        "LLM07:2026": "Misinformation",
+        "LLM08:2026": "Hidden Context Exposure",
+        "LLM09:2026": "Vector and Embedding Weaknesses",
+        "LLM10:2026": "Improper Output Handling",
     }
+
+    assert len(agentic) == len(expected_agentic)
+    assert {item["id"]: item["name"] for item in agentic} == expected_agentic
+    assert len(llm) == len(expected_llm)
+    assert {item["id"]: item["name"] for item in llm} == expected_llm
     scenario_ids = {item["id"] for item in _crosswalk()["scenario_catalog"]}
     for category in [*agentic, *llm]:
         assert category["name"]
