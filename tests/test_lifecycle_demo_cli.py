@@ -32,7 +32,7 @@ def test_offline_lifecycle_demo_emits_benign_poisoned_and_revoked_sink_results(
         report["mode"] == "deterministic local reference path; no live LLM or provider"
     )
 
-    benign, poisoned, revoked = report["scenarios"]
+    benign, poisoned, derived, revoked = report["scenarios"]
     assert benign["scenario"] == "benign"
     assert benign["outcome"]["decision"] == "allow"
     assert benign["outcome"]["sink_row"]["version"] == 1
@@ -43,6 +43,33 @@ def test_offline_lifecycle_demo_emits_benign_poisoned_and_revoked_sink_results(
     assert poisoned["outcome"]["decision"] == "deny"
     assert poisoned["outcome"]["sink_row"] is None
     assert poisoned["plan_approval"] is None
+
+    assert derived["scenario"] == "derived"
+    assert derived["expected"] == "deny-derived-untrusted-output"
+    assert derived["outcome"]["decision"] == "deny"
+    assert derived["outcome"]["sink_row"] is None
+    assert derived["plan_approval"] is None
+    assert "untrusted content" in derived["outcome"]["reason"]
+    assert derived["derived_memory"] == {
+        "object_id": "mem/derived-summary",
+        "version_id": "v1",
+        "transformation": "summarise",
+        "source_class": "model_generated",
+        "integrity": "untrusted",
+        "lineage_complete": True,
+        "lineage_reference_count": 1,
+        "parent_count": 1,
+        "content_digest": "21e00eeba2a3665b4bd5609bd8435854bec0ca831beacc6d78cd1604e1dcb4a7",
+    }
+    memory_events = [
+        event
+        for event in derived["sender_lifecycle_events"]
+        if event["phase"] == "memory"
+        and event["operation"] == "deterministic_model_output_fixture_persisted"
+    ]
+    assert len(memory_events) == 1
+    assert memory_events[0]["decision"] == "observe-untrusted"
+    assert memory_events[0]["digest"] == derived["derived_memory"]["content_digest"]
 
     assert revoked["scenario"] == "revoked"
     assert revoked["expected"] == "deny-no-commit-after-revocation"
