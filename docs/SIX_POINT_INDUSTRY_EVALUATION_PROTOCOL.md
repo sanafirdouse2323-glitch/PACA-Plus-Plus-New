@@ -50,7 +50,7 @@ For PACA++, the three successful attack fixtures were `E02`, `R01` and `R02`: th
 
 Evidence labels used in all output:
 
-el | Meaning | Permitted conclusion |
+| Label | Meaning | Permitted conclusion |
 |---|---|---|
 | D | Documentary audit of official documentation, paper, or source description | What the source documents or claims; not runtime behaviour |
 | I | Source/code inspection of a pinned artefact | What the inspected code appears to implement; not a passed execution test |
