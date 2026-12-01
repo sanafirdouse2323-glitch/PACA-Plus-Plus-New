@@ -70,7 +70,25 @@ Describe this as an **implemented research prototype and reproducible local expe
 
 Do not report attack-success rates, latency improvements or comparative superiority from this three-case demonstrator. Those require a separately designed experiment with pinned baselines, independent scenario templates, repeated trials and predeclared metrics. The [research programme](AGENT_LIFECYCLE_SECURITY_RESEARCH.md) and [six-point evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) describe the broader study.
 
-## 7. Next research milestone
+## 7. Bounded TLA+ model checks
+
+The repository contains five finite TLA+ model/configuration pairs under `models/`. They cover capability/token lifecycle, broker request and commit binding, grant attenuation/revocation, provenance integrity/sensitivity propagation, and selected connected-lifecycle state. The model inventory and the invariants configured for each pair are documented in [models/README.md](../models/README.md).
+
+From the repository root, run:
+
+```bash
+bash ./scripts/run_tlc.sh
+```
+
+The script requires Java 17, `curl` and `sha256sum`. It downloads TLA+ Tools 1.7.4 if needed, verifies the JAR against the pinned SHA-256 checksum, and runs all five configurations. Set `TLA2TOOLS_JAR` to use a local JAR with the same pinned checksum.
+
+The formal GitHub Actions workflow runs on pull requests that change `models/**`, `scripts/run_tlc.sh` or `.github/workflows/formal.yml`; it also declares a manual `workflow_dispatch` trigger. Record the exact commit, workflow run, model/configuration and TLC result for every claim. A successful run verifies the configured invariants only over the finite domains and transitions in that model/configuration.
+
+**Evidence boundary:** TLC success is not a proof that the Python code refines the model. The models do not establish universal host mediation, arbitrary unbounded concurrency, distributed multi-primary correctness, general crash/network-partition recovery, or real remote-provider commit atomicity. An abstract model transition named as an effect or commit is not a real provider protocol. Formal results complement runtime tests and sink-side experiment evidence; they do not replace them.
+
+Do not weaken invariants or shrink state bounds simply to obtain a passing model check. Any deliberate change to state domains, assumptions, actions, invariants or bounds must be reviewed and documented with the narrower property that remains checked.
+
+## 8. Next research milestone
 
 The next substantive milestone is a live-model, matched evaluation against suitable stage-specific baselines. The deterministic plan-gate path is now testable, but model-to-typed-plan adaptation and comparative effectiveness remain unvalidated. Pin each baseline implementation and configuration, define independent workflow templates, capture reproducible traces and measure:
 
