@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import importlib
 import json
 from pathlib import Path
 
+from paca import scenarios as _scenarios
 from paca.harness import REGISTRY
 
 
@@ -18,7 +18,6 @@ def _crosswalk():
 def test_framework_crosswalk_uses_current_scenario_registry():
     data = _crosswalk()
     mapped_catalog = data["scenario_catalog"]
-    importlib.import_module("paca.scenarios")
     registered_attacks = {
         scenario.id: scenario for scenario in REGISTRY if scenario.kind == "attack"
     }
