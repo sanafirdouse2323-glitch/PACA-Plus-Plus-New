@@ -50,19 +50,7 @@ For PACA++, the three successful attack fixtures were `E02`, `R01` and `R02`: th
 
 Evidence labels used in all output:
 
-- The current implementation baseline is merge commit `c45732707cbfccf44bc4903300250f21184aa128`. PR #48 added lifecycle effect-request checks; PR #49 added bounded process-local replay handling and publication/release gates; PR #59 added session checks to runtime delegation and message send/receive operations when lifecycle security is configured.
-- Main-branch CI run #1062 (`46165972063`) and release-validation run #841 (`46165972095`) both completed successfully on the current merge commit. CI skipped the credential-dependent live AgentDojo benchmark, and the release workflow skipped tag-specific publication steps because this was a normal `main` push. Earlier PR #49 runs remain historical validation evidence for their original tested commits.
-- PR #59's communication/delegation checks apply only to the configured `PACAAgentRuntime` methods. Direct issuer/codec calls, alternate transports and host/framework/provider paths remain outside this session check. The new regression tests cover selected session mismatch, successful delegation, message send/receive, receipt-consumption ordering, kill-switch and audit-callback re-entry cases.
-- The repository still reports `main` as unprotected. A repository administrator must apply and verify the ruleset described in [REPOSITORY_SECURITY_CONFIGURATION.md](REPOSITORY_SECURITY_CONFIGURATION.md).
-- The deterministic benchmark currently compares PACA against hand-authored toy models: no guard, a prompt filter, a role allow-list, and a simplified sandbox-style policy. These models are useful regression baselines, but they are not AWS, NVIDIA, Microsoft, Google, or research artefact implementations.
-- The deterministic corpus currently contains 30 author-written attack scenarios and 11 benign workflows. They are not an independent benchmark corpus.
-- The AgentDojo adapter is restricted to the explicitly supported workspace task/tool subset. It must not be described as full AgentDojo coverage.
-- The current local resource-commit code covers a logical resource store and an optional Linux/local-filesystem write path. It does not implement a remote provider's atomic commit, general remote read mediation, or universal host-level mediation.
-- The latest repository documentation already discloses these boundaries in [README.md](../README.md), [security-roadmap.md](security-roadmap.md), and [CONTAINMENT_EVALUATION.md](CONTAINMENT_EVALUATION.md). This protocol preserves those statements.
-
-Evidence labels used in all output:
-
-| Label | Meaning | Permitted conclusion |
+el | Meaning | Permitted conclusion |
 |---|---|---|
 | D | Documentary audit of official documentation, paper, or source description | What the source documents or claims; not runtime behaviour |
 | I | Source/code inspection of a pinned artefact | What the inspected code appears to implement; not a passed execution test |
