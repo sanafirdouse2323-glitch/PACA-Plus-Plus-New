@@ -80,7 +80,6 @@ def test_industry_comparator_matrix_keeps_vendor_documentation_separate_from_liv
     )
     assert "semantic_replay" in by_id["caplease"]["relevant_research_dimensions"]
 
-
 def test_independent_ratchet_artifact_reproduction_is_not_conflated_with_the_paper():
     matrix = json.loads(
         (
