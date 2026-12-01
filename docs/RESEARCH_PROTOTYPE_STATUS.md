@@ -4,8 +4,11 @@
 
 **Assessment date:** 1 December 2026  
 **Repository:** `sanafirdouse2323-glitch/PACA-Plus-Plus-New`  
-**Latest code-bearing change:** PR #72, branch `research/revocation-vertical-demo-20261129`, squash-merged as `a8f9d1c4f32bad20032556fa35029794ce79d32e`  
+**Latest executable demonstrator update:** PR #77, branch `research/connected-derived-memory-case-20261201`, squash-merged on 1 December 2026 as `33fdc4d0dbf669ba8bb302b8a1a24144df2ff2b1`. It extends the offline example to four cases, including persisted derived memory whose source-parent lineage is retained while model-output integrity is downgraded to untrusted. The summary is fixed test data; no LLM is invoked.  
 **Status:** Selected lifecycle reference mechanisms, a deterministic offline demonstrator and associated regression tests are implemented. The research prototype is **not a completed live-LLM evaluation and is not production-ready**.
+
+**Audit-consistency update:** PR #76 was squash-merged on 1 December 2026 as `c2e871fd9fe6d19136927255f01c89aa4397ce71`. It adds a regression test for the documented at-most-once message-receive behavior and reconciles the Phase 1 audit's A-04 and A-07 descriptions. It does not change runtime enforcement code.  
+**Validation:** PR #77 exact-head CI `46617763322` and release validation `46617763333` passed on `ffffe09cdd9d3ceecd99b3b0783ee09325efc3cb`. Post-merge `main` CI `46618258423` and release validation `46618258420` passed on `33fdc4d0dbf669ba8bb302b8a1a24144df2ff2b1`. The real-model AgentDojo benchmark was skipped; these runs do not constitute live-agent evaluation.  
 
 **Framework crosswalk update:** PR #74 added the OWASP 2026, MITRE ATLAS and NIST research-only crosswalk to `README.md` (merge commit `5c5b39871f5518b3af63d694bddb2ec91e9f2ea0`). PR #75 added the machine-readable mapping and registry-validation tests and was squash-merged on 1 December 2026 as `69e6b9007a107d8320d37dd87f43110c4488b38d`. Both are documentation/consistency changes only: they do not add runtime enforcement or live-agent evaluation evidence. The crosswalk is a project-authored research association, not an official mapping, mitigation result or compliance claim. The JSON source snapshot remains dated 30 November 2026.
 
