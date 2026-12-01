@@ -89,6 +89,7 @@ def test_independent_ratchet_artifact_reproduction_is_not_conflated_with_the_pap
         ).read_text(encoding="utf-8")
     )
     records = matrix["reproduced_artifacts"]
+    by_id = {item["id"]: item for item in matrix["comparators"]}
 
     assert len(records) == 1
     record = records[0]
