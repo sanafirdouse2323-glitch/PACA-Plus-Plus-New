@@ -304,7 +304,6 @@ def test_message_receive_is_bound_to_recipient_session_before_receipt_consumptio
     )
 
 
-
 def test_message_receipt_is_consumed_when_recipient_memory_authorization_denies(
     tmp_path,
 ):
