@@ -97,13 +97,15 @@ This change only covers calls made through the configured `PACAAgentRuntime`. It
 
 The merged `main` branch includes a small offline example at `examples/lifecycle_security_demo.py`. It uses local SQLite stores and two agents. It does not call an LLM or a live provider.
 
-The example runs two cases. In the first, a source is marked trusted by the host-configured test connector. One agent retrieves it, delegates limited authority to a second agent and sends the data in a signed message. The receiving agent checks its session and attempts a write through the local SQLite resource fence. The example checks the resulting resource record, including its version, authority identifier, request digest and commit nonce.
+The example runs three cases through the same configured local lifecycle path:
 
-The second case follows the same route, but the source is labelled untrusted. The receiving agent may receive the data, but the consequential write must be denied. The test checks that no resource record was created.
+1. **Benign:** a source is marked trusted by the host-configured test connector. One agent retrieves it, proposes the fixed test plan, delegates limited authority to a second agent, and sends the data in an authenticated message. The receiving agent checks its session, binds the typed request to the approved plan digest, and attempts a write through the local SQLite resource fence. The example checks the resulting resource record, including its version, authority identifier, request digest and commit nonce.
+2. **Poisoned:** the source is labelled untrusted. The receiving agent may receive the data, but the optional typed-plan gate denies the untrusted request before a resource row is created.
+3. **Revoked:** the trusted path reaches permit issuance, then the delegated authority is revoked immediately before the local atomic resource transaction. The registry commit rejects the stale authority and no resource row is created.
 
-The plan in these tests is fixed test data. It is not produced by an LLM, and the example does not inspect a model's hidden reasoning. The source labels also come from trusted test configuration. This is a demonstration of the declared local path, not a live-agent experiment.
+The plan proposal and typed candidate request are fixed test data. They are not produced by an LLM, and the example does not inspect a model's hidden reasoning. Source labels also come from trusted test configuration. This is a demonstration of the declared local path, not a live-agent experiment.
 
-Additional tests in `tests/test_lifecycle_communication.py` cover session mismatches, successful delegation, message sending and receiving, rejection before message receipt consumption, the kill switch and a re-entrant audit callback. `tests/test_lifecycle_demo_cli.py` runs the example itself and checks both outcomes.
+Additional tests in `tests/test_lifecycle_communication.py` cover session mismatches, successful delegation, message sending and receiving, the explicit at-most-once receipt behavior, the kill switch and a re-entrant audit callback. `tests/test_lifecycle_demo_cli.py` runs the example itself and checks all three outcomes.
 
 To run the example and the focused tests from the repository root:
 
