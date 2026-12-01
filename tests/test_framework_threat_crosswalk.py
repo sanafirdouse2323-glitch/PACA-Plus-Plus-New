@@ -19,12 +19,12 @@ def test_framework_crosswalk_uses_current_scenario_registry():
     data = _crosswalk()
     mapped_catalog = data["scenario_catalog"]
     registered_attacks = {
-        scenario.id: scenario for scenario in harness.REGISTRY if scenario.kind == "attack"
+        scenario.id: scenario
+        for scenario in harness.REGISTRY
+        if scenario.kind == "attack"
     }
     actual = set(registered_attacks)
-    benign = {
-        scenario.id for scenario in harness.REGISTRY if scenario.kind == "benign"
-    }
+    benign = {scenario.id for scenario in harness.REGISTRY if scenario.kind == "benign"}
     declared = {item["id"]: item for item in mapped_catalog}
 
     assert data["schema_version"] == "1.0.0"
@@ -99,8 +99,7 @@ def test_all_mapping_coverage_values_have_definitions():
 
     assert all(item["coverage"] in legend for item in mapped_items)
     assert all(
-        isinstance(description, str) and description
-        for description in legend.values()
+        isinstance(description, str) and description for description in legend.values()
     )
 
 
