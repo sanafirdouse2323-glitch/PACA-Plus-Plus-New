@@ -345,7 +345,6 @@ def test_message_receipt_is_consumed_when_recipient_memory_authorization_denies(
         )
 
 
-
 def test_kill_switch_and_reentrant_audit_sink_block_context_transition(tmp_path):
     env = _environment(tmp_path)
     runtime, lifecycle = _runtime(env, env["root"].token)
