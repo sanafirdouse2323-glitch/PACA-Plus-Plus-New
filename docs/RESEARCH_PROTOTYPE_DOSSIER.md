@@ -12,6 +12,8 @@
 
 **Research/evaluation update — 1 December 2026:** PR #78 merged as `399d3167a69c023f32ddd740b7ffa89b5130ad5d`. It records the deterministic simulator at scenario level (S), a pinned independent Ratchet artefact reproduction (R), and the five bounded TLA+ models and runner (F), and adds a falsifiable hypothesis-validation plan. Post-merge main CI `46623750630` and release validation `46623750585` passed; formal-model run `46623346523` and Ratchet run `46623346817` also passed on the PR head. These are distinct evidence classes and do not constitute a matched live-LLM comparison. The central research hypothesis remains unvalidated. See the [hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md) and [six-point evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md).
 
+**Post-PR #79 update — 2 December 2026:** PR #79 is merged; latest `main` is `7d82ebe15ef917e4f826aff066930c1ce4c89fff`. It adds the falsifiable H1 validation plan and reconciles research documentation only; it changes no PACA runtime implementation or security controls. Exact-head PACA CI `46625471382` and Ratchet reproduction `46625471301` passed, while live-model AgentDojo was skipped. The earlier main CI/release checks `46623750630` and `46623750585` were on `399d3167a69c023f32ddd740b7ffa89b5130ad5d`, before PR #79. Post-merge checks on `7d82ebe` remain to be independently confirmed. H1 remains unvalidated; the Ratchet artefact remains distinct from the Delegation Without Trust paper implementation.
+
 
 **Assessment date:** 28 November 2026  
 **Project:** `PACA-Plus-Plus-New`  
