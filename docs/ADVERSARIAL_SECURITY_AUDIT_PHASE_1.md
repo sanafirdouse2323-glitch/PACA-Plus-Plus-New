@@ -67,13 +67,16 @@ The adapter can be supplied as the executor callback to `PACAAgentRuntime`. Its 
 ### A-04 — Async executor factory has an unenforceable synchronous-prefix assumption
 
 **Severity:** High for integrations that start work before returning an awaitable  
-**Status:** Open contract limitation
+**Status at the initial audit snapshot:** Open contract limitation.  
+**Current-main status (1 December 2026):** Mitigated for calls routed through `PACAAgentRuntime.aexecute_effect`; this is not process isolation or a general guarantee for arbitrary executor code.
 
-The async runtime accepts only a newly-created native coroutine and revalidates after the executor factory returns. This protects the coroutine body from starting before the recheck. It cannot undo side effects performed synchronously inside the executor factory before it returns that coroutine. The code therefore relies on the executor factory's synchronous portion being side-effect-free.
+At the initial audit snapshot, the async runtime accepted a newly-created native coroutine but could not prevent a synchronous executor factory from performing work before returning that coroutine. The current implementation first requires a declared async function or async callable object. It rejects a synchronous callable before invoking it, then accepts only an unstarted native coroutine and revalidates the request, authority and provenance immediately before awaiting it.
 
-**Impact:** A badly-behaved or adversarial executor factory can start a thread, issue a request, schedule a callback, or perform a direct side effect before the second validation.
+The regression test `test_async_runtime_rejects_sync_executor_factory_before_invocation` in `tests/test_durable_lifecycle.py` uses a factory that would revoke authority if called; it verifies the factory is never invoked and the authority remains active. This addresses the original synchronous-prefix defect on the supported PACA async entry point.
 
-**Required control:** Treat executor factories as trusted code and enforce a narrow factory contract. Prefer a two-phase API in which PACA receives a pure operation descriptor, obtains a commit authorization/fencing token, and a trusted resource adapter performs the effect only after validating that token. Add adversarial tests for synchronous-prefix thread/task/network side effects.
+**Residual boundary:** The async executor body and its dependencies remain trusted application code. This check does not sandbox side effects inside the coroutine after it starts, protect calls that bypass `PACAAgentRuntime`, or replace resource-side commit fencing for consequential mutations. A sync executor must use `execute_effect`.
+
+**Original remediation recommendation:** Keep the async executor contract narrow and use a resource-side adapter that validates commit authorization before performing consequential effects. Do not infer general safety from coroutine inspection or this regression test.
 
 ### A-05 — Aggregate quota depends on trusted task identity and one shared registry
 
@@ -102,13 +105,15 @@ The phase-2 replay-hardening branch adds an indexed has_message_receipt(principa
 ### A-07 — Message acceptance can consume a receipt before memory-read authorization succeeds
 
 **Severity:** Medium (delivery/availability semantics)  
-**Status:** Open behavior decision
+**Status:** Resolved as an explicit at-most-once delivery decision in the research prototype; the availability trade-off remains.
 
-The receive path commits `consume_message` before calling `authorize_argument`. If the recipient has a receive grant but lacks memory-read scope or the application policy denies the read, the receipt remains consumed and the message cannot be retried with that same message ID. This is fail-closed for replay/budget accounting, but it creates at-most-once delivery semantics even when downstream authorization fails.
+The receive path commits `consume_message` before calling `authorize_argument`. If the recipient has a receive grant but lacks memory-read scope or the application policy denies the read, the receipt remains consumed and the message cannot be retried with that same message ID. This is fail-closed for replay/budget accounting and deliberately provides at-most-once delivery, not retryable delivery.
 
-**Impact:** A valid sender can cause a message to be irretrievably consumed for a recipient whose effective memory policy does not allow access, or during a transient policy denial.
+The durable lifecycle documentation now states that a denied fresh envelope remains consumed and that the sender must issue a new envelope after the recipient's policy or authority issue is resolved. The regression test `test_message_receipt_is_consumed_when_recipient_memory_authorization_denies` in `tests/test_lifecycle_communication.py` verifies both parts: a recipient with a receive grant but no memory-read grant is denied, and a later-authorized capability for the same principal cannot reuse the consumed envelope.
 
-**Required control:** Make the intended semantics explicit. If delivery should be retryable, separate an authenticated pending receipt from a completed receipt, or atomically coordinate receive authorization and receipt completion. Do not roll back replay protection merely to improve retries. Add tests for missing read grant, temporary policy denial, and successful retry policy.
+**Residual impact:** A valid sender can cause a message to be irretrievably consumed for a recipient whose effective memory policy does not allow access, or during a transient policy denial. That is the chosen availability trade-off for this prototype; it is not exactly-once or retryable delivery.
+
+**Alternative future design:** If a future experiment needs retryable delivery, introduce authenticated pending and completed receipt states or atomically coordinate receive authorization and receipt completion. Do not roll back replay protection merely to improve retries. Treat any such change as a protocol-semantic change requiring concurrency, replay and crash-recovery tests.
 
 ### A-08 — Shared-secret HMAC and production identity/key management
 
