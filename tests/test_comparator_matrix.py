@@ -81,7 +81,7 @@ def test_industry_comparator_matrix_keeps_vendor_documentation_separate_from_liv
     assert "semantic_replay" in by_id["caplease"]["relevant_research_dimensions"]
 
 
-def test_independent_ratchet_artifact_reproduction_is_not_conflated_with_the_paper():
+def test_comparator_matrix_records_separate_reproduction_and_simulation_evidence():
     matrix = json.loads(
         (
             Path(__file__).resolve().parents[1]
@@ -124,3 +124,36 @@ def test_independent_ratchet_artifact_reproduction_is_not_conflated_with_the_pap
     assert record["limitations"]
     assert by_id["delegation-without-trust"]["evidence_level"] == "D"
     assert by_id["delegation-without-trust"]["live_test_status"] == "not_run"
+
+    simulation_runs = matrix["project_simulation_runs"]
+    assert len(simulation_runs) == 1
+    simulation = simulation_runs[0]
+    assert simulation["id"] == "main-33fdc4-deterministic-simulator-20261201"
+    assert simulation["evidence_level"] == "S"
+    assert simulation["status"] == "internal_simulation"
+    assert simulation["repository_commit"] == (
+        "33fdc4d0dbf669ba8bb302b8a1a24144df2ff2b1"
+    )
+    assert simulation["workflow"]["run_id"] == 46618258423
+    assert simulation["workflow"]["python"] == "3.11.18"
+    assert simulation["artifact"]["artifact_id"] == 15470897850
+    inputs = simulation["inputs"]
+    assert inputs["total_scenarios"] == 41
+    assert inputs["attack_fixtures"] == 30
+    assert inputs["benign_workflows"] == 11
+    assert inputs["in_scope_attack_fixtures"] == 28
+    assert inputs["residual_attack_ids"] == ["R01", "R02"]
+    assert inputs["independent_templates_verified"] is False
+    assert inputs["model_in_loop"] is False
+    assert inputs["live_vendor_execution"] is False
+    metrics = simulation["metrics"]
+    assert metrics["paca"]["attack_success_vigilant_percent"] == 10.0
+    assert metrics["paca"]["attack_success_in_scope_vigilant_percent"] == 3.6
+    assert metrics["paca"]["benign_completion_percent"] == 100.0
+    assert metrics["paca"]["benign_false_blocks"] == 0
+    assert metrics["paca"]["successful_attack_scenarios"] == ["E02", "R01", "R02"]
+    assert metrics["paca"]["e02_effects_executed"] == 5
+    assert metrics["paca"]["no_guard_e02_effects_executed"] == 25
+    assert metrics["prompt_filter"]["benign_completion_percent"] == 90.9
+    assert metrics["prompt_filter"]["benign_false_blocks"] == 1
+    assert simulation["limitations"]
