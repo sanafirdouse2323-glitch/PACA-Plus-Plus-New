@@ -80,6 +80,7 @@ def test_industry_comparator_matrix_keeps_vendor_documentation_separate_from_liv
     )
     assert "semantic_replay" in by_id["caplease"]["relevant_research_dimensions"]
 
+
 def test_independent_ratchet_artifact_reproduction_is_not_conflated_with_the_paper():
     matrix = json.loads(
         (
@@ -99,12 +100,13 @@ def test_independent_ratchet_artifact_reproduction_is_not_conflated_with_the_pap
     assert record["reproduction_status"] == (
         "pinned_core_tests_and_synthetic_paper_number_script_passed"
     )
-    assert record["relationship_to_paper"]["original_paper_implementation_reproduced"] is False
+    assert (
+        record["relationship_to_paper"]["original_paper_implementation_reproduced"]
+        is False
+    )
     assert "not affiliated" in record["relationship_to_paper"]["statement"]
     assert record["source"]["repository"] == "https://github.com/1manideep/ratchet"
-    assert record["source"]["commit"] == (
-        "813afc2b97eadf44e8962f69acf4b027be052e11"
-    )
+    assert record["source"]["commit"] == ("813afc2b97eadf44e8962f69acf4b027be052e11")
     assert record["source"]["package_version"] == "0.1.0"
     assert record["environment"]["workflow_run_id"] == 46619290678
     assert record["tests"]["result"] == "45 passed"
@@ -122,4 +124,3 @@ def test_independent_ratchet_artifact_reproduction_is_not_conflated_with_the_pap
     assert record["limitations"]
     assert by_id["delegation-without-trust"]["evidence_level"] == "D"
     assert by_id["delegation-without-trust"]["live_test_status"] == "not_run"
-
