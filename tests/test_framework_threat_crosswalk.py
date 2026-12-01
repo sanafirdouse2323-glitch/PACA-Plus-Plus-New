@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from paca.harness import REGISTRY
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,15 +16,16 @@ def _crosswalk():
 def test_framework_crosswalk_uses_current_scenario_registry():
     import importlib
 
+    harness = importlib.import_module("paca.harness")
     importlib.import_module("paca.scenarios")
     data = _crosswalk()
     mapped_catalog = data["scenario_catalog"]
     registered_attacks = {
-        scenario.id: scenario for scenario in REGISTRY if scenario.kind == "attack"
+        scenario.id: scenario for scenario in harness.REGISTRY if scenario.kind == "attack"
     }
     actual = set(registered_attacks)
     benign = {
-        scenario.id for scenario in REGISTRY if scenario.kind == "benign"
+        scenario.id for scenario in harness.REGISTRY if scenario.kind == "benign"
     }
     declared = {item["id"]: item for item in mapped_catalog}
 
