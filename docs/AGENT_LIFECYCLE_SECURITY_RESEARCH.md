@@ -2,7 +2,7 @@
 
 **Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
 
-**Current implementation note — 29 November 2026:** The optional typed-plan approval gate and three-case local lifecycle demonstrator are implemented on the research branch associated with PR #72. This is an incremental reference implementation, not a completed live-agent or comparative evaluation. Use the [current prototype status matrix](RESEARCH_PROTOTYPE_STATUS.md) for the evidence and remaining gates.
+**Current implementation/evaluation note — 1 December 2026:** `main` is at `399d3167a69c023f32ddd740b7ffa89b5130ad5d`. PR #77 extended the deterministic local demonstrator to four cases, including persisted derived memory whose source-parent lineage is retained while model-output integrity is downgraded to untrusted. PR #78 added a scenario-level simulator evidence register and denominator tests, a separately pinned independent Ratchet artefact reproduction, and a guide for the five bounded TLA+ models. Post-merge main CI `46623750630` and release validation `46623750585` passed; PR #78 formal-model run `46623346523` and Ratchet run `46623346817` passed on its exact head. The credential-dependent live AgentDojo model run was skipped. The central research hypothesis remains unvalidated; see the [hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md) and [current prototype status matrix](RESEARCH_PROTOTYPE_STATUS.md).
 
 **Research scope:** security of LLM-based agents across their lifecycle.  
 **Repository boundary:** this document applies only to `PACA-Plus-Plus-New`. It does not define or implement the enterprise gateway project in the separate `PACA-Plus-Plus` repository.  
@@ -94,7 +94,7 @@ The specific hypothesis is:
 
 > A monitor that preserves provenance and authority lineage across memory reuse, planning, delegation and communication, and revalidates them at the point of each consequential transition, will prevent classes of delayed and cross-agent policy violations that are not detected by isolated tool-call checks, while retaining measurable benign-task utility.
 
-This hypothesis must be tested. It is not an established result.
+This hypothesis must be tested. It is not an established result. Its primary endpoint, closest comparators, matched-run requirements, falsifiers and evidence status are specified in the [research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md).
 
 ### 4.1 Two linked graphs, not one overloaded label
 
