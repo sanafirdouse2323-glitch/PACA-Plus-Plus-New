@@ -2,12 +2,12 @@
 
 **Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
 
-**Assessment date:** 30 November 2026  
+**Assessment date:** 1 December 2026  
 **Repository:** `sanafirdouse2323-glitch/PACA-Plus-Plus-New`  
-**Integrated change:** PR #72, branch `research/revocation-vertical-demo-20261129`, squash-merged as `a8f9d1c4f32bad20032556fa35029794ce79d32e`  
+**Latest code-bearing change:** PR #72, branch `research/revocation-vertical-demo-20261129`, squash-merged as `a8f9d1c4f32bad20032556fa35029794ce79d32e`  
 **Status:** Selected lifecycle reference mechanisms, a deterministic offline demonstrator and associated regression tests are implemented. The research prototype is **not a completed live-LLM evaluation and is not production-ready**.
 
-**Framework crosswalk update:** PR #74 added the OWASP 2026, MITRE ATLAS and NIST research-only crosswalk to `README.md` (merge commit `5c5b39871f5518b3af63d694bddb2ec91e9f2ea0`). This documentation change did not alter runtime controls, tests, or live-agent evaluation status. PR #75 adds the machine-readable mapping and registry-validation test as a follow-up to PR #74. These documentation and consistency checks do not add runtime enforcement or live-agent evidence; do not treat the crosswalk as evidence of mitigation or compliance.
+**Framework crosswalk update:** PR #74 added the OWASP 2026, MITRE ATLAS and NIST research-only crosswalk to `README.md` (merge commit `5c5b39871f5518b3af63d694bddb2ec91e9f2ea0`). PR #75 added the machine-readable mapping and registry-validation tests and was squash-merged on 1 December 2026 as `69e6b9007a107d8320d37dd87f43110c4488b38d`. Both are documentation/consistency changes only: they do not add runtime enforcement or live-agent evaluation evidence. The crosswalk is a project-authored research association, not an official mapping, mitigation result or compliance claim. The JSON source snapshot remains dated 30 November 2026.
 
 ## 1. Research hypothesis
 
