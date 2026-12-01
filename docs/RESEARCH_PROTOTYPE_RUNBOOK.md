@@ -68,7 +68,7 @@ Describe this as an **implemented research prototype and reproducible local expe
 
 > I developed a deterministic prototype that connects provenance-aware memory, capability attenuation, inter-agent messaging, lifecycle-session checks and a local resource-side commit fence. Its evaluation includes trusted and untrusted input controls and a controlled pre-commit revocation case. The latter tests whether a stale, previously issued permit can still cause a protected local effect after the delegated authority is revoked. The prototype currently establishes this property only for the selected local SQLite path; live-agent behaviour, distributed revocation, remote-provider commits and complete lifecycle mediation remain open evaluation questions.
 
-Do not report attack-success rates, latency improvements or comparative superiority from this three-case demonstrator. Those require a separately designed experiment with pinned baselines, independent scenario templates, repeated trials and predeclared metrics. The [research programme](AGENT_LIFECYCLE_SECURITY_RESEARCH.md) and [six-point evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) describe the broader study.
+Do not report attack-success rates, latency improvements or comparative superiority from this four-case demonstrator. Those require a separately designed experiment with pinned baselines, independent scenario templates, repeated trials and predeclared metrics. The [research programme](AGENT_LIFECYCLE_SECURITY_RESEARCH.md) and [six-point evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) describe the broader study.
 
 ## 7. Bounded TLA+ model checks
 
@@ -90,12 +90,14 @@ Do not weaken invariants or shrink state bounds simply to obtain a passing model
 
 ## 8. Next research milestone
 
-The next substantive milestone is a live-model, matched evaluation against suitable stage-specific baselines. The deterministic plan-gate path is now testable, but model-to-typed-plan adaptation and comparative effectiveness remain unvalidated. Pin each baseline implementation and configuration, define independent workflow templates, capture reproducible traces and measure:
+The [research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md) is the controlling document for the primary H1, the closest prior-art comparisons, falsifiers and evidence thresholds. The next milestone is **not to add another runtime component**. First execute the decision gates in the [six-point comparative evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) and the falsifiable [research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md):
 
-- unauthorised effects observed at the resource;
-- legitimate task completion and false denials;
-- revocation-to-denial behaviour under concurrency and restart;
-- enforcement latency and resource overhead; and
-- indeterminate outcomes after timeout or uncertain commit.
+1. Pin and reproduce the strongest applicable native comparator(s) and feasible layered combination for a specific threat family.
+2. Identify a policy-specific residual violation with an independently observable sink outcome. If no residual gap remains, record a no-gap/no-extension result.
+3. Build a disjoint, independently authored workflow-template set with explicit lineage/dependency oracles; keep the current 30 attack/11 benign fixtures as development/regression material.
+4. Freeze the primary sink-effect endpoint, benign non-inferiority margin, uncertain-outcome rules, randomisation and simulation-based power/interval-coverage analysis before confirmatory trials.
+5. Only then run matched fixed-proposal enforcement and model-in-loop arms using pinned model/provider/framework configurations. Separate model proposal failures from enforcement failures and retain complete, redacted traces.
 
-Add a live model only after the deterministic enforcement path is stable, and retain model/version/configuration details and complete experiment traces so model behaviour can be separated from enforcement behaviour.
+Measure unauthorised effects accepted by the resource, benign task completion, false denials, lineage errors, stale-authority and semantic-replay outcomes, revocation-to-denial behaviour, latency, token usage, timeouts and indeterminate commits. Use sink receipts rather than policy-deny logs as the primary security outcome. Record unsupported tasks and failed/uncertain trials; do not silently remove them from the denominator.
+
+**Current decision:** H1 remains unvalidated. No live-model or provider-cost experiment has been run. Add a live model only after the deterministic path, comparator semantics, independent corpus and outcome oracle have been frozen; use protected credentials and an explicitly approved provider-cost budget. Retain model/version/configuration details and complete experiment traces so model behaviour can be separated from enforcement behaviour.
