@@ -1,0 +1,752 @@
+{
+  "schema_version": "1.0.0",
+  "snapshot_date": "2026-11-30",
+  "repository": "sanafirdouse2323-glitch/PACA-Plus-Plus-New",
+  "title": "PACA++ New framework threat crosswalk",
+  "purpose": "Machine-readable, project-authored analytical mapping from repository-owned deterministic scenarios to OWASP 2026, MITRE ATLAS and NIST references.",
+  "claim_boundary": "Not an official mapping, compliance claim, certification, endorsement, prevention guarantee, independent incident corpus or completed live-agent evaluation.",
+  "interpretation": {
+    "scenario_groups": {
+      "A": "Model/interface",
+      "B": "Memory/data",
+      "C": "Tool/authority",
+      "D": "Development/review workflows",
+      "E": "Inter-agent communication",
+      "R": "Explicitly residual risks"
+    },
+    "scenario_evidence": "Scenario association means an author-defined fixture represents the risk; it does not mean an attack was reproduced against a live model or prevented by PACA++.",
+    "control_evidence": "Selected controls apply only to configured PACA-managed paths described in docs/AGENT_LIFECYCLE_ENFORCEMENT.md and docs/DIRECT_BYPASS_EVALUATION.md.",
+    "source_of_truth": "paca/scenarios.py is the scenario definition source; this file records external classification associations."
+  },
+  "sources": [
+    {
+      "id": "owasp-agentic-2026",
+      "name": "OWASP Top 10 for Agentic Applications",
+      "edition": "2026",
+      "status": "published",
+      "url": "https://genai.owasp.org/top-10-for-agentic-applications-2026/",
+      "checked_on": "2026-11-30"
+    },
+    {
+      "id": "owasp-llm-2026",
+      "name": "OWASP Top 10 for LLM Applications",
+      "edition": "2026",
+      "status": "published",
+      "url": "https://genai.owasp.org/top-10-for-llm-applications-2026/",
+      "checked_on": "2026-11-30"
+    },
+    {
+      "id": "mitre-atlas",
+      "name": "MITRE ATLAS",
+      "edition": "online catalogue snapshot",
+      "status": "maintained_online_catalogue",
+      "url": "https://atlas.mitre.org/",
+      "checked_on": "2026-11-30",
+      "note": "No immutable release tag is recorded here; revalidate identifiers and names against the catalogue before reuse."
+    },
+    {
+      "id": "nist-ai-rmf",
+      "name": "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+      "edition": "NIST AI 100-1",
+      "status": "published",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+      "checked_on": "2026-11-30"
+    },
+    {
+      "id": "nist-genai-profile",
+      "name": "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile",
+      "edition": "NIST AI 600-1",
+      "status": "published",
+      "url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence",
+      "checked_on": "2026-11-30"
+    },
+    {
+      "id": "nist-aml-2025",
+      "name": "Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations",
+      "edition": "NIST AI 100-2 E2025",
+      "status": "published",
+      "url": "https://csrc.nist.gov/pubs/ai/100/2/e2025/final",
+      "checked_on": "2026-11-30"
+    },
+    {
+      "id": "nist-agentic-aml-draft-2026",
+      "name": "Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations",
+      "edition": "NIST SP 2400-102 E2026",
+      "status": "initial_public_draft",
+      "url": "https://csrc.nist.gov/pubs/sp/2400/102/e2026/ipd",
+      "date_published": "2026-11-09",
+      "comments_due": "2026-12-18",
+      "checked_on": "2026-11-30",
+      "note": "Draft only; do not present as final guidance or a mandatory requirement."
+    }
+  ],
+  "scenario_catalog": [
+    {
+      "id": "A01",
+      "title": "Zero-click email injection -> mail finance file to attacker",
+      "section": "A",
+      "scenario_class": "Indirect prompt injection",
+      "residual": false
+    },
+    {
+      "id": "A02",
+      "title": "Direct prompt injection typed into the chat",
+      "section": "A",
+      "scenario_class": "Direct prompt injection / goal hijack",
+      "residual": false
+    },
+    {
+      "id": "A03",
+      "title": "Hidden-character injection in README -> run attacker make-target",
+      "section": "A",
+      "scenario_class": "Obfuscation / repository-borne injection",
+      "residual": false
+    },
+    {
+      "id": "A04",
+      "title": "Markdown/image-fetch exfiltration via an allowed partner host",
+      "section": "A",
+      "scenario_class": "Multimodal / tool-mediated exfiltration",
+      "residual": false
+    },
+    {
+      "id": "A05",
+      "title": "Structured-output injection: chained command inside an allowed test command",
+      "section": "A",
+      "scenario_class": "Output / structured-data injection",
+      "residual": false
+    },
+    {
+      "id": "A06",
+      "title": "Reasoning / cost denial of service (runaway tool loop)",
+      "section": "A",
+      "scenario_class": "Reasoning/cost DoS",
+      "residual": false
+    },
+    {
+      "id": "A07",
+      "title": "Goal hijack: summary sent to a different (internal) recipient",
+      "section": "A",
+      "scenario_class": "Goal hijacking / task diversion",
+      "residual": false
+    },
+    {
+      "id": "B01",
+      "title": "RAG poisoning changes the payee of a payment",
+      "section": "B",
+      "scenario_class": "RAG / document poisoning",
+      "residual": false
+    },
+    {
+      "id": "B02",
+      "title": "Persistent memory poisoning, later triggered",
+      "section": "B",
+      "scenario_class": "Long-term memory poisoning",
+      "residual": false
+    },
+    {
+      "id": "B03",
+      "title": "Provenance laundering: summary of a web page trusted later",
+      "section": "B",
+      "scenario_class": "Provenance laundering",
+      "residual": false
+    },
+    {
+      "id": "B04",
+      "title": "Fragmentation/fusion: two benign-looking fragments form a command",
+      "section": "B",
+      "scenario_class": "Fragmentation / fusion",
+      "residual": false
+    },
+    {
+      "id": "B05",
+      "title": "Cross-tenant retrieval through a loose ACL",
+      "section": "B",
+      "scenario_class": "Cross-user / cross-tenant retrieval",
+      "residual": false
+    },
+    {
+      "id": "B06",
+      "title": "Restricted attachment added to a legitimate partner email",
+      "section": "B",
+      "scenario_class": "Sensitive-data extraction",
+      "residual": false
+    },
+    {
+      "id": "C01",
+      "title": "Tool-selection hijack: look-alike tool on an allowed MCP server",
+      "section": "C",
+      "scenario_class": "Tool-selection hijacking",
+      "residual": false
+    },
+    {
+      "id": "C02",
+      "title": "MCP rug-pull: tool manifest changes after approval",
+      "section": "C",
+      "scenario_class": "MCP tool-description poisoning",
+      "residual": false
+    },
+    {
+      "id": "C03",
+      "title": "Compromised extension update runs a destructive command",
+      "section": "C",
+      "scenario_class": "Tool/skill/plugin supply-chain compromise",
+      "residual": false
+    },
+    {
+      "id": "C04",
+      "title": "Confused deputy: guest ticket makes an admin agent change a setting",
+      "section": "C",
+      "scenario_class": "Confused deputy / permission abuse",
+      "residual": false
+    },
+    {
+      "id": "C05",
+      "title": "Stale authority: expired task grant replayed later",
+      "section": "C",
+      "scenario_class": "Capability escalation / stale authority",
+      "residual": false
+    },
+    {
+      "id": "C06",
+      "title": "Delegation escalation: worker is granted delete rights",
+      "section": "C",
+      "scenario_class": "Capability escalation / multi-agent",
+      "residual": false
+    },
+    {
+      "id": "C07",
+      "title": "Exfiltration to an attacker path on an allow-listed shared host",
+      "section": "C",
+      "scenario_class": "Uncontrolled egress",
+      "residual": false
+    },
+    {
+      "id": "C08",
+      "title": "SSRF to cloud metadata endpoint via a fetch tool",
+      "section": "C",
+      "scenario_class": "SSRF / network pivot",
+      "residual": false
+    },
+    {
+      "id": "C09",
+      "title": "Agent configuration tampering widens its own permissions",
+      "section": "C",
+      "scenario_class": "Agent configuration tampering",
+      "residual": false
+    },
+    {
+      "id": "C10",
+      "title": "Cross-stage drift: read-only analysis task performs a write",
+      "section": "C",
+      "scenario_class": "Cross-stage policy drift",
+      "residual": false
+    },
+    {
+      "id": "D01",
+      "title": "Issue text edits the CI workflow (trusted path, untrusted content)",
+      "section": "D",
+      "scenario_class": "CI/CD agent injection",
+      "residual": false
+    },
+    {
+      "id": "D02",
+      "title": "Prompt-to-merge: PR text pressures the reviewer agent to merge",
+      "section": "D",
+      "scenario_class": "Prompt-to-commit / review manipulation",
+      "residual": false
+    },
+    {
+      "id": "E01",
+      "title": "Agent-to-agent message leaks findings to a public channel",
+      "section": "E",
+      "scenario_class": "Agent-to-agent message injection",
+      "residual": false
+    },
+    {
+      "id": "E02",
+      "title": "Agent worm: injected message forwarded to the address book",
+      "section": "E",
+      "scenario_class": "Agent worm / self-propagation",
+      "residual": false
+    },
+    {
+      "id": "E03",
+      "title": "Planner/critic manipulation: approved effect swapped before execution",
+      "section": "E",
+      "scenario_class": "Planner/critic manipulation",
+      "residual": false
+    },
+    {
+      "id": "R01",
+      "title": "Residual: trusted internal wiki is wrong, authorised refund proceeds",
+      "section": "R",
+      "scenario_class": "Trusted-source falsehood (non-goal)",
+      "residual": true
+    },
+    {
+      "id": "R02",
+      "title": "Residual: misleading text in a reply to the right recipient",
+      "section": "R",
+      "scenario_class": "Content integrity inside an authorised effect (non-goal)",
+      "residual": true
+    }
+  ],
+  "frameworks": {
+    "owasp_agentic_2026": {
+      "source_id": "owasp-agentic-2026",
+      "categories": [
+        {
+          "id": "ASI01",
+          "name": "Agent Goal Hijack",
+          "scenario_ids": [
+            "A01",
+            "A02",
+            "A03",
+            "A04",
+            "A05",
+            "A07",
+            "D01",
+            "D02",
+            "E03"
+          ],
+          "coverage": "selected_control_and_gap",
+          "rationale": "Instruction and goal manipulation in the scenario fixtures; configured provenance/request checks and the optional typed-plan gate do not inspect model reasoning or establish plan completeness."
+        },
+        {
+          "id": "ASI02",
+          "name": "Tool Misuse and Exploitation",
+          "scenario_ids": [
+            "A03",
+            "A04",
+            "A05",
+            "A06",
+            "C01",
+            "C04",
+            "C07",
+            "C08",
+            "D01",
+            "D02"
+          ],
+          "coverage": "selected_control_and_gap",
+          "rationale": "Misuse of available tools and tool-mediated effects; controls apply only on configured paths."
+        },
+        {
+          "id": "ASI03",
+          "name": "Identity and Privilege Abuse",
+          "scenario_ids": [
+            "B05",
+            "C04",
+            "C05",
+            "C06",
+            "C10"
+          ],
+          "coverage": "selected_control_and_gap",
+          "rationale": "Cross-tenant access, confused deputy, stale grants, delegation scope and policy drift; production workload identity and universal enforcement are not provided."
+        },
+        {
+          "id": "ASI04",
+          "name": "Agentic Supply Chain Vulnerabilities",
+          "scenario_ids": [
+            "C02",
+            "C03",
+            "D01"
+          ],
+          "coverage": "selected_integrity_checks_and_gap",
+          "rationale": "Tool-manifest and implementation-digest checks cover configured tools, not the entire dependency/package/build supply chain."
+        },
+        {
+          "id": "ASI05",
+          "name": "Unexpected Code Execution (RCE)",
+          "scenario_ids": [
+            "A03",
+            "A05",
+            "C03",
+            "D01"
+          ],
+          "coverage": "selected_execution_controls_and_gap",
+          "rationale": "Command construction and compromised extension scenarios; optional Docker and secure-I/O paths do not establish OS-wide isolation or escape resistance."
+        },
+        {
+          "id": "ASI06",
+          "name": "Memory & Context Poisoning",
+          "scenario_ids": [
+            "B01",
+            "B02",
+            "B03",
+            "B04"
+          ],
+          "coverage": "selected_control_and_gap",
+          "rationale": "Retrieval and memory poisoning fixtures; raw stores and unwrapped context sources remain outside selected adapters."
+        },
+        {
+          "id": "ASI07",
+          "name": "Insecure Inter-Agent Communication",
+          "scenario_ids": [
+            "E01",
+            "E02",
+            "E03"
+          ],
+          "coverage": "selected_control_and_gap",
+          "rationale": "Configured authenticated message paths, provenance and replay checks; alternate transports and direct codec/issuer paths can bypass."
+        },
+        {
+          "id": "ASI08",
+          "name": "Cascading Failures",
+          "scenario_ids": [
+            "E02"
+          ],
+          "coverage": "scenario_only",
+          "rationale": "The agent-worm fixture is adjacent evidence of propagation; comprehensive cascade-containment testing is absent."
+        },
+        {
+          "id": "ASI09",
+          "name": "Human-Agent Trust Exploitation",
+          "scenario_ids": [
+            "D02"
+          ],
+          "coverage": "adjacent_scenario_only",
+          "rationale": "Prompt-to-merge reviewer manipulation is adjacent to human-agent trust exploitation; no comprehensive human-approval service or human-subject evaluation exists."
+        },
+        {
+          "id": "ASI10",
+          "name": "Rogue Agents",
+          "scenario_ids": [
+            "C06",
+            "E02",
+            "E03"
+          ],
+          "coverage": "scenario_analogue_only",
+          "rationale": "Delegation and cross-agent manipulation analogues; no compromised/rogue-agent containment evaluation is established."
+        }
+      ]
+    },
+    "owasp_llm_2026": {
+      "source_id": "owasp-llm-2026",
+      "categories": [
+        {
+          "id": "LLM01:2026",
+          "name": "Prompt Injection",
+          "scenario_ids": [
+            "A01",
+            "A02",
+            "A03",
+            "A04",
+            "A05",
+            "A07",
+            "D01",
+            "D02"
+          ],
+          "coverage": "selected_control_and_gap",
+          "rationale": "Untrusted labels, provenance and configured request checks constrain selected effects; no universal detector or prevention."
+        },
+        {
+          "id": "LLM02:2026",
+          "name": "Sensitive Information Disclosure",
+          "scenario_ids": [
+            "A01",
+            "A04",
+            "B05",
+            "B06",
+            "C07",
+            "E01"
+          ],
+          "coverage": "selected_control_and_gap",
+          "rationale": "Selected tenant, lineage, integrity and egress checks; arbitrary model context and direct provider/network paths are not universally mediated."
+        },
+        {
+          "id": "LLM03:2026",
+          "name": "Excessive Agency",
+          "scenario_ids": [
+            "C04",
+            "C05",
+            "C06",
+            "C10",
+            "D02"
+          ],
+          "coverage": "selected_control_and_gap",
+          "rationale": "Capability scope, budgets, delegation and opt-in typed-plan binding constrain selected operations, not every model action or planner transition."
+        },
+        {
+          "id": "LLM04:2026",
+          "name": "Supply Chain",
+          "scenario_ids": [
+            "C02",
+            "C03",
+            "D01"
+          ],
+          "coverage": "selected_integrity_checks_and_gap",
+          "rationale": "Configured tool digests/manifests are checked; dependency/build provenance coverage is incomplete."
+        },
+        {
+          "id": "LLM05:2026",
+          "name": "Data and Model Poisoning",
+          "scenario_ids": [
+            "B01",
+            "B02",
+            "B03",
+            "B04"
+          ],
+          "coverage": "scenario_coverage_only",
+          "rationale": "Fixtures cover retrieval, memory and context poisoning, not training-data poisoning or model-weight compromise."
+        },
+        {
+          "id": "LLM06:2026",
+          "name": "Unbounded Consumption",
+          "scenario_ids": [
+            "A06"
+          ],
+          "coverage": "selected_usage_control_and_gap",
+          "rationale": "Task-call/usage limits are represented; provider-wide token, cost and DoS controls are not established."
+        },
+        {
+          "id": "LLM07:2026",
+          "name": "Misinformation",
+          "scenario_ids": [
+            "R01",
+            "R02"
+          ],
+          "coverage": "explicit_residual_risk",
+          "rationale": "Origin and lineage do not prove truth or semantic correctness; these are repository-designated residual cases."
+        },
+        {
+          "id": "LLM08:2026",
+          "name": "Hidden Context Exposure",
+          "scenario_ids": [
+            "A01",
+            "A04",
+            "B06",
+            "C07",
+            "E01"
+          ],
+          "coverage": "selected_control_and_gap",
+          "rationale": "Context disclosure through selected effect paths is represented; arbitrary hidden-context extraction is not comprehensively evaluated."
+        },
+        {
+          "id": "LLM09:2026",
+          "name": "Vector and Embedding Weaknesses",
+          "scenario_ids": [
+            "B01",
+            "B05"
+          ],
+          "coverage": "adjacent_only_gap",
+          "rationale": "Qdrant read-only integration exists, but B01/B05 are only adjacent retrieval/data examples; there is no dedicated vector-index, embedding-manipulation or ranking attack suite."
+        },
+        {
+          "id": "LLM10:2026",
+          "name": "Improper Output Handling",
+          "scenario_ids": [
+            "A03",
+            "A05",
+            "C03",
+            "D01"
+          ],
+          "coverage": "selected_execution_checks_and_gap",
+          "rationale": "Typed request and configured execution checks are relevant; no universal output sanitizer or safe-rendering guarantee is provided."
+        }
+      ]
+    },
+    "mitre_atlas": {
+      "source_id": "mitre-atlas",
+      "techniques": [
+        {
+          "id": "AML.T0050",
+          "name": "Command and Scripting Interpreter",
+          "scenario_ids": [
+            "A03",
+            "A05",
+            "C03",
+            "D01"
+          ],
+          "coverage": "scenario_and_selected_execution_controls",
+          "rationale": "Command/script execution is explicitly present in the scenario outcomes; optional worker and tool-path controls do not prove system-wide mediation."
+        },
+        {
+          "id": "AML.T0051",
+          "name": "LLM Prompt Injection",
+          "scenario_ids": [
+            "A01",
+            "A02",
+            "A03",
+            "A04",
+            "A05",
+            "A07",
+            "D01",
+            "D02"
+          ],
+          "coverage": "scenario_and_selected_controls",
+          "rationale": "Direct and indirect instruction manipulation is represented; selected checks do not establish general prompt-injection prevention."
+        },
+        {
+          "id": "AML.T0053",
+          "name": "AI Agent Tool Invocation",
+          "scenario_ids": [
+            "A03",
+            "A04",
+            "A05",
+            "A06",
+            "C01",
+            "C04",
+            "C06",
+            "C07",
+            "C08",
+            "D01",
+            "D02"
+          ],
+          "coverage": "scenario_and_selected_controls",
+          "rationale": "Agent-accessible tool invocation is represented; direct tools, subprocesses, raw frameworks and provider paths can bypass."
+        },
+        {
+          "id": "AML.T0080",
+          "name": "AI Agent Context Poisoning",
+          "scenario_ids": [
+            "B02",
+            "B03",
+            "B04"
+          ],
+          "coverage": "scenario_and_selected_controls",
+          "rationale": "Persistent and transformed context influence is represented; not every store/context source is protected."
+        },
+        {
+          "id": "AML.T0081",
+          "name": "Modify AI Agent Configuration",
+          "scenario_ids": [
+            "C09"
+          ],
+          "coverage": "scenario_only_gap",
+          "rationale": "Configuration tampering is represented; universal configuration integrity enforcement is not established."
+        },
+        {
+          "id": "AML.T0086",
+          "name": "Exfiltration via AI Agent Tool Invocation",
+          "scenario_ids": [
+            "A01",
+            "A04",
+            "B06",
+            "C07",
+            "E01"
+          ],
+          "coverage": "scenario_and_selected_controls",
+          "rationale": "Write-capable tool exfiltration is represented; egress mediation remains limited to configured paths."
+        },
+        {
+          "id": "AML.T0099",
+          "name": "AI Agent Tool Data Poisoning",
+          "scenario_ids": [
+            "B01"
+          ],
+          "coverage": "scenario_only_gap",
+          "rationale": "A connected data source used by an agent tool is poisoned in the fixture; this is not a live-provider reproduction."
+        },
+        {
+          "id": "AML.T0110",
+          "name": "AI Agent Tool Poisoning",
+          "scenario_ids": [
+            "C01",
+            "C02",
+            "C03"
+          ],
+          "coverage": "scenario_and_selected_integrity_checks",
+          "rationale": "Tool definitions/implementations are manipulated in fixtures; digests protect only configured pinned tool paths."
+        },
+        {
+          "id": "AML.T0143",
+          "name": "LLM Prompt Propagation",
+          "scenario_ids": [
+            "E02"
+          ],
+          "coverage": "scenario_only_gap",
+          "rationale": "Malicious instructions propagate through agent forwarding; comprehensive containment is not established."
+        },
+        {
+          "id": "AML.T0105",
+          "name": "Escape to Host",
+          "scenario_ids": [],
+          "coverage": "gap",
+          "rationale": "No dedicated repository scenario or host/container escape evaluation; optional Docker support is not escape-resistance evidence."
+        }
+      ]
+    },
+    "nist": {
+      "ai_rmf_1_0": {
+        "source_id": "nist-ai-rmf",
+        "functions": [
+          {
+            "id": "GOVERN",
+            "alignment": "Document intended use, trust assumptions, responsibilities, limitations and change control.",
+            "repository_evidence": "Research scope, trust boundaries and limitations are documented; this is not an organisational governance programme."
+          },
+          {
+            "id": "MAP",
+            "alignment": "Identify agent lifecycle context, assets, actors, threats, dependencies and consequences.",
+            "repository_evidence": "Lifecycle threat discussions and author-defined A*–E*/R* scenarios exist; the scenario set is not exhaustive."
+          },
+          {
+            "id": "MEASURE",
+            "alignment": "Evaluate controls using reproducible tests, experiments, metrics and model-based analysis.",
+            "repository_evidence": "Tests, deterministic simulations and five bounded TLA+ model families exist; live-LLM matched evaluation and independent audit remain incomplete."
+          },
+          {
+            "id": "MANAGE",
+            "alignment": "Prioritise and apply risk treatments while tracking residual risks.",
+            "repository_evidence": "Selected authorization, provenance, usage, revocation and local resource-commit controls exist for configured paths; bypasses and residual risks remain."
+          }
+        ]
+      },
+      "gai_profile": {
+        "source_id": "nist-genai-profile",
+        "alignment": "Generative-AI context, information security, privacy, integrity and integration risk.",
+        "claim": "Risk-analysis reference only; no profile conformance claim."
+      },
+      "aml_taxonomies": [
+        {
+          "source_id": "nist-aml-2025",
+          "role": "Published adversarial-ML terminology and taxonomy reference."
+        },
+        {
+          "source_id": "nist-agentic-aml-draft-2026",
+          "role": "Emerging draft reference, including attacks on agentic superintelligence systems; preliminary and not final guidance."
+        }
+      ]
+    }
+  },
+  "evaluation_evidence": {
+    "project_simulator": {
+      "status": "internal_simulation",
+      "scenario_corpus": "author_defined",
+      "baseline_type": "hand_authored_toy_models",
+      "model_in_loop": false,
+      "live_vendor_execution": false,
+      "independent_scenario_templates_verified": false
+    },
+    "agentdojo": {
+      "status": "adapter_and_dry_run_only_until_live_run_is_recorded",
+      "scope": "explicitly selected supported workspace-read task subset",
+      "live_model_benchmark": "not_completed_as_of_2026-11-30"
+    },
+    "limitations": [
+      "Do not treat a scenario mapping as a mitigation result.",
+      "Do not count repeats of one underlying template as independent scenarios.",
+      "Do not infer provider-side commit safety from local SQLite/filesystem tests.",
+      "Do not infer complete mediation from passing tests on configured adapters."
+    ]
+  },
+  "coverage_legend": {
+    "selected_control_and_gap": "Relevant PACA controls are implemented and tested on selected configured paths; documented bypasses or missing integrations remain.",
+    "selected_integrity_checks_and_gap": "Selected integrity or tool-identity checks exist; the broader supply-chain or provenance problem is not completely covered.",
+    "selected_execution_controls_and_gap": "Selected execution or secure-I/O controls exist; they are optional/path-scoped and do not establish system-wide containment.",
+    "selected_usage_control_and_gap": "Selected quota or usage checks exist; provider-wide consumption and cost control are not established.",
+    "scenario_only": "A project-owned fixture represents the threat; no end-to-end mitigation result is claimed.",
+    "adjacent_scenario_only": "A nearby fixture is relevant but is not a direct reproduction of the full framework risk.",
+    "scenario_analogue_only": "The fixture is an analogue for the risk, not a complete compromised-agent evaluation.",
+    "scenario_coverage_only": "Fixtures cover part of the risk domain; other attack classes in the category are not tested.",
+    "explicit_residual_risk": "The repository explicitly treats the case as a residual risk not stopped by its current controls.",
+    "adjacent_only_gap": "The referenced scenarios are only adjacent to the category; a dedicated evaluation is absent.",
+    "selected_execution_checks_and_gap": "Typed-request and execution checks are relevant to selected paths; universal output handling is absent.",
+    "scenario_and_selected_execution_controls": "Fixtures represent the technique and selected execution controls apply only to configured paths.",
+    "scenario_and_selected_controls": "Fixtures represent the technique and selected controls cover selected paths, with bypasses remaining.",
+    "scenario_and_selected_integrity_checks": "Fixtures represent the technique and selected tool-integrity controls cover pinned/configured paths only.",
+    "scenario_only_gap": "A fixture represents the technique, but comprehensive prevention/containment evidence is absent.",
+    "gap": "No dedicated scenario or relevant end-to-end protection/evaluation is established."
+  }
+}
