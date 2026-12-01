@@ -1,13 +1,14 @@
 {
   "schema_version": "1.0.0",
-  "as_of": "2026-11-28",
+  "as_of": "2026-12-01",
   "repository": {
     "name": "PACA-Plus-Plus-New",
     "baseline_branch": "main",
     "baseline_commit": "c9d06c4796a9fb0a04cd5db1ca4c792d2396506a",
     "evaluation_branch": "main",
-    "evaluation_status": "protocol_and_initial_conformance_tests_only",
-    "no_live_vendor_comparison_claim": true
+    "evaluation_status": "documentary_comparator_register_plus_one_pinned_independent_artifact_reproduction; live_vendor_and_live_model_comparisons_not_run",
+    "no_live_vendor_comparison_claim": true,
+    "evaluation_commit": "33fdc4d0dbf669ba8bb302b8a1a24144df2ff2b1"
   },
   "evidence_legend": {
     "D": "Official documentation or published research describes the capability; no runtime behaviour has been tested by this project.",
@@ -740,6 +741,75 @@
       "type": "candidate_treatment",
       "evidence_level": "S_or_R_or_F_according_to_actual_run",
       "purpose": "Evaluate against the strongest applicable baseline; no superiority assumed."
+    }
+  ],
+  "reproduced_artifacts": [
+    {
+      "id": "ratchet-independent-core-813afc2",
+      "name": "Ratchet independent authorization-broker implementation",
+      "related_comparator_id": "delegation-without-trust",
+      "evidence_level": "R",
+      "reproduction_status": "pinned_core_tests_and_synthetic_paper_number_script_passed",
+      "relationship_to_paper": {
+        "paper": "Delegation Without Trust: An Empirical Gap Analysis of Identity, Authorization, and Runtime Governance in Multi-Agent LLM Systems",
+        "arxiv_id": "2609.00267",
+        "statement": "Ratchet's pinned README describes it as an independent MIT-licensed implementation of the architecture described by the paper, not affiliated with the paper authors or VotalAI. The README states that the paper's own reference implementation was not publicly released.",
+        "original_paper_implementation_reproduced": false
+      },
+      "source": {
+        "repository": "https://github.com/1manideep/ratchet",
+        "commit": "813afc2b97eadf44e8962f69acf4b027be052e11",
+        "commit_date": "2026-11-14T21:49:59Z",
+        "package": "ratchet-authz-core",
+        "package_version": "0.1.0",
+        "license": "MIT"
+      },
+      "environment": {
+        "runner": "GitHub Actions ubuntu-latest",
+        "python": "3.12.16",
+        "workflow_run_id": 46619290678,
+        "workflow_run_url": "https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46619290678"
+      },
+      "tests": {
+        "command": "pytest -q packages/ratchet-core/tests/",
+        "result": "45 passed",
+        "duration_seconds": 27.41
+      },
+      "synthetic_reproduction": {
+        "script": "benchmarks/reproduce_paper_numbers.py",
+        "scope": "Three numeric axes from the independent Ratchet repository: in-process authorize/exchange timing, deterministic forged/mutated-token fuzzing, and a seeded synthetic delegated-action-space calculation.",
+        "authorize_microseconds_per_call": 24.61,
+        "authorize_decisions_per_second": 40628,
+        "exchange_microseconds_per_call": 69.83,
+        "exchange_calls_per_second": 14320,
+        "fuzz": {
+          "accepted_forged_or_mutated_tokens": 0,
+          "attempts": 200000,
+          "seed": 1337
+        },
+        "blast_radius": {
+          "scenarios": 2000,
+          "tools": 90,
+          "resources": 90,
+          "action_space": 8100,
+          "bearer_mean_reachable_actions": 8100,
+          "ratchet_mean_reachable_actions": 1.5,
+          "seed": 2026
+        }
+      },
+      "evidence_artifact": {
+        "name": "ratchet-independent-baseline-813afc2",
+        "artifact_id": 15471952957,
+        "sha256": "d311d273d54c116650efdac44a8cd0867fb5fa5a51508382b541639ffd144b47",
+        "expires_at": "2027-03-01T09:43:07Z"
+      },
+      "limitations": [
+        "This is a reproduction of the independent Ratchet 0.1.0 source artefact, not the paper authors' original reference implementation.",
+        "The numeric benchmark is Ratchet's own seeded synthetic script; the 2,000 scenarios and 8,100-action universe are constructed in code, not an independently sampled deployment workload.",
+        "The timing values are from a GitHub-hosted CI runner and must not be compared directly with the different hardware timing in Ratchet's README or treated as universal performance.",
+        "The run does not exercise a live LLM, full LangGraph/CrewAI/AutoGen/MCP framework integration, a remote authorization service, or provider-side effect commitment.",
+        "The 0/200,000 fuzz result applies only to the generated and mutated token cases and code revision in this run; it is not proof that all token forgery or bypass attacks are impossible."
+      ]
     }
   ],
   "comparison_rules": [
