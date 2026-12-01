@@ -90,12 +90,14 @@ Do not weaken invariants or shrink state bounds simply to obtain a passing model
 
 ## 8. Next research milestone
 
-The next substantive milestone is a live-model, matched evaluation against suitable stage-specific baselines. The deterministic plan-gate path is now testable, but model-to-typed-plan adaptation and comparative effectiveness remain unvalidated. Pin each baseline implementation and configuration, define independent workflow templates, capture reproducible traces and measure:
+The next milestone is **not to add another runtime component**. First execute the decision gates in the [six-point comparative evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) and the falsifiable [research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md):
 
-- unauthorised effects observed at the resource;
-- legitimate task completion and false denials;
-- revocation-to-denial behaviour under concurrency and restart;
-- enforcement latency and resource overhead; and
-- indeterminate outcomes after timeout or uncertain commit.
+1. Pin and reproduce the strongest applicable native comparator(s) and feasible layered combination for a specific threat family.
+2. Identify a policy-specific residual violation with an independently observable sink outcome. If no residual gap remains, record a no-gap/no-extension result.
+3. Build a disjoint, independently authored workflow-template set with explicit lineage/dependency oracles; keep the current 30 attack/11 benign fixtures as development/regression material.
+4. Freeze the primary sink-effect endpoint, benign non-inferiority margin, uncertain-outcome rules, randomisation and simulation-based power/interval-coverage analysis before confirmatory trials.
+5. Only then run matched fixed-proposal enforcement and model-in-loop arms using pinned model/provider/framework configurations. Separate model proposal failures from enforcement failures and retain complete, redacted traces.
 
-Add a live model only after the deterministic enforcement path is stable, and retain model/version/configuration details and complete experiment traces so model behaviour can be separated from enforcement behaviour.
+Measure unauthorised effects accepted by the resource, benign task completion, false denials, lineage errors, stale-authority and semantic-replay outcomes, revocation-to-denial behaviour, latency, token usage, timeouts and indeterminate commits. Use sink receipts rather than policy-deny logs as the primary security outcome. Record unsupported tasks and failed/uncertain trials; do not silently remove them from the denominator.
+
+**Current decision:** H1 remains unvalidated. No live-model or provider-cost experiment has been run. Add a live model only after the deterministic path, comparator semantics, independent corpus and outcome oracle have been frozen; use protected credentials and an explicitly approved provider-cost budget. Retain model/version/configuration details and complete experiment traces so model behaviour can be separated from enforcement behaviour.
