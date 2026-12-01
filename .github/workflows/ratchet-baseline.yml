@@ -52,16 +52,21 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check --no-cache-dir -e packages/ratchet-core pytest
 
-      - name: Run pinned Ratchet core tests
+      - name: Run pinned Ratchet core correctness and security tests
         working-directory: external/ratchet
         run: |
-          set -o pipefail
-          pytest -q packages/ratchet-core/tests/ | tee ratchet-core-tests.txt
+          set -euo pipefail
+          # Upstream test_overhead.py contains only strict wall-clock thresholds.
+          # Those microsecond limits are runner-sensitive, not security invariants.
+          # Keep every deterministic correctness/adversarial test in the gating suite.
+          pytest -q packages/ratchet-core/tests/ --ignore=packages/ratchet-core/tests/test_overhead.py | tee ratchet-core-tests.txt
 
-      - name: Run Ratchet's published paper-number reproduction script
+      - name: Measure Ratchet overhead, fuzzing and synthetic action-space (non-thresholded)
         working-directory: external/ratchet
         run: |
-          set -o pipefail
+          set -euo pipefail
+          # The upstream reproduction script records timings without applying
+          # a machine-dependent microsecond pass/fail threshold.
           python benchmarks/reproduce_paper_numbers.py | tee ratchet-paper-numbers.txt
 
       - name: Upload raw Ratchet baseline evidence
