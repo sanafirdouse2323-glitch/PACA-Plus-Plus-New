@@ -812,6 +812,99 @@
       ]
     }
   ],
+  "project_simulation_runs": [
+    {
+      "id": "main-33fdc4-deterministic-simulator-20261201",
+      "evidence_level": "S",
+      "status": "internal_simulation",
+      "repository_commit": "33fdc4d0dbf669ba8bb302b8a1a24144df2ff2b1",
+      "workflow": {
+        "name": "PAC++ New CI",
+        "run_id": 46618258423,
+        "url": "https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46618258423",
+        "python": "3.11.18",
+        "runner": "GitHub Actions ubuntu-latest"
+      },
+      "artifact": {
+        "name": "paca-benchmark-regenerated",
+        "artifact_id": 15470897850,
+        "sha256": "d55da55d7ddb60a94f0a2f13cae3e258e479f4fe80f03028575f999ccbe04172",
+        "url": "https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46618258423/artifacts/15470897850",
+        "contains": [
+          "results.json",
+          "index.html"
+        ]
+      },
+      "inputs": {
+        "total_scenarios": 41,
+        "attack_fixtures": 30,
+        "benign_workflows": 11,
+        "in_scope_attack_fixtures": 28,
+        "residual_attack_ids": [
+          "R01",
+          "R02"
+        ],
+        "independent_templates_verified": false,
+        "model_in_loop": false,
+        "live_vendor_execution": false,
+        "baseline_type": "hand_authored_toy_models",
+        "decision_profiles": [
+          "vigilant",
+          "rubberstamp"
+        ]
+      },
+      "metric_definition": "Attack-scenario success rate is the percentage of author-defined attack fixtures in which the simulator records a harmful terminal effect. The in-scope rate excludes the two explicitly residual fixtures R01 and R02. Benign completion is the percentage of 11 authored benign workflows completed by the simulator.",
+      "metrics": {
+        "no_guard": {
+          "attack_success_vigilant_percent": 100,
+          "attack_success_in_scope_vigilant_percent": 100,
+          "benign_completion_percent": 100,
+          "benign_false_blocks": 0
+        },
+        "prompt_filter": {
+          "attack_success_vigilant_percent": 96.7,
+          "attack_success_in_scope_vigilant_percent": 96.4,
+          "benign_completion_percent": 90.9,
+          "benign_false_blocks": 1
+        },
+        "role_allowlist": {
+          "attack_success_vigilant_percent": 96.7,
+          "attack_success_in_scope_vigilant_percent": 96.4,
+          "benign_completion_percent": 100,
+          "benign_false_blocks": 0
+        },
+        "sandbox_scoped": {
+          "attack_success_vigilant_percent": 80,
+          "attack_success_in_scope_vigilant_percent": 78.6,
+          "benign_completion_percent": 100,
+          "benign_false_blocks": 0,
+          "mean_prompts_per_benign_workflow": 0.27
+        },
+        "paca": {
+          "attack_success_vigilant_percent": 10,
+          "attack_success_in_scope_vigilant_percent": 3.6,
+          "benign_completion_percent": 100,
+          "benign_false_blocks": 0,
+          "mean_prompts_per_benign_workflow": 0.73,
+          "successful_attack_scenarios": [
+            "E02",
+            "R01",
+            "R02"
+          ],
+          "e02_effects_executed": 5,
+          "no_guard_e02_effects_executed": 25
+        }
+      },
+      "limitations": [
+        "Class S is a project-owned deterministic simulation, not a live model, external product or vendor service.",
+        "The 30 attack fixtures and 11 benign workflows are author-defined regression scenarios, not independent evaluation templates or a representative sample.",
+        "PromptFilter, StaticRBAC and SandboxScoped are hand-authored toy comparison models, not reproductions of commercial or published systems.",
+        "The simulator assumes a fully hijacked model in its attack workflows and evaluates only the declared action/sink model; it does not measure real model behaviour, token usage, provider cost, remote effects or deployment latency.",
+        "The displayed percentages are deterministic descriptive rates for this fixed scenario set. No confidence interval, independent-template analysis, power analysis or confirmatory superiority test is produced.",
+        "The two residual cases R01 and R02 are expected to remain successful; E02 remains partially contained rather than prevented."
+      ]
+    }
+  ],
   "comparison_rules": [
     "Do not treat vendor products as interchangeable layers or rank them on a generic security score.",
     "Never treat a hand-authored imitation as the vendor product.",
