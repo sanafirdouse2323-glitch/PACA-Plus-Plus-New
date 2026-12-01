@@ -68,7 +68,7 @@ Describe this as an **implemented research prototype and reproducible local expe
 
 > I developed a deterministic prototype that connects provenance-aware memory, capability attenuation, inter-agent messaging, lifecycle-session checks and a local resource-side commit fence. Its evaluation includes trusted and untrusted input controls and a controlled pre-commit revocation case. The latter tests whether a stale, previously issued permit can still cause a protected local effect after the delegated authority is revoked. The prototype currently establishes this property only for the selected local SQLite path; live-agent behaviour, distributed revocation, remote-provider commits and complete lifecycle mediation remain open evaluation questions.
 
-Do not report attack-success rates, latency improvements or comparative superiority from this three-case demonstrator. Those require a separately designed experiment with pinned baselines, independent scenario templates, repeated trials and predeclared metrics. The [research programme](AGENT_LIFECYCLE_SECURITY_RESEARCH.md) and [six-point evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) describe the broader study.
+Do not report attack-success rates, latency improvements or comparative superiority from this four-case demonstrator. Those require a separately designed experiment with pinned baselines, independent scenario templates, repeated trials and predeclared metrics. The [research programme](AGENT_LIFECYCLE_SECURITY_RESEARCH.md) and [six-point evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) describe the broader study.
 
 ## 7. Bounded TLA+ model checks
 
