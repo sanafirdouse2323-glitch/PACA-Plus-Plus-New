@@ -10,6 +10,9 @@
 
 **Audit-consistency update — 1 December 2026:** PR #76 merged as `c2e871fd9fe6d19136927255f01c89aa4397ce71`. It clarifies the current async executor-factory guard's scope and makes the message codec's at-most-once receive semantics explicit with a regression test. No runtime authorization implementation was changed by PR #76.
 
+**Research/evaluation update — 1 December 2026:** PR #78 merged as `399d3167a69c023f32ddd740b7ffa89b5130ad5d`. It records the deterministic simulator at scenario level (S), a pinned independent Ratchet artefact reproduction (R), and the five bounded TLA+ models and runner (F), and adds a falsifiable hypothesis-validation plan. Post-merge main CI `46623750630` and release validation `46623750585` passed; formal-model run `46623346523` and Ratchet run `46623346817` also passed on the PR head. These are distinct evidence classes and do not constitute a matched live-LLM comparison. The central research hypothesis remains unvalidated. See the [hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md) and [six-point evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md).
+
+
 **Assessment date:** 28 November 2026  
 **Project:** `PACA-Plus-Plus-New`  
 **Current status:** Research prototype. It is not production-ready.  
@@ -160,7 +163,7 @@ The repository contains reference implementations for policy evaluation, capabil
 
 The lifecycle controller checks selected effect requests against an active session. The change merged in PR #59 extends that check to delegation and inter-agent messages made through the configured runtime. The deterministic local example shows one benign delegated-message-to-resource-write path and one case where untrusted memory is denied before a resource record is created.
 
-Those statements describe the current implementation and tests. The following stronger claims are not supported: complete lifecycle mediation, protection against prompt injection across arbitrary models and frameworks, production-grade identity or key management, general remote-provider commit safety, superiority over the related research systems, successful live-model evaluation or independent security certification.
+Those statements describe the current implementation and tests. The deterministic simulator reports 3/30 harmful attack fixtures overall and 1/28 in-scope for PACA, with 11/11 benign completion, but these are descriptive rates from author-defined fixtures and hand-authored toy baselines. They do not validate the central hypothesis. The following stronger claims are not supported: complete lifecycle mediation, protection against prompt injection across arbitrary models and frameworks, production-grade identity or key management, general remote-provider commit safety, superiority over the related research systems, successful live-model evaluation or independent security certification.
 
 PACA++ New is a research prototype with a working local example and clearly stated limitations. It gives the proposed PhD work a concrete system to investigate. Whether the combined controls provide additional protection over the strongest existing systems remains an open question, and the planned experiments must answer it.
 
@@ -172,6 +175,8 @@ PACA++ New is a research prototype with a working local example and clearly stat
 - [AgentDojo pilot profile](PHASE_A_AGENTDOJO_PILOT_PROFILE.md)
 - [Communication and delegation integration](LIFECYCLE_COMMUNICATION_INTEGRATION.md)
 - [Six-point comparative evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md)
+- [Research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md)
+- [Bounded TLA+ model guide](../models/README.md)
 - [Policy-continuity evaluation](POLICY_CONTINUITY_EVALUATION.md)
 - [Direct-bypass evaluation](DIRECT_BYPASS_EVALUATION.md)
 - [Seven security requirements](SEVEN_REQUIREMENTS_STATUS.md)
