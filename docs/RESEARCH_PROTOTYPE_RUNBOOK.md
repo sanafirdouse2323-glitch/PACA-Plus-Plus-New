@@ -90,7 +90,7 @@ Do not weaken invariants or shrink state bounds simply to obtain a passing model
 
 ## 8. Next research milestone
 
-The next milestone is **not to add another runtime component**. First execute the decision gates in the [six-point comparative evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) and the falsifiable [research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md):
+The [research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md) is the controlling document for the primary H1, the closest prior-art comparisons, falsifiers and evidence thresholds. The next milestone is **not to add another runtime component**. First execute the decision gates in the [six-point comparative evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) and the falsifiable [research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md):
 
 1. Pin and reproduce the strongest applicable native comparator(s) and feasible layered combination for a specific threat family.
 2. Identify a policy-specific residual violation with an independently observable sink outcome. If no residual gap remains, record a no-gap/no-extension result.
