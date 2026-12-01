@@ -50,7 +50,7 @@ A successful run supports only these bounded observations:
 - A previously issued, short-lived permit does not allow the selected local sink write after the delegated authority has been revoked before the atomic commit transaction.
 - The local sink records the successful commit receipt and remains empty for the three denied cases.
 
-The third case is especially useful for PhD discussion because it distinguishes authorisation at an earlier decision point from authorisation at the resource commit boundary. The repository also contains focused tests for revocation between runtime authorisation and resource commit, plus a concurrency test that exercises the serial ordering between an in-flight local commit and revocation. The runbook command runs those tests directly.
+The revocation case is especially useful for PhD discussion because it distinguishes authorisation at an earlier decision point from authorisation at the resource commit boundary. The repository also contains focused tests for revocation between runtime authorisation and resource commit, plus a concurrency test that exercises the serial ordering between an in-flight local commit and revocation. The runbook command runs those tests directly.
 
 ## 5. Important limitations
 
