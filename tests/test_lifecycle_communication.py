@@ -4,6 +4,8 @@ import hashlib
 import json
 import sqlite3
 
+import pytest
+
 from paca.agent_runtime import PACAAgentRuntime
 from paca.authority_runtime import HMACCapabilityAuthority, SQLiteAuthorityRegistry
 from paca.durable import SQLiteProvenanceRepository
@@ -300,6 +302,47 @@ def test_message_receive_is_bound_to_recipient_session_before_receipt_consumptio
         and event.decision == "deny"
         for event in wrong_lifecycle.audit_events
     )
+
+
+def test_message_receipt_is_consumed_when_recipient_memory_authorization_denies(
+    tmp_path,
+):
+    env = _environment(tmp_path)
+    sender, _ = _runtime(env, env["root"].token)
+    recipient_without_read = env["issuer"].issue(
+        principal="worker-b",
+        tenant="acme",
+        task_id="task-1",
+        purpose="research",
+        grants={"receive_agent_message": ("agent-a",)},
+        expires_at=1_900,
+        max_calls=20,
+    )
+    payload = _payload(env)
+    sealed = sender.send_message(
+        payload,
+        sender="agent-a",
+        recipient="worker-b",
+        capability_token=env["root"].token,
+    )
+
+    denied_runtime, _ = _runtime(env, recipient_without_read.token)
+    with pytest.raises(MemoryAccessDenied):
+        denied_runtime.receive_message(
+            sealed,
+            recipient_token=recipient_without_read.token,
+        )
+
+    # The receipt is deliberately at-most-once: granting memory-read access
+    # later does not make the same envelope reusable. The sender must issue
+    # a fresh envelope after the recipient's policy/authority is corrected.
+    authorized_recipient = _recipient(env)
+    retry_runtime, _ = _runtime(env, authorized_recipient.token)
+    with pytest.raises(MemoryAccessDenied, match="replay"):
+        retry_runtime.receive_message(
+            sealed,
+            recipient_token=authorized_recipient.token,
+        )
 
 
 def test_kill_switch_and_reentrant_audit_sink_block_context_transition(tmp_path):
