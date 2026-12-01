@@ -14,6 +14,8 @@
 
 **Framework crosswalk update:** PR #74 added the OWASP 2026, MITRE ATLAS and NIST research-only crosswalk to `README.md` (merge commit `5c5b39871f5518b3af63d694bddb2ec91e9f2ea0`). PR #75 added the machine-readable mapping and registry-validation tests and was squash-merged on 1 December 2026 as `69e6b9007a107d8320d37dd87f43110c4488b38d`. Both are documentation/consistency changes only: they do not add runtime enforcement or live-agent evaluation evidence. The crosswalk is a project-authored research association, not an official mapping, mitigation result or compliance claim. The JSON source snapshot remains dated 30 November 2026.
 
+**Evaluation-programme update:** PR #78 was squash-merged on 1 December 2026 as `399d3167a69c023f32ddd740b7ffa89b5130ad5d`. It adds scenario-level simulator evidence and denominator checks, a separately pinned Ratchet artefact record, a five-model TLA+ guide, and a falsifiable hypothesis-validation plan linked from the research programme. It does not change PACA runtime enforcement. The central research hypothesis remains **unvalidated**; see [research hypothesis validation](RESEARCH_HYPOTHESIS_VALIDATION.md).
+
 ## 1. Research hypothesis
 
 The research asks whether continuous, provenance-conditioned authorisation and usage control can reduce unauthorised effects as an LLM agent moves through linked lifecycle stages, while preserving legitimate task completion. This remains a hypothesis to test, not a result already established by the repository.
@@ -31,7 +33,7 @@ The unit of enforcement is a concrete, typed operation at a configured PACA boun
 | Communication and delegation | Configured runtime paths check parent/recipient authority and lifecycle session context; the message codec authenticates and binds the configured message envelope. | Communication, delegation, replay, lineage, revocation and lifecycle-session tests; demo handoff between parent and delegated worker. | Other transports, direct codec/issuer use and independent services can bypass this local path. The example uses local demonstration keys. |
 | Action execution | Selected local logical-resource and filesystem commit adapters validate bound permits, current authority and local resource state. | Resource-commit tests, including permit tampering/replay, quota and revocation ordering; demo pre-commit revocation case. | The runnable demo uses a local SQLite logical sink. There is no general remote SaaS/provider commit protocol, distributed transaction or universal host-level enforcement. |
 | Usage control and revocation | Authority registry and runtime enforce selected grant constraints, budgets, one-use checks and local revocation conditions. | Authority, PostgreSQL shared-primary, broker, concurrent commit/revocation and revocation-closure tests; five bounded TLA+ models are present. | PostgreSQL is shared-primary, not consensus. Local atomicity and finite models do not prove distributed revocation, real-clock correctness or Python-to-model refinement. |
-| Evaluation and assurance | Deterministic simulator, four-case lifecycle demo, AgentDojo adapter, evaluation utilities and reproducible CI/release tests. | PR #72 code-bearing validation passed in CI #1174 and release validation #946; post-merge `main` validation also passed in CI #1178 and release validation #950. | The real-model AgentDojo job was skipped; the adapter job performed tests and dry-run preflight only. No completed live-LLM matched study, confirmatory statistical result or independent security audit is claimed. |
+| Evaluation and assurance | Deterministic simulator, four-case lifecycle demo, AgentDojo adapter, comparator evidence register, Ratchet artefact reproduction, paired-template statistics helper and five bounded TLA+ models. | S evidence: 30 authored attack fixtures and 11 benign workflows; PACA has 3/30 harmful scenarios (10.0%), 1/28 in-scope (3.6%), and 11/11 benign completion in the project-owned simulator. R evidence: pinned independent Ratchet artefact run. F evidence: all five configured TLC models passed on the PR #78 head. Post-merge main CI `46623750630` and release validation `46623750585` passed on `399d3167a69c023f32ddd740b7ffa89b5130ad5d`. | Simulator baselines are hand-authored toy models, not products; R is not the Delegation Without Trust paper authors' original implementation; F is bounded and does not prove Python refinement. Live AgentDojo was skipped. No matched live-LLM study, independent-template confirmatory result, superiority claim or independent security audit is established. |
 
 ## 3. Planning gate semantics
 
@@ -67,15 +69,18 @@ The revocation case is deterministic fault injection at one local registry bound
 
 ## 5. Validation status
 
-PR #72 was squash-merged into `main` on 30 November 2026 as commit `a8f9d1c4f32bad20032556fa35029794ce79d32e`. The merged code-bearing PR head was `70af61cf8a85cda7a411bd038cb60cad9b66732d`.
+**Current main:** `399d3167a69c023f32ddd740b7ffa89b5130ad5d` (PR #78 merged 1 December 2026).
 
-- **CI run #1174** ([run](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46357349240)): Python 3.10–3.13 tests, Ruff lint/format, all three security-contract profiles, broker UID isolation, LangGraph integration, PostgreSQL checkpoint integration, AgentDojo adapter tests, wheel smoke test and local Docker build passed.
-- **Release validation #946** ([run](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46357349242)): complete suite **609 passed, 13 skipped**; repository-wide lint, formatting and security-critical type checks, all installation-profile contracts and broker isolation passed. The wheel and source distribution were built, installed and smoke-tested; SHA-256 checksums were generated and Python distribution artifacts uploaded.
-- **Post-merge main validation:** CI #1178 ([run](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46357822666)) and release validation #950 ([run](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46357822626)) also completed successfully. Release validation #950 reports **609 passed, 13 skipped**. CI #1178 reran the Python matrix, lint/format, integration and packaging checks; its real-model AgentDojo job was skipped, and its adapter job remained a no-model dry run.
+- **Post-merge main CI #46623750630** ([run](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46623750630)): Python 3.10–3.13 matrix, Ruff lint/format, all three security-contract profiles, broker UID isolation, LangGraph integration, PostgreSQL checkpoint integration, AgentDojo adapter tests, wheel smoke test and Docker build passed. The real-model AgentDojo job was skipped.
+- **Post-merge release validation #46623750585** ([run](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46623750585)): Python distribution validation passed. GitHub Release publication, tag verification and version-specific container publication were skipped because this was not a release-tag event.
+- **Formal model run #46623346523** ([run](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46623346523)): all five configured TLA+ model/configuration pairs completed with no invariant violation on the PR #78 head. This is bounded model evidence, not a proof that Python refines the models.
+- **Ratchet reproduction run #46623346817** ([run](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46623346817)): the pinned independent Ratchet artefact's deterministic correctness/security tests and its non-thresholded reproduction script passed. The timing-only upstream test file is excluded from the gating suite because its strict microsecond threshold varied across hosted runners; no security assertion was removed. The separate initial full 45-test run remains recorded in the comparator matrix.
+- **Deterministic simulator run #46618258423** ([run](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46618258423)): raw artifact is recorded in the machine-readable matrix. Its 30 authored attack fixtures and 11 benign workflows are S evidence only, not independent or live-agent evaluation.
 - The live AgentDojo real-model benchmark was **skipped** because protected model credentials were unavailable. No live-model result is claimed.
-- GitHub Release and version-specific container publication steps were skipped. The Docker image was built and verified in CI but was not published.
 
-These results validate the tested code paths and packaging workflow only. They do not establish complete lifecycle mediation, production readiness, distributed revocation, remote-provider commit safety, a live-LLM comparative result or independent security assurance.
+These validations cover the exact CI jobs, release validation, finite TLA+ models and pinned third-party artefact identified above. They do not establish complete lifecycle mediation, production readiness, distributed revocation, remote-provider commit safety, a matched live-LLM comparison, comparative superiority or independent security assurance.
+
+**Historical validation:** PR #72's 30 November code-bearing and post-merge results are retained in the dossier and workflow history; they are not the current main-branch validation baseline.
 
 ## 6. Research work still required
 
@@ -98,6 +103,7 @@ The research title is broader than the current demonstrator by design. The PhD c
 ## 8. Related documents
 
 - [Research programme](AGENT_LIFECYCLE_SECURITY_RESEARCH.md)
+- [Research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md)
 - [Prototype dossier](RESEARCH_PROTOTYPE_DOSSIER.md)
 - [Prototype runbook](RESEARCH_PROTOTYPE_RUNBOOK.md)
 - [Lifecycle enforcement boundaries](AGENT_LIFECYCLE_ENFORCEMENT.md)
