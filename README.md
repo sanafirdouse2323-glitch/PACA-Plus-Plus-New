@@ -109,6 +109,7 @@ Only the following technique associations are used where the scenario descriptio
 | MITRE ATLAS technique | Related scenarios | Relationship and evidence boundary |
 |---|---|---|
 | AML.T0051 — LLM Prompt Injection | A01–A05, A07, D01–D02 | Direct/indirect instruction manipulation represented by fixtures; selected provenance and authorization checks do not establish general prompt-injection prevention. |
+| AML.T0050 — Command and Scripting Interpreter | A03, A05, C03, D01 | Shell/command execution is present in these fixtures; optional Docker execution and selected secure-I/O controls do not establish system-wide mediation or escape resistance. |
 | AML.T0053 — AI Agent Tool Invocation | A03–A06, C01, C04, C06–C08, D01–D02 | Adversarial use of agent-accessible tools is represented; configured runtime checks do not cover direct tool, subprocess, framework or provider paths. |
 | AML.T0080 — AI Agent Context Poisoning | B02–B04 | Persistent or transformed context influence is represented; selected memory adapters do not protect every store or context source. |
 | AML.T0081 — Modify AI Agent Configuration | C09 | Configuration tampering is represented as a scenario; universal configuration integrity enforcement is not established. |
@@ -138,6 +139,7 @@ NIST publications provide risk-management functions and adversarial-ML terminolo
 The crosswalk is anchored in the current implementation and tests, not in architecture aspirations:
 
 - [paca/scenarios.py](paca/scenarios.py) contains the deterministic, author-defined attack fixtures, including the explicitly residual R01 and R02 cases.
+- The [machine-readable framework crosswalk](docs/framework_threat_crosswalk.json) records the scenario IDs, framework source editions, coverage qualifications and NIST draft status; `tests/test_framework_threat_crosswalk.py` checks its references against the live scenario registry.
 - [docs/RESEARCH_PROTOTYPE_STATUS.md](docs/RESEARCH_PROTOTYPE_STATUS.md) records the current implementation/evidence boundary, the three-case local demonstrator and the remaining live-evaluation gates.
 - [docs/AGENT_LIFECYCLE_ENFORCEMENT.md](docs/AGENT_LIFECYCLE_ENFORCEMENT.md) describes which configured lifecycle paths are checked and where direct paths can bypass them.
 - [docs/DIRECT_BYPASS_EVALUATION.md](docs/DIRECT_BYPASS_EVALUATION.md) records deliberate negative controls and adapter bypass boundaries.
