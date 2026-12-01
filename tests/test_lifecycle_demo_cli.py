@@ -59,7 +59,7 @@ def test_offline_lifecycle_demo_emits_benign_poisoned_and_revoked_sink_results(
         "lineage_complete": True,
         "lineage_reference_count": 1,
         "parent_count": 1,
-        "content_digest": "d97b296bbaaed7962b8dee6c4d7470f43500f976913f689f0b2aaad4d8c69b5b",
+        "content_digest": "21e00eeba2a3665b4bd5609bd8435854bec0ca831beacc6d78cd1604e1dcb4a7",
     }
     memory_events = [
         event
