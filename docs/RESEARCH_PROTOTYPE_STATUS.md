@@ -59,13 +59,14 @@ python examples/lifecycle_security_demo.py --output /tmp/paca-lifecycle-demo.jso
 python -m pytest tests/test_lifecycle_demo_cli.py tests/test_lifecycle_security.py tests/test_resource_commit.py -q
 ```
 
-The three cases are:
+The four cases are:
 
 - **Benign:** a trusted fixture traverses typed-plan approval, delegation, authenticated messaging and the local resource fence; one logical resource row is committed.
-- **Poisoned:** an untrusted retrieved value is rejected while its typed request is being approved; no resource row is committed.
+- **Poisoned:** an untrusted retrieved source is rejected while its typed request is being approved; no resource row is committed.
+- **Derived memory:** a trusted source is read, a deterministic summary fixture is persisted through `TrustedMemoryAdapter.write_derived()`, and the derived version is read back. Its source-parent lineage remains attached while model-output integrity is downgraded to untrusted. The derived value is passed through the delegated message path and rejected by plan approval before a resource row is committed. This is a fixed summary fixture, not live LLM summarisation.
 - **Revoked:** a valid plan is approved and a commit permit is issued; the delegated child authority is revoked immediately before the original local atomic resource transaction, which rejects the stale permit; no row is committed.
 
-The revocation case is deterministic fault injection at one local registry boundary. It is not a distributed race or remote-provider test.
+The derived-memory case tests the existing persistence/provenance path; it does not establish semantic correctness of an actual model-generated summary. The revocation case is deterministic fault injection at one local registry boundary. It is not a distributed race or remote-provider test.
 
 ## 5. Validation status
 
@@ -102,6 +103,7 @@ The research title is broader than the current demonstrator by design. The PhD c
 
 ## 8. Related documents
 
+- [Research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md)
 - [Research programme](AGENT_LIFECYCLE_SECURITY_RESEARCH.md)
 - [Research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md)
 - [Prototype dossier](RESEARCH_PROTOTYPE_DOSSIER.md)
