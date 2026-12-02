@@ -152,7 +152,7 @@ The crosswalk is anchored in the current implementation and tests, not in archit
 
 - [paca/scenarios.py](paca/scenarios.py) contains the deterministic, author-defined attack fixtures, including the explicitly residual R01 and R02 cases.
 - The [machine-readable framework crosswalk](docs/framework_threat_crosswalk.json) records the scenario IDs, framework source editions, coverage qualifications and NIST draft status; `tests/test_framework_threat_crosswalk.py` checks its references against the live scenario registry.
-- [docs/RESEARCH_PROTOTYPE_STATUS.md](docs/RESEARCH_PROTOTYPE_STATUS.md) records the current implementation/evidence boundary, the four-case local demonstrator and the remaining live-evaluation gates.
+- [docs/ENTERPRISE_READINESS_STATUS.md](docs/ENTERPRISE_READINESS_STATUS.md) records the current enterprise implementation/evidence boundary and production gates; [docs/RESEARCH_PROTOTYPE_STATUS.md](docs/RESEARCH_PROTOTYPE_STATUS.md) is a historical evidence snapshot.
 - [docs/AGENT_LIFECYCLE_ENFORCEMENT.md](docs/AGENT_LIFECYCLE_ENFORCEMENT.md) describes which configured lifecycle paths are checked and where direct paths can bypass them.
 - [docs/DIRECT_BYPASS_EVALUATION.md](docs/DIRECT_BYPASS_EVALUATION.md) records deliberate negative controls and adapter bypass boundaries.
 - [docs/CONTAINMENT_EVALUATION.md](docs/CONTAINMENT_EVALUATION.md) describes the limited execution/containment evidence and its deployment assumptions.
@@ -160,7 +160,7 @@ The crosswalk is anchored in the current implementation and tests, not in archit
 The current implementation has selected controls for capability authorisation, provenance-aware memory, tool binding, delegation, authenticated configured messages, usage constraints and local resource commits. It does **not** establish complete mediation, universal prompt-injection prevention, comprehensive vector/embedding defence, full supply-chain protection, rogue-agent containment, human-approval assurance, container-escape resistance, remote-provider commit safety or production readiness. The four deterministic lifecycle cases and the 30 author-defined simulator scenarios are not live-agent effectiveness results. See [enterprise readiness status](docs/ENTERPRISE_READINESS_STATUS.md) before interpreting any row as implementation evidence.
 
 
-## Quick start
+## Run the policy simulator and demos
 
 Requires Python 3.10 or later.
 
@@ -273,4 +273,4 @@ Use each document for one primary purpose:
 
 ## Licence
 
-This is source-available academic and non-commercial software. Commercial use requires separate written permission; see [LICENSE](LICENSE).
+This repository is source-available under the PACA++ Academic and Non-Commercial License. It permits academic and other non-commercial use only. Commercial use, hosting, distribution or incorporation into a commercial product/service requires prior written permission and a separate written agreement that includes a royalty or revenue-share arrangement. No commercial permission is granted automatically, and this is not an OSI-approved open-source license. Review [LICENSE](LICENSE) and obtain appropriate legal clearance before any commercial enterprise use.
