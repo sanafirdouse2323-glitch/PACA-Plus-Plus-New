@@ -369,9 +369,7 @@ def test_real_langchain_agent_commits_through_paca_resource_fence(tmp_path):
     assert json.loads(stored[0]) == {"content": expected_content}
     assert stored[2] == 1
     tool_messages = [
-        message
-        for message in result["messages"]
-        if isinstance(message, ToolMessage)
+        message for message in result["messages"] if isinstance(message, ToolMessage)
     ]
     assert len(tool_messages) == 1
     receipt = json.loads(tool_messages[0].content)
