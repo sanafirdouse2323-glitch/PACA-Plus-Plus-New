@@ -113,7 +113,7 @@ def _sign_host_identity_context(
             "purpose": PURPOSE,
             "session_id": session_id,
             "authentication": {
-                "method": "workload_identity",
+                "method": "other",
                 "issuer": AUTHENTICATION_ISSUER,
                 "subject_id": subject_id,
                 "credential_digest": {
