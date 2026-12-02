@@ -3425,6 +3425,7 @@ def test_real_langchain_agent_routes_approved_tool_call_through_paca(tmp_path):
     env = _environment(tmp_path)
 
     def read_file_impl(path: str) -> str:
+        """Return the fixed fixture after PACA authorizes this tool call."""
         executed.append(path)
         return "deterministic public report"
 
