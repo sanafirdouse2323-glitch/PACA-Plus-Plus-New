@@ -122,9 +122,7 @@ def _resource_commit_tool_message(receipt: Any, tool_call_id: Any) -> ToolMessag
             allow_nan=False,
         )
     except (TypeError, ValueError) as exc:
-        raise MemoryAccessDenied(
-            "fenced resource receipt is not safe JSON"
-        ) from exc
+        raise MemoryAccessDenied("fenced resource receipt is not safe JSON") from exc
     return ToolMessage(content=content, tool_call_id=tool_call_id)
 
 
