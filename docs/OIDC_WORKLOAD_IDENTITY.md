@@ -9,7 +9,7 @@
 The verifier is configured with a trusted HTTPS issuer, audience, JWKS URI, tenant claim name and workload claim name. It:
 
 - accepts only an explicit allowlist of asymmetric signing algorithms (RS256, ES256 and EdDSA by default);
-- resolves signing keys only from the configured JWKS client, never from token-supplied `jku`, `jwk`, `x5u` or `x5c` headers;
+- resolves signing keys only from the configured JWKS client, never from token-supplied `jku`, `jwk`, `x5u` or `x5c` headers, and requires the resolved JWK algorithm to match the JWT header;
 - requires `typ=at+jwt` by default; legacy `typ=JWT` requires an explicit compatibility option;
 - verifies signature, exact issuer, audience, expiry, issue time and not-before when present;
 - requires non-empty subject, tenant and workload claims;
