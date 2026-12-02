@@ -195,6 +195,13 @@ class PACALangChainToolMiddleware(AgentMiddleware):
             raise MemoryAccessDenied(
                 "LangChain tool identity is missing or does not match the registered tool"
             )
+        tool_call_id = tool_call.get("id")
+        if self._resource_commit_executor is not None and (
+            not isinstance(tool_call_id, str) or not tool_call_id
+        ):
+            raise MemoryAccessDenied(
+                "fenced LangChain tool call has no valid call identifier"
+            )
         tool_call_digest = _tool_call_digest(tool_call)
         original_state = copy.deepcopy(getattr(request, "state", None))
         factory_request = _snapshot_tool_call_request(
@@ -301,7 +308,7 @@ class PACALangChainToolMiddleware(AgentMiddleware):
             )
             if decision.verdict != "allow":
                 raise MemoryAccessDenied("PACA denied the LangChain tool call")
-            return _resource_commit_tool_message(result, tool_call.get("id"))
+            return _resource_commit_tool_message(result, tool_call_id)
 
         def checked_handler(_validated: Any) -> Any:
             assert_unchanged()
@@ -328,6 +335,13 @@ class PACALangChainToolMiddleware(AgentMiddleware):
         ):
             raise MemoryAccessDenied(
                 "LangChain tool identity is missing or does not match the registered tool"
+            )
+        tool_call_id = tool_call.get("id")
+        if self._resource_commit_executor is not None and (
+            not isinstance(tool_call_id, str) or not tool_call_id
+        ):
+            raise MemoryAccessDenied(
+                "fenced LangChain tool call has no valid call identifier"
             )
         tool_call_digest = _tool_call_digest(tool_call)
         original_state = copy.deepcopy(getattr(request, "state", None))
@@ -435,7 +449,7 @@ class PACALangChainToolMiddleware(AgentMiddleware):
             )
             if decision.verdict != "allow":
                 raise MemoryAccessDenied("PACA denied the LangChain tool call")
-            return _resource_commit_tool_message(result, tool_call.get("id"))
+            return _resource_commit_tool_message(result, tool_call_id)
 
         async def checked_handler(_validated: Any) -> Any:
             assert_unchanged()
