@@ -2,7 +2,7 @@
 
 **Repository:** PACA-Plus-Plus-New  
 **Frozen assessment baseline:** 28 November 2026; repository `main` head `5cd0936710809108a661e81a5b1798049a6a26a3`. Repository settings were rechecked separately on 29 November 2026; that settings observation is date-specific and is not evidence from the frozen code snapshot.  
-**Status:** Research implementation; not production-certified.  
+**Status:** Historical security-requirement assessment; not a current product definition or prototype completion checklist. The seven requirement ratings below are frozen at the dated baseline and are not production certification.  
 **Lifecycle behavior baseline:** PR #59 merge `c45732707cbfccf44bc4903300250f21184aa128`. The subsequent `5cd0936` commit extracted the message codec while preserving its historical import path; no intended behavior change is claimed.
 
 **Code baseline for this documentation update (29 November 2026):** Immediately before this documentation-only correction, `main` was at [`fedc308b429699ee004e9f942760e69818f9333f`](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/commit/fedc308b429699ee004e9f942760e69818f9333f) through [PR #64](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/pull/64). PR #64 moves the shared provider primitives and read-only Gmail, Microsoft Graph, Slack and Qdrant adapters into focused modules and preserves the legacy `paca/integrations/providers.py` facade and compatibility paths. It is a module-organization refactor, not a new provider-security control; it does not provide provider writes, destination-side commit fencing or complete mediation. Main-branch [CI run #1109](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46187542138) and [release validation #883](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46187542118) passed on this commit; the credential-dependent live AgentDojo model benchmark was skipped. These results are tied to the pre-documentation code baseline; merged PR #67 changed documentation only.
@@ -148,7 +148,5 @@ Before describing PACA++ as comprehensively effective or production-ready:
    success and uncertainty.
 6. Commission an independent adversarial evaluation after a frozen candidate build.
 
-Until these gates are met, report the project as a research prototype with meaningful
-selected-path controls—not as universal agent security, complete mediation or a
-production security product.
+These gates describe security-assurance gaps in the frozen assessment scope; they are not requirements for redefining the current software or a prototype completion checklist. Do not claim universal agent security, complete mediation, independent certification or production readiness. See the [current prototype status](PROTOTYPE_STATUS.md) for the operative implementation scope.
 
