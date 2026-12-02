@@ -1,11 +1,9 @@
-# PACA++ New — Research prototype status
-
-**Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
+# PACA++ New — Prototype implementation status
 
 **Assessment date:** 2 December 2026  
 **Repository:** `sanafirdouse2323-glitch/PACA-Plus-Plus-New`  
 **Latest executable demonstrator update:** PR #77, branch `research/connected-derived-memory-case-20261201`, squash-merged on 1 December 2026 as `33fdc4d0dbf669ba8bb302b8a1a24144df2ff2b1`. It extends the offline example to four cases, including persisted derived memory whose source-parent lineage is retained while model-output integrity is downgraded to untrusted. The summary is fixed test data; no LLM is invoked.  
-**Status:** Selected lifecycle reference mechanisms, a deterministic offline demonstrator and associated regression tests are implemented. The research prototype is **not a completed live-LLM evaluation and is not production-ready**.
+**Status:** A functional Python prototype includes selected lifecycle security mechanisms, integration adapters, regression tests and a deterministic four-case local demonstration. The demonstration does not invoke a live LLM; the configured adapters do not mediate every possible host or provider path.
 
 **Audit-consistency update:** PR #76 was squash-merged on 1 December 2026 as `c2e871fd9fe6d19136927255f01c89aa4397ce71`. It adds a regression test for the documented at-most-once message-receive behavior and reconciles the Phase 1 audit's A-04 and A-07 descriptions. It does not change runtime enforcement code.  
 **Validation:** PR #77 exact-head CI `46617763322` and release validation `46617763333` passed on `ffffe09cdd9d3ceecd99b3b0783ee09325efc3cb`. Post-merge `main` CI `46618258423` and release validation `46618258420` passed on `33fdc4d0dbf669ba8bb302b8a1a24144df2ff2b1`. The real-model AgentDojo benchmark was skipped; these runs do not constitute live-agent evaluation.  
@@ -18,9 +16,9 @@
 
 **Post-PR #79 repository baseline — 2 December 2026:** PR #79 was merged into `main`; the latest verified main commit is `7d82ebe15ef917e4f826aff066930c1ce4c89fff`. PR #79 is documentation/research-plan alignment only and changes no PACA runtime enforcement. Its exact-head PACA CI run `46625471382` and Ratchet reproduction run `46625471301` passed; the live-model AgentDojo job was skipped. The PR did not trigger release validation because its changes were documentation-only. The previously recorded main CI `46623750630` and release validation `46623750585` passed on the preceding `399d3167a69c023f32ddd740b7ffa89b5130ad5d`, not on the current `7d82ebe` main commit. Post-merge main CI and release validation for `7d82ebe` have not yet been independently verified. PR #79 does not validate H1.
 
-## 1. Research hypothesis
+## 1. Prototype objective and enforcement contract
 
-The research asks whether continuous, provenance-conditioned authorisation and usage control can reduce unauthorised effects as an LLM agent moves through linked lifecycle stages, while preserving legitimate task completion. This remains a hypothesis to test, not a result already established by the repository.
+The prototype objective is to connect provenance-conditioned authorisation and usage control across selected agent operations: input/retrieval, memory, planning, tool use, communication/delegation and consequential effects. The implementation is deliberately bounded to configured PACA adapters; it does not claim to mediate every agent transition.
 
 The unit of enforcement is a concrete, typed operation at a configured PACA boundary. A policy decision alone is insufficient: the request, authority, provenance and current usage state must still match at the point where the protected operation is authorised or committed.
 
@@ -85,17 +83,18 @@ These validations cover the exact CI jobs, release validation, finite TLA+ model
 
 **Historical validation:** PR #72's 30 November code-bearing and post-merge results are retained in the dossier and workflow history; they are not the current main-branch validation baseline.
 
-## 6. Research work still required
+## 6. Remaining prototype work
 
-A defensible PhD research system still requires:
+The next engineering improvements should increase end-to-end usability and strengthen the supported paths without turning the project into an enterprise platform:
 
-1. **Live model integration:** pin a model/provider and agent-framework version; adapt structured model proposals into typed requests; retain reproducible, redacted traces and configuration metadata.
-2. **Planning-completeness tests:** compare the model-proposed effect set with the host-adapted typed plan; inject omitted, reordered, duplicated, substituted and post-approval-mutated actions; test replanning and policy-epoch changes.
-3. **Matched baselines:** implement and pin each baseline separately under its own assumptions. Do not compare against hand-authored approximations as though they were the cited systems.
-4. **Adversarial workflows:** use independent workflow templates covering poisoned retrieval, delayed memory contamination, cross-tenant context, delegated privilege expansion, replay, revocation, tool substitution, direct bypass, parallel effects, restart and uncertain commit.
-5. **Predeclared metrics:** measure unauthorised effects at the sink, legitimate task completion, false denials, indeterminate outcomes, revocation-to-denial interval, latency, token usage and monetary cost when provider usage data is available. Report denominators, confidence intervals and excluded trials.
-6. **Operational boundaries:** test process isolation, raw-store/framework/provider bypasses, key custody/rotation, identity binding, persistence/restart and distributed consistency. Do not infer production guarantees from local tests.
-7. **Independent review:** obtain an external security review and reproduce key results in a clean environment before making broad security claims.
+1. **Agent-to-request integration:** connect one clearly documented agent workflow to the typed PACA request and approved-plan path. Keep the deterministic offline demonstration available so the core security behaviour remains reproducible without API credentials.
+2. **Session and delegation integration:** demonstrate separate authenticated host sessions for parent and worker agents, and test isolation when multiple agent sessions are active.
+3. **Persistence and recovery:** add focused restart, interrupted-write and reconciliation tests for the separate provenance, memory-value and authority stores. Preserve fail-closed behaviour when evidence is incomplete or inconsistent.
+4. **Resource demonstrations:** exercise the existing local filesystem and broker commit adapters through a single documented workflow, and assert the actual sink result rather than relying only on policy decisions.
+5. **Usability and packaging:** keep installation, one-command demonstration, test execution and expected output clear on a clean environment. Ensure any new modules and example assets are included in the distributable package where required.
+6. **Adversarial regression coverage:** continue testing direct-bypass boundaries, replay, tampering, tenant separation, revocation ordering, concurrency and failure recovery. Do not weaken a security check merely to make a demonstration pass.
+
+Remote-provider mutation, universal host mediation, distributed production guarantees and enterprise deployment are outside the current prototype target.
 
 ## 7. Claim discipline
 
@@ -103,7 +102,16 @@ The current branch supports the claim that the prototype contains an optional ex
 
 The research title is broader than the current demonstrator by design. The PhD contribution must be established by controlled experiments, not asserted from architecture diagrams or passing unit tests.
 
-## 8. Related documents
+## 8. Related prototype documentation
+
+- [Prototype runbook](RESEARCH_PROTOTYPE_RUNBOOK.md)
+- [Lifecycle enforcement boundaries](AGENT_LIFECYCLE_ENFORCEMENT.md)
+- [Direct-bypass evaluation](DIRECT_BYPASS_EVALUATION.md)
+- [Durable lifecycle controls](DURABLE_LIFECYCLE_SECURITY.md)
+- [Security semantics](SECURITY_SEMANTICS.md)
+- [Installation profiles](INSTALLATION_PROFILES.md)
+
+The repository also retains supplementary research and evaluation records for traceability. They are not required to install or run the prototype.
 
 - [Research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md)
 - [Research programme](AGENT_LIFECYCLE_SECURITY_RESEARCH.md)
