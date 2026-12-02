@@ -304,8 +304,6 @@ def test_async_pre_commit_check_denial_prevents_fenced_resource_write(
     assert _stored_resource(env["registry"]) is None
 
 
-
-
 def _fenced_middleware_request_with_id(env, tool_call_id):
     pytest.importorskip("langgraph")
     pytest.importorskip("langchain")
@@ -368,6 +366,8 @@ def test_fenced_langchain_rejects_missing_tool_call_id_before_async_commit(tmp_p
 
     asyncio.run(run())
     assert _stored_resource(env["registry"]) is None
+
+
 
 def _build_fenced_langchain_agent(env):
     pytest.importorskip("langgraph")
