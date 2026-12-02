@@ -321,9 +321,7 @@ class OIDCWorkloadIdentityVerifier:
         try:
             header = jwt_module.get_unverified_header(token)
             if not isinstance(header, dict):
-                raise OIDCIdentityVerificationError(
-                    "OIDC token header is invalid"
-                )
+                raise OIDCIdentityVerificationError("OIDC token header is invalid")
             algorithm = header.get("alg")
             key_id = header.get("kid")
             if algorithm not in self.allowed_algorithms:
