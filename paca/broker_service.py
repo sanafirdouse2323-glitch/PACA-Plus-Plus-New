@@ -87,9 +87,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"paca-broker: {exc}", file=sys.stderr)
         return 2
 
-    previous_sigterm = None
+    previous_sigterm = signal.getsignal(signal.SIGTERM)
     try:
-        previous_sigterm = signal.signal(signal.SIGTERM, _handle_sigterm)
+        signal.signal(signal.SIGTERM, _handle_sigterm)
         server.serve_forever()
     except KeyboardInterrupt:
         return 0
@@ -100,8 +100,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return 1
     finally:
-        if previous_sigterm is not None:
-            signal.signal(signal.SIGTERM, previous_sigterm)
+        signal.signal(signal.SIGTERM, previous_sigterm)
         server.server_close()
     return 0
 
