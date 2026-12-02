@@ -230,7 +230,7 @@ def test_memory_values_provenance_and_authority_survive_full_store_reopen(
         object_id="mem/restart-record",
     )
     token = env["root"].token
-    authority_id = env["issuer"].verify(token).capability.authority_id
+    authority_id = env["issuer"].verify(token).capability.cap_id
     usage_before_restart = env["registry"].usage(authority_id)
 
     restarted_registry = SQLiteAuthorityRegistry(
@@ -272,7 +272,7 @@ def test_memory_values_provenance_and_authority_survive_full_store_reopen(
     )
 
     verified_after_restart = restarted_issuer.verify(token).capability
-    assert verified_after_restart.authority_id == authority_id
+    assert verified_after_restart.cap_id == authority_id
     assert restarted_registry.usage(authority_id) == usage_before_restart
 
     recovered = restarted_memory.read(
