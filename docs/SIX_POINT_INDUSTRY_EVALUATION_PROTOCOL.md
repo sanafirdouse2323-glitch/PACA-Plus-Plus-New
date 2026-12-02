@@ -1,5 +1,7 @@
 # Six-point comparative security evaluation protocol
 
+> **Relationship to the working prototype:** This is supplementary research/evaluation material retained for traceability. It is not the product definition, current engineering roadmap or prototype completion checklist. The controlling product scope is in the [README](../README.md) and [prototype implementation status](RESEARCH_PROTOTYPE_STATUS.md).
+
 **Status:** execution protocol and baseline evidence register; not a completed comparative experiment.  
 **Repository:** `PACA-Plus-Plus-New` only.  
 **Protocol implementation baseline at freeze (28 November 2026):** PR #59 merge `c45732707cbfccf44bc4903300250f21184aa128`. This is the baseline used when the protocol was written, not the latest `main` revision.  
@@ -20,7 +22,7 @@ The six workstreams are feasible as a staged programme. They are not all executa
 5. The repository already has a bounded AgentDojo runner. Main-branch CI run #1062 on merge commit `c45732707cbfccf44bc4903300250f21184aa128` completed the adapter integration but skipped the credential-gated `agentdojo-real-benchmark` job. A successful CI run must not be reported as a live agent experiment. Release-validation run #841 built and validated the Python distributions; tag-specific GitHub Release and version-container publication jobs were skipped because the run was a normal `main` push.
 6. Reproducible security and utility metrics can be added to the harness. Statistical claims require independent workflow templates, frozen outcome rules, raw traces, and a sample-size/power analysis. Repeats of one template are not independent scenarios.
 
-The project must remain a research prototype until host-level mediation, trusted identity and key services, distributed-state guarantees, provider-side effect enforcement, deployment resilience, independent evaluation, and external review have been demonstrated. This protocol does not change that maturity status.
+The comparative study remains incomplete until its research evidence gates are met. That is a research-evidence boundary, not a requirement for completing the working prototype. This protocol does not define product maturity or production readiness; consult the current prototype implementation status for the project's engineering scope.
 
 ## 2. Current repository baseline and known evidence
 
