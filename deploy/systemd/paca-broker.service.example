@@ -1,0 +1,38 @@
+[Unit]
+Description=PACA++ local Unix-domain security broker
+After=local-fs.target
+
+[Service]
+Type=simple
+User=paca-broker
+Group=paca-workers
+RuntimeDirectory=paca-broker
+RuntimeDirectoryMode=0750
+StateDirectory=paca-broker
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/opt/paca/venv/bin/paca-broker --factory acme_paca_broker
+Restart=on-failure
+RestartSec=2
+KillSignal=SIGTERM
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateNetwork=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+ReadWritePaths=/run/paca-broker /var/lib/paca-broker
+
+[Install]
+WantedBy=multi-user.target
