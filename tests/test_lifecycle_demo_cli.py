@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 
-def test_offline_lifecycle_demo_emits_benign_poisoned_and_revoked_sink_results(
+def test_offline_lifecycle_demo_emits_all_four_sink_results(
     tmp_path,
 ):
     repository_root = Path(__file__).resolve().parents[1]
