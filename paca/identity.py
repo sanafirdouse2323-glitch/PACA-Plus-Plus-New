@@ -386,9 +386,7 @@ class OIDCWorkloadIdentityVerifier:
                     "OIDC token claims are invalid"
                 )
             principal = self._required_string(claims, "sub", label="subject")
-            tenant_id = self._required_string(
-                claims, self.tenant_claim, label="tenant"
-            )
+            tenant_id = self._required_string(claims, self.tenant_claim, label="tenant")
             workload_id = self._required_string(
                 claims, self.workload_claim, label="workload"
             )
@@ -418,9 +416,8 @@ class OIDCWorkloadIdentityVerifier:
                 raise OIDCIdentityVerificationError(
                     "OIDC verifier clock returned an invalid value"
                 )
-            if self.max_token_age_seconds is not None and (
-                now - issued_at
-                > self.max_token_age_seconds + self.leeway_seconds
+            if self.max_token_age_seconds is not None and now - issued_at > (
+                self.max_token_age_seconds + self.leeway_seconds
             ):
                 raise OIDCIdentityVerificationError(
                     "OIDC access token exceeds the configured maximum age"
@@ -443,9 +440,7 @@ class OIDCWorkloadIdentityVerifier:
                     self.authorized_party_claim,
                     label="authorized-party",
                 )
-                if not hmac.compare_digest(
-                    authorized_party, self.authorized_party
-                ):
+                if not hmac.compare_digest(authorized_party, self.authorized_party):
                     raise OIDCIdentityVerificationError(
                         "OIDC token authorized party is not trusted"
                     )
@@ -456,9 +451,7 @@ class OIDCWorkloadIdentityVerifier:
                 or token_id_value.strip() != token_id_value
                 or len(token_id_value) > 512
             ):
-                raise OIDCIdentityVerificationError(
-                    "OIDC token identifier is invalid"
-                )
+                raise OIDCIdentityVerificationError("OIDC token identifier is invalid")
             if self.require_jti and token_id_value is None:
                 raise OIDCIdentityVerificationError(
                     "OIDC token must contain a token identifier"
