@@ -1,6 +1,6 @@
 # PACA++ New — research hypothesis validation plan
 
-**Status (1 December 2026):** The central research hypothesis is **not validated**. This document makes its empirical claim, comparison requirements, outcomes and falsifiers explicit. It is a study plan, not a report of successful live-agent experiments.
+**Status (2 December 2026):** The central research hypothesis is **not validated**. This document makes its empirical claim, comparison requirements, outcomes and falsifiers explicit. It is a study plan, not a report of successful live-agent experiments.
 
 **Repository/documentation update — 2 December 2026:** PR #79, which introduced this plan, is merged. Current `main` is `7d82ebe15ef917e4f826aff066930c1ce4c89fff`. PR #79 changed documentation and research planning only; it added no new runtime enforcement or empirical H1 result. Its exact-head PACA CI and Ratchet reproduction passed, but live-model AgentDojo was skipped. The central hypothesis and matched comparative study remain unvalidated.
 
