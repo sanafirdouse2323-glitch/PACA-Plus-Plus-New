@@ -152,9 +152,7 @@ def test_rejects_missing_or_malformed_identity_claims(verifier, rsa_keys, claims
 
 
 def test_rejects_invalid_signature(verifier):
-    other_private_key = rsa.generate_private_key(
-        public_exponent=65537, key_size=2048
-    )
+    other_private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     with pytest.raises(OIDCIdentityVerificationError):
         verifier.verify_access_token(make_token(other_private_key))
 
@@ -267,9 +265,7 @@ def test_checks_configured_authorized_party(rsa_keys):
 
 def test_accepts_rotated_key_id_from_trusted_jwks_client(rsa_keys):
     old_private_key, old_public_key = rsa_keys
-    new_private_key = rsa.generate_private_key(
-        public_exponent=65537, key_size=2048
-    )
+    new_private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     verifier = OIDCWorkloadIdentityVerifier(
         issuer=ISSUER,
         audience=AUDIENCE,
