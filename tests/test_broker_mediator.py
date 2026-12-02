@@ -480,5 +480,5 @@ def test_unix_broker_socket_dispatches_signed_read_to_real_mediator(tmp_path):
     assert not thread.is_alive()
     assert result["found"] is True
     assert result["resource"] == RESOURCE
-    assert result["payload"] == {"content": "brokered secret"}
+    assert result["value"] == {"content": "brokered secret"}
     assert _access_receipts(env["registry"]) == 1
