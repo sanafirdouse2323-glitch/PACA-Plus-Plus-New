@@ -13,7 +13,7 @@ It is a security runtime and enforcement system, not a foundation model or a gen
 The current codebase contains the following mechanisms, each with a specific enforcement boundary:
 
 - **Policy and authorisation:** typed requests, policy evaluation, signed capability grants, scoped delegation, quotas, one-use state and revocation checks.
-- **Identity and sessions:** lifecycle sessions and authenticated message contracts. The local host-identity example verifies signed subject, workload, tenant, task, purpose and expiry claims; it is a demonstration, not enterprise identity federation.
+- **Identity and sessions:** lifecycle sessions, authenticated message contracts and an optional OIDC JWT access-token verifier for configured issuer/audience/JWKS and provider-specific tenant/workload claims. The local signed host-identity example remains a demonstration; the verifier does not provide full IdP discovery, introspection, token revocation, workload attestation or managed key custody.
 - **Memory and provenance:** separate authority and information-lineage records, trusted memory adapters, selected LangGraph store/checkpoint integrations and SQLite/PostgreSQL persistence components.
 - **Planning:** an optional approved-plan gate binding executable typed requests to exact request digests. It does not control model reasoning or guarantee plan completeness, ordering or dependencies.
 - **Agent communication:** authenticated message envelopes, recipient checks, lineage binding and replay controls on configured runtime paths.
@@ -29,7 +29,7 @@ PACA protects only operations that actually traverse the configured trusted PACA
 The repository does **not yet establish**:
 
 - complete mediation of every agent, host, framework, memory, subprocess, network or provider path;
-- production OIDC/workload identity federation, attestation, managed key custody, key rotation or distributed replay prevention;
+- full enterprise identity-provider integration (discovery, introspection and immediate token revocation), workload attestation, managed key custody, DPoP/mTLS binding or distributed replay prevention;
 - remote SaaS/provider write enforcement or destination-side conditional commit fencing;
 - cross-store atomicity, multi-primary consensus, distributed revocation or proven failover recovery;
 - universal tenant isolation against hostile workloads or a complete OS/container escape resistance guarantee;
@@ -59,6 +59,7 @@ The lifecycle example is deterministic and offline. It uses local stores and dem
 - [Containment evaluation](docs/CONTAINMENT_EVALUATION.md) — execution and resource isolation requirements.
 - [Installation profiles](docs/INSTALLATION_PROFILES.md) — optional dependencies and external prerequisites.
 - [Linux broker deployment](docs/UNIX_BROKER_DEPLOYMENT.md) — local broker process model and limits.
+- [OIDC workload identity verification](docs/OIDC_WORKLOAD_IDENTITY.md) — optional signed access-token verifier, configuration and trust boundaries.
 - [Repository security configuration](docs/REPOSITORY_SECURITY_CONFIGURATION.md) — branch, tag and release-governance actions requiring an administrator.
 - [Historical research/evaluation records](docs/RESEARCH_PROTOTYPE_STATUS.md) — retained evidence snapshot; not the current product roadmap.
 
@@ -252,7 +253,7 @@ Important unresolved boundaries include:
 
 - **Complete mediation:** raw host, framework, store, database, subprocess and network paths can bypass PACA adapters. The optional AF_UNIX broker is wired only for selected local mediators.
 - **Lifecycle context:** the runtime session identifier is local audit context, not authenticated transport identity. Identity/task callbacks and connector labels are trusted host inputs; arbitrary model-context dependencies are not discovered automatically.
-- **Keys and identity:** Ed25519 issuer/verifier separation exists, but OIDC/workload identity, KMS/HSM custody, authenticated key distribution, automated rotation and emergency key revocation do not.
+- **Keys and identity:** Ed25519 issuer/verifier separation and an optional OIDC JWT access-token verifier exist. Full provider discovery/introspection, immediate revocation, workload attestation, KMS/HSM custody, authenticated key distribution and emergency key revocation do not.
 - **Persistence and recovery:** provenance, memory values and the Monitor operation ledger use SQLite; the PostgreSQL authority registry is single-primary. Cross-store atomicity, complete replication and safe distributed failover are not provided.
 - **External effects and isolation:** provider integrations are read-only. Remote-provider conditional commit/idempotency enforcement and a production approval service are absent. Docker isolation is opt-in and cannot prevent direct host/framework bypasses.
 - **Evaluation:** no completed matched live-agent effectiveness study, comprehensive host-level bypass evaluation or independent security audit is claimed.
