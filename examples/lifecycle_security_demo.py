@@ -8,13 +8,13 @@ Run from the repository root after: python -m pip install -e ".[dev]"
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import hashlib
 import inspect
 import json
 import sqlite3
 import tempfile
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -22,13 +22,13 @@ from unittest.mock import patch
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from paca.agent_runtime import PACAAgentRuntime
+from paca.authority_runtime import HMACCapabilityAuthority, SQLiteAuthorityRegistry
 from paca.contracts import (
     MessageSigner,
     MessageVerifier,
     TrustedMessageKey,
     validate_message,
 )
-from paca.authority_runtime import HMACCapabilityAuthority, SQLiteAuthorityRegistry
 from paca.durable import SQLiteProvenanceRepository
 from paca.lifecycle import (
     LifecyclePhase,
