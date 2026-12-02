@@ -29,7 +29,9 @@ This document is the current product-readiness authority. Historical research/ev
 
 PRs #81–#84 were integrated on branch `security/enterprise-integration-20261202` and submitted together as PR #85. The combined change adds durable-store reopen coverage, a real LangChain approved-plan test, the signed host-identity offline example and synchronous/asynchronous LangChain resource-fence integration.
 
-The source PRs passed their individual CI/release workflows. **The combined PR #85 CI and release validation must pass before the integrated changes are considered validated or merged into main.** A live AgentDojo benchmark skip is not a pass.
+PR #85 merged into `main` on 2 December 2026 at `7fe352fe4dd49e42d1edaca8de68dcd1ee3af0a8`. Its exact-head CI run [46897507175](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46897507175) and release-validation run [46897507058](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46897507058) passed. Post-merge `main` CI [46898015002](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46898015002) and release validation [46898015111](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46898015111) also passed. The Python 3.10–3.13 matrix, Ruff, security profiles, broker UID isolation, LangChain/LangGraph, PostgreSQL checkpoint, AgentDojo adapter, Docker build, wheel/sdist build and clean-install smoke tests passed. The credential-gated live AgentDojo model benchmark was skipped; no live-model result is claimed.
+
+These results validate the combined exercised code paths only. They do not prove complete mediation, enterprise identity federation, remote-provider commit protection, distributed recovery, production isolation or independent security assurance.
 
 ## 2. Enterprise completion gates
 
