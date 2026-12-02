@@ -33,7 +33,7 @@ The specification covers:
 - lifecycle security invariants;
 - isolation and resource-mediation requirements;
 - extension, versioning and conformance principles; and
-- a staged path from the current research prototype to the target architecture.
+- a staged path from the current implementation to the target enterprise architecture.
 
 It does not certify the current implementation, claim complete mediation, or define final wire-level schemas. Those require separate versioned interface specifications and conformance evidence.
 
@@ -486,7 +486,7 @@ Every result must state whether it is a unit test, protocol fixture, integration
 
 ## 15. Implementation mapping and current repository boundary
 
-The following mapping relates the target architecture to the research repository as rechecked on 28 November 2026 against the implementation baseline and `main` head recorded above. It does not certify the components.
+The following mapping relates the target architecture to PACA-Plus-Plus-New as rechecked on 28 November 2026 against the implementation baseline and `main` head recorded above. It does not certify the components.
 
 The current code is grouped below into six responsibility areas to make the implementation easier to navigate. These are **implementation groupings**, not a collapse of the target architecture's logical planes in Section 4. Policy, identity, information provenance, authority, enforcement and assurance retain distinct security semantics even when modules are presented together.
 
@@ -561,7 +561,7 @@ The following are deliberate architectural choices for subsequent implementation
 
 ---
 
-**Status reminder:** Version 0.2.0-draft is the proposed target architecture. The current PACA++ research repository remains a security research prototype with selected mediated-path controls, known bypasses and unimplemented architecture components. Passing repository CI does not constitute conformance or security certification.
+**Status reminder:** Version 0.2.0-draft is the proposed target architecture. The current PACA++ New implementation remains under active engineering, with selected mediated-path controls, known bypasses and unimplemented architecture components. Passing repository CI does not constitute conformance or security certification.
 
 ## 18. Stabilising definitions and security semantics (v0.2.0 review decisions)
 
