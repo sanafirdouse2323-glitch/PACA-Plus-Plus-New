@@ -152,7 +152,7 @@ The crosswalk is anchored in the current implementation and tests, not in archit
 
 - [paca/scenarios.py](paca/scenarios.py) contains the deterministic, author-defined attack fixtures, including the explicitly residual R01 and R02 cases.
 - The [machine-readable framework crosswalk](docs/framework_threat_crosswalk.json) records the scenario IDs, framework source editions, coverage qualifications and NIST draft status; `tests/test_framework_threat_crosswalk.py` checks its references against the live scenario registry.
-- [docs/RESEARCH_PROTOTYPE_STATUS.md](docs/RESEARCH_PROTOTYPE_STATUS.md) records the current implementation/evidence boundary, the four-case local demonstrator and the remaining live-evaluation gates.
+- [docs/ENTERPRISE_READINESS_STATUS.md](docs/ENTERPRISE_READINESS_STATUS.md) records the current enterprise implementation/evidence boundary and production gates; [docs/RESEARCH_PROTOTYPE_STATUS.md](docs/RESEARCH_PROTOTYPE_STATUS.md) is a historical evidence snapshot.
 - [docs/AGENT_LIFECYCLE_ENFORCEMENT.md](docs/AGENT_LIFECYCLE_ENFORCEMENT.md) describes which configured lifecycle paths are checked and where direct paths can bypass them.
 - [docs/DIRECT_BYPASS_EVALUATION.md](docs/DIRECT_BYPASS_EVALUATION.md) records deliberate negative controls and adapter bypass boundaries.
 - [docs/CONTAINMENT_EVALUATION.md](docs/CONTAINMENT_EVALUATION.md) describes the limited execution/containment evidence and its deployment assumptions.
@@ -160,7 +160,7 @@ The crosswalk is anchored in the current implementation and tests, not in archit
 The current implementation has selected controls for capability authorisation, provenance-aware memory, tool binding, delegation, authenticated configured messages, usage constraints and local resource commits. It does **not** establish complete mediation, universal prompt-injection prevention, comprehensive vector/embedding defence, full supply-chain protection, rogue-agent containment, human-approval assurance, container-escape resistance, remote-provider commit safety or production readiness. The four deterministic lifecycle cases and the 30 author-defined simulator scenarios are not live-agent effectiveness results. See [enterprise readiness status](docs/ENTERPRISE_READINESS_STATUS.md) before interpreting any row as implementation evidence.
 
 
-## Quick start
+## Run the policy simulator and demos
 
 Requires Python 3.10 or later.
 
@@ -256,7 +256,7 @@ Important unresolved boundaries include:
 - **Persistence and recovery:** provenance, memory values and the Monitor operation ledger use SQLite; the PostgreSQL authority registry is single-primary. Cross-store atomicity, complete replication and safe distributed failover are not provided.
 - **External effects and isolation:** provider integrations are read-only. Remote-provider conditional commit/idempotency enforcement and a production approval service are absent. Docker isolation is opt-in and cannot prevent direct host/framework bypasses.
 - **Evaluation:** no completed matched live-agent effectiveness study, comprehensive host-level bypass evaluation or independent security audit is claimed.
-- **Repository governance:** rechecked on 30 November 2026, after PR #72 merged: `main` remains unprotected and the repository has no active rulesets. An administrator must configure and verify branch/tag rulesets and required reviewers before setting `PACA_RELEASE_GOVERNANCE_VERIFIED=true`.
+- **Repository governance:** rechecked on 2 December 2026 after PR #85 merged: `main` remains unprotected, required status-check enforcement is off and the repository has no active rulesets. An administrator must configure and verify branch/tag rulesets and required reviewers before setting `PACA_RELEASE_GOVERNANCE_VERIFIED=true`.
 
 CI success and bounded TLC model checks establish results only for the tests and finite states actually exercised. They are not a security certification. See the [seven-requirements status](docs/SEVEN_REQUIREMENTS_STATUS.md), [direct-bypass evaluation](docs/DIRECT_BYPASS_EVALUATION.md) and [repository security configuration](docs/REPOSITORY_SECURITY_CONFIGURATION.md).
 
@@ -265,7 +265,7 @@ CI success and bounded TLC model checks establish results only for the tests and
 Use each document for one primary purpose:
 
 - **Current implementation and next work:** [enterprise readiness status](docs/ENTERPRISE_READINESS_STATUS.md) (current implementation, evidence and production gates); [security roadmap](docs/security-roadmap.md) and [seven requirements](docs/SEVEN_REQUIREMENTS_STATUS.md) (historical assessments retained for traceability).
-- **Research:** [research programme](docs/AGENT_LIFECYCLE_SECURITY_RESEARCH.md) (question and related work); [hypothesis validation plan](docs/RESEARCH_HYPOTHESIS_VALIDATION.md) (falsifiable claim, matched comparisons and decision criteria); [prototype dossier](docs/RESEARCH_PROTOTYPE_DOSSIER.md) (PhD-facing synthesis); [prototype runbook](docs/RESEARCH_PROTOTYPE_RUNBOOK.md) (four-case demonstration and interpretation); [bounded TLA+ model guide](models/README.md) (model inventory, invariants and TLC procedure); [six-point evaluation protocol](docs/SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) (study design).
+- **Research:** [research programme](docs/AGENT_LIFECYCLE_SECURITY_RESEARCH.md) (question and related work); [hypothesis validation plan](docs/RESEARCH_HYPOTHESIS_VALIDATION.md) (falsifiable claim, matched comparisons and decision criteria); [PhD research dossier](docs/RESEARCH_PROTOTYPE_DOSSIER.md) (supplementary historical synthesis); [offline lifecycle runbook](docs/RESEARCH_PROTOTYPE_RUNBOOK.md) (four-case demonstration and interpretation); [bounded TLA+ model guide](models/README.md) (model inventory, invariants and TLC procedure); [six-point evaluation protocol](docs/SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) (study design).
 - **Target design and semantics:** [architecture specification](docs/ARCHITECTURE_SPECIFICATION.md) (proposed architecture only); [security semantics](docs/SECURITY_SEMANTICS.md); [versioned protocol contracts](contracts/v1.0.0/README.md).
 - **Implemented boundaries:** [lifecycle enforcement](docs/AGENT_LIFECYCLE_ENFORCEMENT.md); [durable lifecycle](docs/DURABLE_LIFECYCLE_SECURITY.md); [communication integration](docs/LIFECYCLE_COMMUNICATION_INTEGRATION.md); [AgentDojo](docs/agentdojo-integration.md); [PostgreSQL checkpoint adapter](docs/POSTGRES_CHECKPOINT_AND_LIFECYCLE_MODEL.md); [Linux broker deployment](docs/UNIX_BROKER_DEPLOYMENT.md).
 - **Evaluations and historical records:** [Phase A baseline audit](docs/LIFECYCLE_PHASE_A_BASELINE_AUDIT.md) and [Phase 1 adversarial audit](docs/ADVERSARIAL_SECURITY_AUDIT_PHASE_1.md) are historical snapshots, not current full-repository audits; [containment evaluation](docs/CONTAINMENT_EVALUATION.md); [policy continuity](docs/POLICY_CONTINUITY_EVALUATION.md).
@@ -273,4 +273,4 @@ Use each document for one primary purpose:
 
 ## Licence
 
-This is source-available academic and non-commercial software. Commercial use requires separate written permission; see [LICENSE](LICENSE).
+This repository is source-available under the PACA++ Academic and Non-Commercial License. It permits academic and other non-commercial use only. Commercial use, hosting, distribution or incorporation into a commercial product/service requires prior written permission and a separate written agreement that includes a royalty or revenue-share arrangement. No commercial permission is granted automatically, and this is not an OSI-approved open-source license. Review [LICENSE](LICENSE) and obtain appropriate legal clearance before any commercial enterprise use.
