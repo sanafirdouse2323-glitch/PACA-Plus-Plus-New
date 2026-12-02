@@ -437,5 +437,5 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,langgraph]"
 
-      - name: Run durable lifecycle, real LangGraph store, and LangChain middleware tests
-        run: pytest -q tests/test_durable_lifecycle.py tests/test_langgraph_async_contract.py
+      - name: Run durable lifecycle, resource-commit, real LangGraph store, and LangChain middleware tests
+        run: pytest -q tests/test_durable_lifecycle.py tests/test_langgraph_async_contract.py tests/test_resource_commit.py
