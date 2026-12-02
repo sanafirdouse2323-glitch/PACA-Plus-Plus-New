@@ -434,6 +434,43 @@ class PACAAgentRuntime:
             )
         return executor
 
+    @staticmethod
+    def _run_pre_commit_check(
+        pre_commit_check: Callable[[], None] | None,
+    ) -> None:
+        """Run a synchronous host consistency check immediately before an effect."""
+        if pre_commit_check is None:
+            return
+        if not callable(pre_commit_check):
+            raise TypeError("pre_commit_check must be a synchronous callable")
+        result = pre_commit_check()
+        if inspect.isawaitable(result):
+            cancel = getattr(result, "cancel", None)
+            if callable(cancel):
+                cancel()
+            close = getattr(result, "close", None)
+            if callable(close):
+                close()
+            raise MemoryAccessDenied(
+                "pre-commit consistency check must not return an awaitable"
+            )
+        if inspect.isgenerator(result):
+            result.close()
+            raise MemoryAccessDenied(
+                "pre-commit consistency check must not return a generator"
+            )
+        if inspect.isasyncgen(result):
+            close = result.aclose()
+            if inspect.isawaitable(close):
+                close.close()
+            raise MemoryAccessDenied(
+                "pre-commit consistency check must not return an async generator"
+            )
+        if result is not None:
+            raise MemoryAccessDenied(
+                "pre-commit consistency check must not return a value"
+            )
+
     def _issue_effect_commit_permit(
         self,
         capability_token: str,
@@ -509,6 +546,8 @@ class PACAAgentRuntime:
         capability_token: str,
         request: Request,
         executor: Callable[[Request], Any],
+        *,
+        pre_commit_check: Callable[[], None] | None = None,
     ) -> tuple[Decision, Any | None]:
         """Run only a declared async executor after PACA's effect checks.
 
@@ -555,6 +594,7 @@ class PACAAgentRuntime:
             issued,
             accesses,
         )
+        self._run_pre_commit_check(pre_commit_check)
         if self.require_resource_commit_fence:
             permit = self._issue_effect_commit_permit(
                 capability_token,
@@ -627,6 +667,8 @@ class PACAAgentRuntime:
         capability_token: str,
         request: Request,
         executor: Callable[[Request], Any],
+        *,
+        pre_commit_check: Callable[[], None] | None = None,
     ) -> tuple[Decision, Any | None]:
         """Check signed authority and exact request provenance immediately before effect."""
         self._require_docker_sandbox_executor(executor)
@@ -648,6 +690,7 @@ class PACAAgentRuntime:
             issued,
             accesses,
         )
+        self._run_pre_commit_check(pre_commit_check)
         if self.require_resource_commit_fence:
             permit = self._issue_effect_commit_permit(
                 capability_token,

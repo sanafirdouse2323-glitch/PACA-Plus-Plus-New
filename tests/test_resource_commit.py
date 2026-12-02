@@ -8,6 +8,7 @@ import sqlite3
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 import pytest
 from cryptography.hazmat.primitives import serialization
@@ -253,6 +254,269 @@ def test_resource_write_and_effect_budget_commit_in_one_authority_transaction(tm
     # Two source-argument reads and the actual effect commit were charged.
     assert env["registry"].usage(env["signed"].capability.cap_id)[0] == 5
     assert env["registry"].task_usage("acme", "task-fence")[0] == 5
+
+
+def test_pre_commit_check_denial_prevents_fenced_resource_write(tmp_path):
+    env = _environment(tmp_path)
+    checks = []
+
+    def reject_before_commit():
+        checks.append("checked")
+        raise MemoryAccessDenied("framework request changed before commit")
+
+    with pytest.raises(MemoryAccessDenied, match="framework request changed"):
+        env["runtime"].execute_effect(
+            env["signed"].token,
+            env["request"],
+            env["executor"],
+            pre_commit_check=reject_before_commit,
+        )
+
+    assert checks == ["checked"]
+    assert _stored_resource(env["registry"]) is None
+
+
+def test_async_pre_commit_check_denial_prevents_fenced_resource_write(
+    tmp_path,
+):
+    env = _environment(tmp_path)
+    checks = []
+
+    def reject_before_commit():
+        checks.append("checked")
+        raise MemoryAccessDenied("async framework request changed before commit")
+
+    async def run():
+        with pytest.raises(
+            MemoryAccessDenied,
+            match="async framework request changed",
+        ):
+            await env["runtime"].aexecute_effect(
+                env["signed"].token,
+                env["request"],
+                env["executor"],
+                pre_commit_check=reject_before_commit,
+            )
+
+    asyncio.run(run())
+
+    assert checks == ["checked"]
+    assert _stored_resource(env["registry"]) is None
+
+
+def _fenced_middleware_request_with_id(env, tool_call_id):
+    pytest.importorskip("langgraph")
+    pytest.importorskip("langchain")
+
+    from langchain_core.tools import StructuredTool
+
+    from paca.integrations.langgraph import PACALangChainToolMiddleware
+
+    def write_file_impl(path: str, content: str) -> str:
+        """Placeholder handler; fenced mode must never invoke this function."""
+        return "unfenced handler executed"
+
+    write_file = StructuredTool.from_function(
+        write_file_impl,
+        name="write_file",
+        description="Commit an approved report",
+    )
+    middleware = PACALangChainToolMiddleware(
+        env["runtime"],
+        capability_token_provider=lambda _request: env["signed"].token,
+        tool_manifest_provider=lambda _tool: env["tool"],
+        request_factory=lambda _request: env["request"],
+        resource_commit_executor=env["executor"],
+    )
+    request = SimpleNamespace(
+        tool_call={
+            "id": tool_call_id,
+            "name": "write_file",
+            "args": {
+                "path": env["request"].args["path"].value,
+                "content": env["request"].args["content"].value,
+            },
+        },
+        tool=write_file,
+        state={},
+    )
+    return middleware, request
+
+
+def test_fenced_langchain_rejects_missing_tool_call_id_before_sync_commit(tmp_path):
+    env = _environment(tmp_path)
+    middleware, request = _fenced_middleware_request_with_id(env, None)
+
+    with pytest.raises(MemoryAccessDenied, match="call identifier"):
+        middleware.wrap_tool_call(request, lambda _request: "must not run")
+
+    assert _stored_resource(env["registry"]) is None
+
+
+def test_fenced_langchain_rejects_missing_tool_call_id_before_async_commit(tmp_path):
+    env = _environment(tmp_path)
+    middleware, request = _fenced_middleware_request_with_id(env, None)
+
+    async def run():
+        with pytest.raises(MemoryAccessDenied, match="call identifier"):
+            await middleware.awrap_tool_call(
+                request,
+                lambda _request: "must not run",
+            )
+
+    asyncio.run(run())
+    assert _stored_resource(env["registry"]) is None
+
+
+def _build_fenced_langchain_agent(env):
+    pytest.importorskip("langgraph")
+    pytest.importorskip("langchain")
+
+    from langchain.agents import create_agent
+    from langchain_core.language_models.fake_chat_models import (
+        FakeMessagesListChatModel,
+    )
+    from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
+    from langchain_core.outputs import ChatGeneration, ChatResult
+    from langchain_core.tools import StructuredTool
+
+    from paca.integrations.langgraph import PACALangChainToolMiddleware
+
+    expected_path = env["request"].args["path"].value
+    expected_content = env["request"].args["content"].value
+    handler_calls = []
+
+    def write_file_impl(path: str, content: str) -> str:
+        """A placeholder handler that must not run in fenced commit mode."""
+        handler_calls.append((path, content))
+        return "unfenced handler executed"
+
+    write_file = StructuredTool.from_function(
+        write_file_impl,
+        name="write_file",
+        description="Commit an approved report to the local workspace",
+    )
+
+    def request_factory(request):
+        arguments = request.tool_call["args"]
+        if arguments != {
+            "path": expected_path,
+            "content": expected_content,
+        }:
+            raise MemoryAccessDenied(
+                "framework tool arguments do not match the trusted PACA request"
+            )
+        return env["request"]
+
+    middleware = PACALangChainToolMiddleware(
+        env["runtime"],
+        capability_token_provider=lambda _request: env["signed"].token,
+        tool_manifest_provider=lambda _tool: env["tool"],
+        request_factory=request_factory,
+        resource_commit_executor=env["executor"],
+    )
+
+    class OneFencedWriteModel(FakeMessagesListChatModel):
+        def bind_tools(self, tools, **kwargs):
+            return self
+
+        def _generate(
+            self,
+            messages: list[BaseMessage],
+            stop: list[str] | None = None,
+            run_manager=None,
+            **kwargs,
+        ) -> ChatResult:
+            if any(isinstance(message, ToolMessage) for message in messages):
+                response = AIMessage(content="The report commit completed.")
+            else:
+                response = AIMessage(
+                    content="",
+                    tool_calls=[
+                        {
+                            "id": "fenced-write-1",
+                            "name": "write_file",
+                            "args": {
+                                "path": expected_path,
+                                "content": expected_content,
+                            },
+                        }
+                    ],
+                )
+            return ChatResult(generations=[ChatGeneration(message=response)])
+
+    agent = create_agent(
+        model=OneFencedWriteModel(responses=[]),
+        tools=[write_file],
+        middleware=[middleware],
+        system_prompt="Use write_file to commit the approved report.",
+    )
+    return agent, handler_calls, expected_path, expected_content, ToolMessage
+
+
+def _assert_fenced_langchain_commit(
+    env,
+    result,
+    handler_calls,
+    expected_path,
+    expected_content,
+    tool_message_type,
+):
+    assert handler_calls == []
+    stored = _stored_resource(env["registry"])
+    assert stored is not None
+    assert json.loads(stored[0]) == {"content": expected_content}
+    assert stored[2] == 1
+    tool_messages = [
+        message
+        for message in result["messages"]
+        if isinstance(message, tool_message_type)
+    ]
+    assert len(tool_messages) == 1
+    receipt = json.loads(tool_messages[0].content)
+    assert receipt["status"] == "committed"
+    assert receipt["resource"] == expected_path
+    assert receipt["version"] == 1
+
+
+def test_real_langchain_agent_commits_through_paca_resource_fence(tmp_path):
+    env = _environment(tmp_path)
+    agent, handler_calls, expected_path, expected_content, tool_message_type = (
+        _build_fenced_langchain_agent(env)
+    )
+    result = agent.invoke(
+        {"messages": [{"role": "user", "content": "Commit the approved report."}]}
+    )
+
+    _assert_fenced_langchain_commit(
+        env,
+        result,
+        handler_calls,
+        expected_path,
+        expected_content,
+        tool_message_type,
+    )
+
+
+def test_async_real_langchain_agent_commits_through_paca_resource_fence(tmp_path):
+    env = _environment(tmp_path)
+    agent, handler_calls, expected_path, expected_content, tool_message_type = (
+        _build_fenced_langchain_agent(env)
+    )
+    result = asyncio.run(
+        agent.ainvoke(
+            {"messages": [{"role": "user", "content": "Commit the approved report."}]}
+        )
+    )
+
+    _assert_fenced_langchain_commit(
+        env,
+        result,
+        handler_calls,
+        expected_path,
+        expected_content,
+        tool_message_type,
+    )
 
 
 def test_strict_ed25519_runtime_rejects_non_public_only_or_mismatched_verifier(

@@ -1,6 +1,6 @@
 # Sandbox and external-containment evaluation protocol
 
-**Applies only to PAC++ New.** This protocol does not define the separate `PACA-Plus-Plus` enterprise gateway repository.
+**Applies to PACA-Plus-Plus-New.** This document describes containment requirements and evidence boundaries for the enterprise AI-agent security system; it does not establish production containment, complete mediation or certification.
 
 **Status:** evaluation design plus two deterministic regression fixtures. It is not an OpenShell integration, an OpenAI Agents API integration, a VM escape test suite, or a claim of production sandbox security.
 
