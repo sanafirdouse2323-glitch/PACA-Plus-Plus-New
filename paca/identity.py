@@ -358,9 +358,10 @@ class OIDCWorkloadIdentityVerifier:
                 jwt_module
             ).get_signing_key_from_jwt(token)
             public_key = getattr(signing_key, "key", None)
-            if public_key is None:
+            jwk_algorithm = getattr(signing_key, "algorithm_name", None)
+            if public_key is None or jwk_algorithm != algorithm:
                 raise OIDCIdentityVerificationError(
-                    "OIDC signing key could not be resolved"
+                    "OIDC signing key does not match the token algorithm"
                 )
             claims = jwt_module.decode(
                 token,
