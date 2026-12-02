@@ -1,0 +1,103 @@
+# PACA++ New — Enterprise readiness status
+
+**Assessment date:** 2 December 2026  
+**Product direction:** Enterprise AI-agent security runtime and enforcement system  
+**Current decision:** **Not production-ready.** The repository contains substantial security mechanisms and integration tests, but several enterprise trust boundaries and operational controls remain unimplemented or unverified.
+
+This document is the current product-readiness authority. Historical research/evaluation documents remain available for traceability; they are not the current product scope or completion criteria.
+
+## 1. Current implementation and evidence
+
+| Enterprise security domain | Current implementation in this repository | Evidence boundary and remaining gap |
+|---|---|---|
+| Policy and authorisation | Typed requests, policy evaluation, signed capability grants, scoped delegation, quotas, one-use checks and revocation-aware runtime paths | Enforced only on configured PACA paths. The FastAPI reference decision API accepts caller-supplied demonstration capability data and does not execute side effects; it is not a production authorisation gateway. A complete enterprise policy-administration/control plane, signed policy distribution and independently authenticated policy changes are not established. |
+| Identity and workload binding | Signed message contracts and lifecycle sessions; an offline example validates signed subject, workload, tenant, task, purpose and expiry | The example uses an ephemeral key and an in-process trusted verifier. Production OIDC/workload identity, attestation, managed key custody, rotation, revocation distribution and persistent replay prevention are not implemented. |
+| Tenant and task isolation | Tenant/task fields are carried through capabilities, lifecycle state, provenance and resource namespaces; selected isolation regressions exist | No independent hostile multi-tenant deployment assessment. Raw stores, shared credentials, process identity and host configuration can undermine isolation if exposed. |
+| Memory and provenance | Separate authority and provenance concepts, trusted memory adapters, selected LangGraph store/checkpoint adapters, SQLite stores and PostgreSQL integration | Raw store/provider access can bypass wrappers. The offline lifecycle demo uses a permissive metadata-authorization callback and demonstration credentials; it is not a production memory policy adapter. Authority, provenance, value and checkpoint state are not one cross-store atomic transaction. PostgreSQL authority uses a shared primary, not distributed consensus. |
+| Planning and orchestration | Optional approved-plan gate binds step identifiers to exact typed-request digests; a real LangChain create_agent test exercises an approved request | The gate does not inspect model reasoning, guarantee that all effects are submitted, enforce order/dependencies or implement general replanning. Trusted host orchestration remains responsible for those properties. |
+| Tool and framework enforcement | PACA runtime and selected LangChain/LangGraph middleware; synchronous and asynchronous LangChain paths can route to the local resource fence | Only configured middleware paths are mediated. Direct tool invocation, alternate frameworks, raw host calls and unwrapped executors remain bypasses. Middleware is not an OS security boundary. |
+| Communication and delegation | Authenticated message envelopes, recipient/scope checks, lineage binding and selected replay/revocation controls | Other transports, direct codec/issuer use and independent services can bypass the local runtime path. The host identity example is not an enterprise federation service. |
+| Resource-side enforcement | Logical SQLite resource fence, opt-in filesystem fence, local broker primitives and selected Docker execution controls | No general remote SaaS/provider write protocol or destination-side conditional commit. The filesystem adapter requires trusted process separation and a separately enforced read path. Docker controls are opt-in and do not close all direct bypasses. |
+| Persistence and recovery | SQLite persistence, restart/reopen tests, PostgreSQL authority/checkpoint integrations and selected journal recovery | Cross-store atomicity, power-loss/crash recovery across every store, distributed failover, multi-primary consistency and bounded revocation propagation are not proven. |
+| Monitoring and audit | Lifecycle event records, monitor decisions and selected metadata-only audit outputs | A production audit service, tamper-evident central log pipeline, alerting, retention controls, incident response integration and operational SLOs are not established. |
+| Deployment and isolation | Install profiles, Docker build, Linux AF_UNIX broker with peer-credential checks, optional worker isolation | No complete hardened reference deployment, remote broker, managed secret/key service, enforced egress policy, host attestation or independent escape/bypass evaluation. The containerised FastAPI decision API is a reference/demo service, not a protected effect-execution service. |
+| Security assurance | Python 3.10–3.13 CI, Ruff, security-profile contracts, broker UID tests, framework/database integration, package builds and bounded TLA+ models | Live AgentDojo model benchmark is credential-gated and has been skipped. Bounded models do not prove Python refinement. No independent external red-team or security certification is established. |
+| Repository governance and release | CI/release workflows include validation and fail-closed publication checks | The live main branch was observed unprotected on 2 December 2026; required checks were disabled and no repository rulesets were returned. Administrator action is required; see the repository security configuration document. |
+
+### Combined integration status
+
+PRs #81–#84 were integrated on branch `security/enterprise-integration-20261202` and submitted together as PR #85. The combined change adds durable-store reopen coverage, a real LangChain approved-plan test, the signed host-identity offline example and synchronous/asynchronous LangChain resource-fence integration.
+
+The source PRs passed their individual CI/release workflows. **The combined PR #85 CI and release validation must pass before the integrated changes are considered validated or merged into main.** A live AgentDojo benchmark skip is not a pass.
+
+## 2. Enterprise completion gates
+
+The system should not be declared enterprise-ready until the following gates are implemented and supported by reproducible evidence.
+
+1. **Trusted identity and key lifecycle**
+   - Integrate a supported enterprise identity source for human, service and workload identities.
+   - Verify issuer, audience, subject, tenant, workload, authentication strength, expiry and token binding.
+   - Define key custody, rotation, revocation, emergency rollover and audit using a managed KMS/HSM or equivalent.
+   - Prevent replay across processes and nodes; fail closed when identity or key status cannot be established.
+
+2. **Authoritative policy control plane**
+   - Version, sign, review and distribute policy bundles.
+   - Separate policy administration from agent/runtime identities.
+   - Enforce tenant-aware RBAC/ABAC, task/purpose constraints, approvals and emergency policy changes.
+   - Prove that stale or tampered policy cannot authorize a consequential action.
+
+3. **Complete mediation for declared protected operations**
+   - Put agent workers behind a separately trusted broker/PEP.
+   - Keep raw credentials, database handles, provider clients and protected storage out of agent-controlled processes.
+   - Test direct Python, framework, subprocess, filesystem, database, network and provider bypasses with attacker-controlled workers and distinct OS identities.
+   - Explicitly inventory any operation outside the protected scope; do not claim universal mediation.
+
+4. **Destination-side resource enforcement**
+   - Implement resource-specific commit adapters for each supported database, filesystem and SaaS/provider mutation.
+   - Revalidate authority, policy epoch, expiry, revocation, quota and resource version at the actual destination commit.
+   - Use native conditional writes, transactions or idempotency/reconciliation where atomic coupling is unavailable.
+   - Prove that a denial or uncertain commit cannot silently produce an unauthorized effect.
+
+5. **Durable state, revocation and recovery**
+   - Define authoritative consistency semantics for capabilities, usage, provenance, memory, checkpoints and resource receipts.
+   - Add crash/power-loss, restart, duplicate delivery, rollback, stale replica and failover tests.
+   - Establish a measurable revocation propagation bound; deny high-consequence effects when freshness cannot be guaranteed.
+   - Add cross-store reconciliation and integrity verification without silently restoring revoked authority.
+
+6. **Tenant isolation**
+   - Separate tenant identities, storage namespaces, encryption keys, credentials, caches, network policy and audit access.
+   - Test cross-tenant reads, writes, delegation, message delivery, checkpoint restoration and resource commits using hostile concurrent workloads.
+   - Demonstrate that tenant identity is derived from trusted authentication, never from model/tool-supplied fields alone.
+
+7. **Execution and network containment**
+   - Provide a hardened worker profile with distinct OS identity, filesystem/mount restrictions, syscall controls, resource limits and deny-by-default egress.
+   - Broker secrets and destinations without exposing reusable credentials to workers.
+   - Test sandbox escape, alternate executor, DNS/redirect, credential exfiltration and process-bypass cases.
+   - Define platform-specific support and fail closed when required controls are unavailable.
+
+8. **Operational security**
+   - Provide deployment automation, secure configuration, secrets management, backup/restore, key rotation, health checks and safe upgrade/migration procedures.
+   - Produce tamper-evident audit events, security metrics, alerts, incident-response procedures and retention controls.
+   - Define availability and recovery objectives for the policy/authority service and resource brokers.
+
+9. **Independent assurance and supply-chain controls**
+   - Complete a threat model and independent adversarial security review.
+   - Run live-agent evaluations with pinned models, tasks, credentials and matched baselines; publish raw reproducible results and costs.
+   - Add SBOM, dependency and image scanning, provenance/attestation, signed artifacts and controlled release promotion.
+   - Maintain regression tests for every discovered bypass and security defect.
+
+10. **Repository and release governance**
+    - Apply and independently verify required branch reviews/checks, protected release tags and environment approvals.
+    - Ensure no single unreviewed workflow change can bypass release controls.
+    - Keep the release governance variable disabled until the actual GitHub settings are verified.
+
+## 3. Completion and claim rules
+
+- A component is **implemented** only when code exists.
+- A property is **tested** only when a reproducible test exercises that property.
+- A path is **integrated** only when the real framework/provider/resource route invokes the enforcement point.
+- A deployment property is **verified** only when tested at its actual OS, identity, network, storage or destination boundary.
+- CI success does not establish production readiness or independent security assurance.
+- Do not claim complete mediation, remote-provider commit safety, distributed revocation, universal prompt-injection prevention, certification or production readiness without corresponding evidence.
+
+**Current conclusion:** PACA++ New has a meaningful foundation for an enterprise AI-agent security runtime, but the enterprise identity, complete mediation, remote resource enforcement, distributed reliability, hardened deployment, governance and independent assurance gates above remain open. The correct next work is to close these concrete gaps without weakening existing security boundaries or adding unrelated features.

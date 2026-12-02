@@ -1,11 +1,11 @@
-# PACA++ New: research prototype runbook
+# PACA++ New: offline lifecycle demonstration runbook
 
 **Project:** `PACA-Plus-Plus-New`  
-**Purpose:** Reproducible PhD-application demonstrator for selected lifecycle authorisation properties  
-**Status:** Deterministic local research prototype; not production software  
+**Purpose:** Reproducible local demonstration of selected lifecycle authorisation and resource-commit controls  
+**Status:** Deterministic local demonstration; not an enterprise deployment guide or production security assurance  
 **Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
 
-This runbook supplements the dated [research prototype dossier](RESEARCH_PROTOTYPE_DOSSIER.md). It describes the current four-case offline example. It must not be read as evidence of live-LLM effectiveness, universal lifecycle mediation or production readiness.
+This runbook documents the local four-case demonstration only. It is supplementary to the enterprise AI-agent security system and must not be read as evidence of live-LLM effectiveness, universal lifecycle mediation or production readiness.
 
 ## 1. Research question demonstrated
 
@@ -64,7 +64,7 @@ The revocation case is especially useful for PhD discussion because it distingui
 
 ## 6. How to present this in a PhD application
 
-Describe this as an **implemented research prototype and reproducible local experiment**, not as a solved security framework. A defensible summary is:
+Describe this as an **implemented local lifecycle demonstration**, not as a solved or production-ready security framework. A defensible summary is:
 
 > I developed a deterministic prototype that connects provenance-aware memory, capability attenuation, inter-agent messaging, lifecycle-session checks and a local resource-side commit fence. Its evaluation includes trusted and untrusted input controls and a controlled pre-commit revocation case. The latter tests whether a stale, previously issued permit can still cause a protected local effect after the delegated authority is revoked. The prototype currently establishes this property only for the selected local SQLite path; live-agent behaviour, distributed revocation, remote-provider commits and complete lifecycle mediation remain open evaluation questions.
 

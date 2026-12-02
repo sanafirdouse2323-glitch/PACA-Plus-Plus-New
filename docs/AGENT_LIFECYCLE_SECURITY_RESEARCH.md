@@ -1,12 +1,12 @@
-# PACA++ New: Agent-Lifecycle Security Research Programme
+# PACA++ New: supplementary agent-lifecycle security research record
 
 **Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
 
-**Current implementation/evaluation note — 1 December 2026:** `main` is at `399d3167a69c023f32ddd740b7ffa89b5130ad5d`. PR #77 extended the deterministic local demonstrator to four cases, including persisted derived memory whose source-parent lineage is retained while model-output integrity is downgraded to untrusted. PR #78 added a scenario-level simulator evidence register and denominator tests, a separately pinned independent Ratchet artefact reproduction, and a guide for the five bounded TLA+ models. Post-merge main CI `46623750630` and release validation `46623750585` passed; PR #78 formal-model run `46623346523` and Ratchet run `46623346817` passed on its exact head. The credential-dependent live AgentDojo model run was skipped. The central research hypothesis remains unvalidated; see the [hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md) and [current prototype status matrix](RESEARCH_PROTOTYPE_STATUS.md).
+**Historical implementation/evaluation note — 1 December 2026:** `main` is at `399d3167a69c023f32ddd740b7ffa89b5130ad5d`. PR #77 extended the deterministic local demonstrator to four cases, including persisted derived memory whose source-parent lineage is retained while model-output integrity is downgraded to untrusted. PR #78 added a scenario-level simulator evidence register and denominator tests, a separately pinned independent Ratchet artefact reproduction, and a guide for the five bounded TLA+ models. Post-merge main CI `46623750630` and release validation `46623750585` passed; PR #78 formal-model run `46623346523` and Ratchet run `46623346817` passed on its exact head. The credential-dependent live AgentDojo model run was skipped. The central research hypothesis remains unvalidated; see the [hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md) and [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md).
 
 **Research scope:** security of LLM-based agents across their lifecycle.  
-**Repository boundary:** this document applies only to `PACA-Plus-Plus-New`. It does not define or implement the enterprise gateway project in the separate `PACA-Plus-Plus` repository.  
-**Research status (1 December 2026):** executable research prototype with selected, tested reference mechanisms and a four-case deterministic local lifecycle demonstrator. The intended lifecycle is only partially mediated; the central hypothesis and matched comparative study remain unvalidated. No production security guarantee is claimed.  
+**Repository boundary:** this supplementary research record applies only to `PACA-Plus-Plus-New`; it does not transfer or rely on code or evidence from another similarly named repository.  
+**Historical research status (1 December 2026):** executable research prototype with selected, tested reference mechanisms and a four-case deterministic local lifecycle demonstrator. This research status is supplementary historical context, not the current product identity or enterprise completion criteria. See [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md).  
 **Earlier implementation baseline:** 27 November 2026, merge commit `c9d06c4796a9fb0a04cd5db1ca4c792d2396506a` on `main` after PR #49. This is retained as the baseline for the earlier lifecycle-controller assessment.
 
 **Implementation behavior baseline:** PR #59 merge `c45732707cbfccf44bc4903300250f21184aa128`. It adds session checks to delegation and message send/receive through the configured PACA runtime, with an offline example and regression tests; it does not establish complete lifecycle mediation. The later `5cd0936710809108a661e81a5b1798049a6a26a3` repository snapshot includes a message-codec extraction with no intended behavior change. CI #1070 and release validation #848 passed on the earlier `31faa24` snapshot; the credential-dependent live AgentDojo benchmark was not run. Research claims remain unvalidated until independently evaluated. See the [prototype dossier](RESEARCH_PROTOTYPE_DOSSIER.md) and [communication integration notes](LIFECYCLE_COMMUNICATION_INTEGRATION.md).
@@ -30,7 +30,7 @@ This is a systems-security problem. Model alignment, prompt wording and injectio
 
 ## 2. What the current repository actually contains
 
-The code on `main` is a substantial but partial research prototype. The grouped inventory in the README describes implementation scope, not independently verified security guarantees.
+At the historical assessment date, the code on `main` was a substantial but partial research prototype. This is a dated research record; the current enterprise product scope and readiness assessment are in [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md). The README inventory describes implementation scope, not independently verified security guarantees.
 
 The source-code component inventory is maintained once in the [README implementation map](../README.md#what-is-implemented), which groups modules into six responsibility areas. This research document does not repeat a second per-module component table. The grouping is for navigation only: it does not claim that all paths are integrated or that any group is a complete security boundary.
 
@@ -270,13 +270,13 @@ Use paired tasks, fixed model/version/configuration, repeated trials where stoch
 - Require independent review of the threat model, policy semantics, adapters and evaluation scripts.
 - Keep the reference/demo API explicitly separate from a trusted production authorization issuer or executor.
 
-## 8. Explicit non-goals and separation from the sibling repository
+## 8. Supplementary research boundaries
 
-PAC++ New is not the enterprise authorization gateway. It must not absorb the sibling project's FastAPI/OPA/PostgreSQL gateway, JWT/OIDC service, tenant RLS deployment, gateway UI, enterprise onboarding or production gateway roadmap.
+This document is a supplementary research record, not the current product definition. PACA++ New's current goal is an enterprise AI-agent security runtime and enforcement system; [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md) defines the current product scope and completion gates. Do not transfer code, deployment claims or security evidence from another similarly named repository.
 
 PAC++ New may use authenticated identity or an external protected resource as an assumption or integration boundary in experiments, but its research contribution is the agent's lifecycle state, provenance, authority, memory, communication, planning and effect transitions.
 
-The SQLite ledgers, secure filesystem/network primitives and bounded authorization models are supporting components, not the research contribution by themselves. Keep the scope on lifecycle continuity and do not duplicate the separate enterprise gateway or build a generic transaction platform here.
+The SQLite ledgers, secure filesystem/network primitives and bounded authorisation models are supporting components, not enterprise readiness by themselves. Extend the PACA++ New security runtime coherently, preserve distinct enforcement boundaries and avoid unrelated generic transaction-platform features.
 
 ## 9. Decision gates and claim discipline
 
@@ -289,7 +289,7 @@ Do not call PAC++ New “complete lifecycle protection” until:
 - formal properties are linked to implementation tests; and
 - the residual trusted components and excluded paths are documented.
 
-Until then, describe it as a **research prototype for provenance-aware, capability-based authorization across selected LLM-agent lifecycle boundaries**.
+For the current product description and readiness claims, use [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md): PACA++ New is an enterprise AI-agent security system under active development, with selected lifecycle controls and explicit remaining production gates.
 
 ## 10. Selected references
 

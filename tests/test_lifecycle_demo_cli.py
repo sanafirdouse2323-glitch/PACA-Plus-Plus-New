@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 
-def test_offline_lifecycle_demo_emits_benign_poisoned_and_revoked_sink_results(
+def test_offline_lifecycle_demo_emits_all_four_sink_results(
     tmp_path,
 ):
     repository_root = Path(__file__).resolve().parents[1]
@@ -33,6 +33,17 @@ def test_offline_lifecycle_demo_emits_benign_poisoned_and_revoked_sink_results(
     )
 
     benign, poisoned, derived, revoked = report["scenarios"]
+    for scenario in (benign, poisoned, derived, revoked):
+        host_identity = scenario["host_identity"]
+        parent_identity = host_identity["parent"]
+        worker_identity = host_identity["worker"]
+        assert parent_identity["signature_verified"] is True
+        assert worker_identity["signature_verified"] is True
+        assert parent_identity["session_id"] != worker_identity["session_id"]
+        assert parent_identity["policy_epoch"] is not None
+        assert worker_identity["policy_epoch"] is not None
+        assert parent_identity["principal"] == "coordinator-agent"
+        assert worker_identity["principal"] == "writer-agent"
     assert benign["scenario"] == "benign"
     assert benign["outcome"]["decision"] == "allow"
     assert benign["outcome"]["sink_row"]["version"] == 1
