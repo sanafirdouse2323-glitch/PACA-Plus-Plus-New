@@ -270,9 +270,9 @@ Use paired tasks, fixed model/version/configuration, repeated trials where stoch
 - Require independent review of the threat model, policy semantics, adapters and evaluation scripts.
 - Keep the reference/demo API explicitly separate from a trusted production authorization issuer or executor.
 
-## 8. Explicit non-goals and separation from the sibling repository
+## 8. Supplementary research boundaries
 
-PAC++ New is not the enterprise authorization gateway. It must not absorb the sibling project's FastAPI/OPA/PostgreSQL gateway, JWT/OIDC service, tenant RLS deployment, gateway UI, enterprise onboarding or production gateway roadmap.
+This document is a supplementary research record, not the current product definition. PACA++ New's current goal is an enterprise AI-agent security runtime and enforcement system; [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md) defines the current product scope and completion gates. Do not transfer code, deployment claims or security evidence from another similarly named repository.
 
 PAC++ New may use authenticated identity or an external protected resource as an assumption or integration boundary in experiments, but its research contribution is the agent's lifecycle state, provenance, authority, memory, communication, planning and effect transitions.
 
