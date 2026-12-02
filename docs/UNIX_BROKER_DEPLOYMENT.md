@@ -50,7 +50,7 @@ PR #88 merged on 2 December 2026 at `8d24070adb7a1d7ecd6b858089e55aa3d85216d1`. 
 
 These two integration tests run the client and broker under the same OS UID in separate threads. The root-only `broker-uid-isolation` CI job separately exercises one constrained cross-UID fixture; it does not prove general host-level mediation. Exact-head PR #88 CI [46903703352](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46903703352), release validation [46903703400](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46903703400), post-merge CI [46904120225](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46904120225) and post-merge release validation [46904119949](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46904119949) passed.
 
-There is still no packaged broker daemon/CLI or service unit. A trusted host service must construct and configure the mediators and launch the server as a dedicated OS identity.
+A packaged paca-broker service runner and a systemd unit example now exist. The runner resolves exactly one installed entry point from the paca.broker.factories group and requires its factory to return a configured UnixDomainBrokerServer. It does not ship a default factory: deployment code must still construct the read/write mediators, trusted key rings, authority/provenance stores, PeerBinding map and socket permissions.
 
 ## Security boundary and non-claims
 
@@ -80,22 +80,46 @@ The current provenance implementation propagates declared lineage and conservati
 downgrades generated content. It cannot infer every latent semantic dependency in
 arbitrary model output. This socket transport does not change that limitation.
 
-## Minimal construction pattern
+## Packaged service runner
 
-The service entrypoint should construct already-configured local read/write
-mediators, then compose:
+Install a trusted deployment package that registers a factory entry point:
 
-- BrokerMediatorDispatcher with configured read_mediator and write_mediator
-- UnixDomainBrokerServer with socket_path, peer_bindings, dispatcher, socket_mode
-  0660 and socket_gid set to the worker group
-- server.serve_forever()
+~~~toml
+[project.entry-points."paca.broker.factories"]
+acme_paca_broker = "acme_paca_deployment:build_server"
+~~~
+
+The factory must construct configured read/write mediators, trusted verification
+key rings, authority/provenance stores, PeerBinding entries and a
+UnixDomainBrokerServer. The CLI accepts only the installed entry-point name; it
+does not import an arbitrary module path supplied on the command line.
+
+Run the service with:
+
+~~~bash
+paca-broker --factory acme_paca_broker
+~~~
+
+The factory is trusted deployment code. Keep its configuration root-owned or in a
+managed secret/configuration service. Do not place private signing keys in source,
+pass them to worker processes, or derive peer bindings from agent-controlled data.
+
+The example unit at
+[deploy/systemd/paca-broker.service.example](../deploy/systemd/paca-broker.service.example)
+runs under a dedicated broker UID and worker group, creates a broker-owned runtime
+directory, disables network access and restricts address families to AF_UNIX. It is
+a local SQLite/resource-broker example: its PrivateNetwork=true setting is not
+suitable for a broker that must call remote provider APIs. Such a deployment needs
+an explicitly designed egress policy rather than blindly removing the restriction.
+
+The CLI handles SIGINT/SIGTERM by closing the server and removing only the socket
+inode it created. It does not provide socket activation, a health endpoint, high
+availability, a default mediator factory or automatic secret/key provisioning.
 
 The worker uses UnixDomainBrokerClient with socket_path and expected_server_uid set
 to the broker UID. Its signing callback receives the fresh BrokerSessionContext; it
 must place the session ID and channel-binding digest into the schema-valid signed
-broker operation. Do not hard-code the signing private key in source or pass it to
-the broker process.
-
+broker operation.
 The test suite launches the broker in a distinct child process. A separate root-only
 CI job runs a broker under UID 0 and a worker under the `nobody` UID. It verifies that
 the worker can retrieve the contents of a broker-read mode-0600 test file through
