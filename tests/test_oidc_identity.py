@@ -310,3 +310,24 @@ def test_rejects_unsafe_configuration(rsa_keys, kwargs):
     config.update(kwargs)
     with pytest.raises(OIDCIdentityConfigurationError):
         OIDCWorkloadIdentityVerifier(**config)
+
+
+def test_rejects_missing_access_token_type(verifier, rsa_keys):
+    private_key, _ = rsa_keys
+    token = make_token(private_key, headers={"typ": None})
+    with pytest.raises(OIDCIdentityVerificationError):
+        verifier.verify_access_token(token)
+
+
+def test_rejects_unknown_signing_key_id(verifier, rsa_keys):
+    private_key, _ = rsa_keys
+    token = make_token(private_key, headers={"kid": "unknown-key"})
+    with pytest.raises(OIDCIdentityVerificationError):
+        verifier.verify_access_token(token)
+
+
+def test_rejects_malformed_token_identifier(verifier, rsa_keys):
+    private_key, _ = rsa_keys
+    token = make_token(private_key, claims={"jti": ["not", "a", "string"]})
+    with pytest.raises(OIDCIdentityVerificationError):
+        verifier.verify_access_token(token)
