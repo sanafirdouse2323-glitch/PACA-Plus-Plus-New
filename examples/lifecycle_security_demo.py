@@ -149,7 +149,9 @@ def _verify_host_identity_context(
     if authentication["subject_id"] != subject["id"]:
         raise ValueError("authenticated subject does not match the identity subject")
     if workload["id"] != expected_workload_id:
-        raise ValueError("host identity workload does not match the trusted host binding")
+        raise ValueError(
+            "host identity workload does not match the trusted host binding"
+        )
     if message["tenant_id"] != expected_tenant:
         raise ValueError("host identity tenant is outside the trusted host scope")
     if authentication["issuer"] != AUTHENTICATION_ISSUER:
