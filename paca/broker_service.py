@@ -6,8 +6,9 @@ import argparse
 import re
 import signal
 import sys
+from collections.abc import Sequence
 from importlib.metadata import entry_points
-from typing import Sequence
+from types import FrameType
 
 from paca.unix_broker import UnixDomainBrokerServer
 
@@ -53,7 +54,7 @@ def load_broker_server(factory_name: str) -> UnixDomainBrokerServer:
     return server
 
 
-def _handle_sigterm(signum: int, frame: object) -> None:
+def _handle_sigterm(signum: int, frame: FrameType | None) -> None:
     del signum, frame
     raise KeyboardInterrupt
 
