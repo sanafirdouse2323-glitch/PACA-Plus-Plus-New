@@ -2,7 +2,7 @@
 
 ## Supported scope
 
-PACA-Plus-Plus-New is a research prototype. Security reports are welcome for the repository, reference implementations, CI workflows and documented deployment examples. A successful unit test or workflow run is not a security certification.
+PACA-Plus-Plus-New is an AI-agent security prototype. Security reports are welcome for the repository, reference implementations, CI workflows and documented examples. A successful unit test or workflow run is not a security certification.
 
 ## Reporting a vulnerability
 
