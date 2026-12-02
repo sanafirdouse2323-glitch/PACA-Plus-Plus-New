@@ -9,7 +9,7 @@
 
 **PR #59 (28 November 2026):** merged into `main`. It adds active-session checks to `PACAAgentRuntime.delegate()`, `send_message()` and `receive_message()` when lifecycle security is configured, plus a local SQLite example and regression/smoke tests for a trusted source and an untrusted source. The checks bind the relevant parent, sender or recipient capability to the active principal, tenant, task, purpose and policy epoch. They apply only to calls routed through these runtime methods; direct issuer/codec calls, other transports, host, framework and provider paths remain outside this check. No independent security review is recorded.
 
-**Maturity:** research prototype. The repository contains useful reference mechanisms and integrations, but does not mediate every agent lifecycle transition and is not production-ready.
+**Security-assurance position at the frozen snapshot:** selected paths only. The repository contains useful mechanisms and integrations, but does not mediate every agent lifecycle transition and is not production-ready. This is a historical security-gap assessment, not the current product definition.
 
 **Project boundary:** this roadmap applies only to `PACA-Plus-Plus-New`. The separate `PACA-Plus-Plus` repository is an enterprise authorization gateway and has a different architecture, codebase and evidence base.
 
@@ -19,7 +19,7 @@
 
 **Merged security and CI hardening included in this snapshot:** PR [#41](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/pull/41) restricts strict resource commits to the exact built-in executors, binds both authority and registry clients to the runtime and hardens sync/async dispatch; the filesystem executor seals its configuration after initialization. PR [#42](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/pull/42) orders broker provenance validation and protected reads/writes against `revoke_lineage()` through a shared SQLite writer reservation on one host. PR [#43](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/pull/43) separates logical and filesystem registry namespaces and preserves committed-version evidence for filesystem journal recovery. PR [#44](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/pull/44) gates Docker publication on all required non-credential-dependent validation jobs. PR [#46](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/pull/46) expands mypy coverage to selected security-critical modules and checks untyped function bodies. PR [#48](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/pull/48) adds fail-closed lifecycle enforcement and the policy-continuity evaluation contract for PACA-managed runtime calls. PR [#59](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/pull/59) adds lifecycle-session checks to runtime delegation and message send/receive operations when configured, with regression tests and an offline SQLite example. These changes are merged into the baseline above; their explicitly documented host, process, distributed-state and evaluation limits still apply.
 
-The [README implementation inventory](../README.md#what-is-implemented) is the canonical six-group component map. This roadmap summarises maturity and remaining proof obligations without repeating its module list.
+The [README implementation inventory](../README.md#prototype-components) is the canonical six-group component map. This roadmap summarises maturity and remaining proof obligations without repeating its module list.
 
 | Responsibility group | Current maturity | Main unresolved requirement |
 |---|---|---|
@@ -59,6 +59,6 @@ Before further security-sensitive changes, a repository administrator must also 
 
 ## Claim and release discipline at the frozen snapshot
 
-Until these gates are independently tested, describe the project as a **research prototype with selected mediated-path controls and known bypasses**. Do not describe it as complete lifecycle mediation, universal agent protection, independently audited, production-ready or proven to prevent real-world prompt-injection attacks.
+For the frozen snapshot, the evidence supports only selected mediated-path controls with known bypasses. Do not claim complete lifecycle mediation, universal agent protection, independent audit, production readiness or proven prevention of real-world prompt-injection attacks. The current software scope is defined by the [README](../README.md) and [prototype status](PROTOTYPE_STATUS.md); this historical gap register is not the current engineering roadmap or completion checklist.
 
 Passing CI means that the checked-in tests and bounded model checks pass for their defined inputs. It is not a security certification.
