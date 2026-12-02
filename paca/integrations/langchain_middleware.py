@@ -16,6 +16,7 @@ from typing import Any
 
 try:
     from langchain.agents.middleware import AgentMiddleware
+    from langchain_core.messages import ToolMessage
 except ImportError as exc:  # pragma: no cover - covered by optional-dependency test
     raise ImportError(
         "PACA tool middleware requires the optional dependency "
@@ -102,6 +103,29 @@ def _tool_call_digest(tool_call: Mapping[str, Any]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def _resource_commit_tool_message(receipt: Any, tool_call_id: Any) -> ToolMessage:
+    """Return a model-safe receipt without exposing authority or permit material."""
+    if not isinstance(receipt, Mapping) or not isinstance(tool_call_id, str):
+        raise MemoryAccessDenied("fenced resource commit returned an invalid receipt")
+    if not tool_call_id:
+        raise MemoryAccessDenied("fenced resource tool call has no call identifier")
+    public_receipt: dict[str, Any] = {"status": "committed"}
+    for field in ("resource", "version", "payload_digest"):
+        if field in receipt:
+            public_receipt[field] = receipt[field]
+    try:
+        content = json.dumps(
+            public_receipt,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+    except (TypeError, ValueError) as exc:
+        raise MemoryAccessDenied("fenced resource receipt is not safe JSON") from exc
+    return ToolMessage(content=content, tool_call_id=tool_call_id)
+
+
 class PACALangChainToolMiddleware(AgentMiddleware):
     """Intercept every LangChain/LangGraph agent tool call through PACA runtime.
 
@@ -118,6 +142,7 @@ class PACALangChainToolMiddleware(AgentMiddleware):
         capability_token_provider: Callable[[Any], str],
         tool_manifest_provider: Callable[[Any], Tool],
         request_factory: Callable[[Any], Request],
+        resource_commit_executor: Any | None = None,
     ) -> None:
         super().__init__()
         if (
@@ -132,6 +157,30 @@ class PACALangChainToolMiddleware(AgentMiddleware):
         self._token_provider = capability_token_provider
         self._tool_manifest_provider = tool_manifest_provider
         self._request_factory = request_factory
+        if getattr(runtime, "require_resource_commit_fence", False):
+            from ..filesystem_commit import FilesystemFencedResourceExecutor
+            from ..resource_commit import FencedResourceExecutor
+
+            allowed_types = (
+                FencedResourceExecutor,
+                FilesystemFencedResourceExecutor,
+            )
+            verifier = getattr(runtime, "resource_commit_verifier", None)
+            if (
+                type(resource_commit_executor) not in allowed_types
+                or verifier is None
+                or resource_commit_executor.authority is not verifier
+                or resource_commit_executor.registry is not verifier.registry
+            ):
+                raise TypeError(
+                    "fenced LangChain middleware requires the exact runtime-bound "
+                    "resource commit executor"
+                )
+        elif resource_commit_executor is not None:
+            raise ValueError(
+                "resource_commit_executor is only valid when resource commit fencing is enabled"
+            )
+        self._resource_commit_executor = resource_commit_executor
 
     def wrap_tool_call(self, request: Any, handler: Callable[[Any], Any]) -> Any:
         tool_call = getattr(request, "tool_call", None)
@@ -145,6 +194,13 @@ class PACALangChainToolMiddleware(AgentMiddleware):
         ):
             raise MemoryAccessDenied(
                 "LangChain tool identity is missing or does not match the registered tool"
+            )
+        tool_call_id = tool_call.get("id")
+        if self._resource_commit_executor is not None and (
+            not isinstance(tool_call_id, str) or not tool_call_id
+        ):
+            raise MemoryAccessDenied(
+                "fenced LangChain tool call has no valid call identifier"
             )
         tool_call_digest = _tool_call_digest(tool_call)
         original_state = copy.deepcopy(getattr(request, "state", None))
@@ -208,7 +264,7 @@ class PACALangChainToolMiddleware(AgentMiddleware):
                 "LangChain tool manifest is not pinned by the authenticated capability"
             )
 
-        def checked_handler(_validated: Any) -> Any:
+        def assert_unchanged() -> None:
             current_call = getattr(request, "tool_call", None)
             current_tool = getattr(request, "tool", None)
             if (
@@ -241,6 +297,21 @@ class PACALangChainToolMiddleware(AgentMiddleware):
                 raise MemoryAccessDenied(
                     "snapshotted tool manifest changed before handler invocation"
                 )
+
+        if self._resource_commit_executor is not None:
+            assert_unchanged()
+            decision, result = self.runtime.execute_effect(
+                token,
+                paca_request,
+                self._resource_commit_executor,
+                pre_commit_check=assert_unchanged,
+            )
+            if decision.verdict != "allow":
+                raise MemoryAccessDenied("PACA denied the LangChain tool call")
+            return _resource_commit_tool_message(result, tool_call_id)
+
+        def checked_handler(_validated: Any) -> Any:
+            assert_unchanged()
             return handler(frozen_request)
 
         decision, result = self.runtime.execute_effect(
@@ -265,6 +336,13 @@ class PACALangChainToolMiddleware(AgentMiddleware):
             raise MemoryAccessDenied(
                 "LangChain tool identity is missing or does not match the registered tool"
             )
+        tool_call_id = tool_call.get("id")
+        if self._resource_commit_executor is not None and (
+            not isinstance(tool_call_id, str) or not tool_call_id
+        ):
+            raise MemoryAccessDenied(
+                "fenced LangChain tool call has no valid call identifier"
+            )
         tool_call_digest = _tool_call_digest(tool_call)
         original_state = copy.deepcopy(getattr(request, "state", None))
         factory_request = _snapshot_tool_call_request(
@@ -327,7 +405,7 @@ class PACALangChainToolMiddleware(AgentMiddleware):
                 "LangChain tool manifest is not pinned by the authenticated capability"
             )
 
-        async def checked_handler(_validated: Any) -> Any:
+        def assert_unchanged() -> None:
             current_call = getattr(request, "tool_call", None)
             current_tool = getattr(request, "tool", None)
             if (
@@ -360,6 +438,21 @@ class PACALangChainToolMiddleware(AgentMiddleware):
                 raise MemoryAccessDenied(
                     "snapshotted tool manifest changed before handler invocation"
                 )
+
+        if self._resource_commit_executor is not None:
+            assert_unchanged()
+            decision, result = await self.runtime.aexecute_effect(
+                token,
+                paca_request,
+                self._resource_commit_executor,
+                pre_commit_check=assert_unchanged,
+            )
+            if decision.verdict != "allow":
+                raise MemoryAccessDenied("PACA denied the LangChain tool call")
+            return _resource_commit_tool_message(result, tool_call_id)
+
+        async def checked_handler(_validated: Any) -> Any:
+            assert_unchanged()
             result = handler(frozen_request)
             if hasattr(result, "__await__"):
                 return await result

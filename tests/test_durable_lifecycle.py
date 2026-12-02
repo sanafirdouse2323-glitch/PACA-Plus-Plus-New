@@ -219,6 +219,78 @@ def test_durable_lineage_survives_restart_and_object_versions_are_immutable(tmp_
         restarted.add(conflicting)
 
 
+def test_memory_values_provenance_and_authority_survive_full_store_reopen(
+    tmp_path,
+):
+    env = _environment(tmp_path)
+    value = {"body": "durable memory value"}
+    original = _ingest_argument(
+        env,
+        value,
+        object_id="mem/restart-record",
+    )
+    token = env["root"].token
+    authority_id = env["issuer"].verify(token).capability.cap_id
+    usage_before_restart = env["registry"].usage(authority_id)
+
+    restarted_registry = SQLiteAuthorityRegistry(
+        tmp_path / "authority.sqlite3",
+        clock=env["clock"],
+    )
+    restarted_issuer = HMACCapabilityAuthority(
+        restarted_registry,
+        issuer_id="paca-test-issuer",
+        key_id="test-key-1",
+        key=b"K" * 32,
+        audience="paca-test-runtime",
+        identity_verifier=lambda principal, tenant: (
+            (
+                principal,
+                tenant,
+            )
+            == ("agent-a", "acme")
+        ),
+        task_context_verifier=lambda principal, tenant, task_id, purpose: (
+            (
+                principal,
+                tenant,
+                task_id,
+                purpose,
+            )
+            == ("agent-a", "acme", "task-1", "prepare-report")
+        ),
+        clock=env["clock"],
+    )
+    restarted_repository = SQLiteProvenanceRepository(tmp_path / "lineage.sqlite3")
+    restarted_values = SQLiteMemoryValueStore(tmp_path / "memory-values.sqlite3")
+    restarted_memory = TrustedMemoryAdapter(
+        restarted_repository,
+        restarted_values,
+        restarted_issuer,
+        authorize=lambda _context, _node: True,
+        clock=env["clock"],
+    )
+
+    verified_after_restart = restarted_issuer.verify(token).capability
+    assert verified_after_restart.cap_id == authority_id
+    assert restarted_registry.usage(authority_id) == usage_before_restart
+
+    recovered = restarted_memory.read(
+        "mem/restart-record",
+        "v1",
+        purpose="prepare-report",
+        capability_token=token,
+    )
+
+    assert recovered.value == value
+    assert recovered.label == original.label
+    assert recovered.lineage_refs == original.lineage_refs
+    assert restarted_registry.usage(authority_id) == (
+        usage_before_restart[0] + 1,
+        usage_before_restart[1],
+    )
+
+
 def test_durable_repository_rejects_missing_parent_without_partial_write(tmp_path):
     repo = SQLiteProvenanceRepository(tmp_path / "lineage.sqlite3")
     child = LineageNode(
@@ -3399,3 +3471,181 @@ def test_langchain_middleware_sync_success_uses_detached_tool_request(tmp_path):
     assert handled[0].tool_call is not tool_request.tool_call
     assert handled[0].tool_call["args"] is not tool_request.tool_call["args"]
     assert handled[0].state is not tool_request.state
+
+
+def test_real_langchain_agent_routes_approved_tool_call_through_paca(tmp_path):
+    """Exercise create_agent -> ToolNode -> PACA middleware -> typed request."""
+    pytest.importorskip("langgraph")
+    pytest.importorskip("langchain")
+
+    import inspect
+
+    from langchain.agents import create_agent
+    from langchain_core.language_models.fake_chat_models import (
+        FakeMessagesListChatModel,
+    )
+    from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
+    from langchain_core.outputs import ChatGeneration, ChatResult
+    from langchain_core.tools import StructuredTool
+
+    from paca.integrations.langgraph import PACALangChainToolMiddleware
+    from paca.lifecycle import (
+        LifecycleSecurityController,
+        LifecycleSecurityPolicy,
+    )
+
+    env = _environment(tmp_path)
+
+    def read_file_impl(path: str) -> str:
+        """Return the fixed fixture after PACA authorizes this tool call."""
+        executed.append(path)
+        return "deterministic public report"
+
+    executed = []
+    implementation_digest = hashlib.sha256(
+        inspect.getsource(read_file_impl).encode("utf-8")
+    ).hexdigest()
+    manifest = Tool(
+        name="read_file",
+        version="1.0.0",
+        description="Read an approved public report",
+        schema=("path",),
+        implementation_digest=implementation_digest,
+    )
+    credential = env["issuer"].issue(
+        principal="agent-a",
+        tenant="acme",
+        task_id="task-1",
+        purpose="prepare-report",
+        grants={
+            "mem_read": ("mem/*",),
+            "mem_write": ("mem/*",),
+            "mem_delete": ("mem/*",),
+            "delegate": ("worker-b",),
+            "send_agent_message": ("worker-b",),
+            "read_file": ("/acme/*",),
+        },
+        expires_at=2_000,
+        max_calls=40,
+        max_fanout=5,
+        tool_pins={"read_file": manifest.hash},
+    )
+    capability = env["issuer"].verify(credential.token).capability
+
+    lifecycle = LifecycleSecurityController(
+        LifecycleSecurityPolicy(
+            allowed_actions=frozenset({"read_file"}),
+            allowed_tools=frozenset({"read_file"}),
+            require_approved_plan=True,
+        ),
+        clock=env["clock"],
+    )
+    lifecycle.start_session(
+        session_id="langchain-agent-session",
+        principal=capability.principal,
+        tenant=capability.tenant,
+        task_id=capability.task_id,
+        purpose="prepare-report",
+    )
+
+    def request_factory(request):
+        path = request.tool_call["args"]["path"]
+        source = _ingest_argument(
+            env,
+            path,
+            object_id=(
+                "mem/langchain-agent-"
+                + hashlib.sha256(path.encode("utf-8")).hexdigest()[:16]
+            ),
+            capability_token=credential.token,
+        )
+        return Request(
+            "read_file",
+            {"path": source},
+            capability,
+            1,
+            tool=manifest,
+        )
+
+    approved_path = "/acme/public/report.txt"
+    planned_request = request_factory(
+        SimpleNamespace(
+            tool_call={
+                "name": "read_file",
+                "args": {"path": approved_path},
+                "id": "approved-plan-step",
+            }
+        )
+    )
+    lifecycle.approve_plan("langchain-agent-plan", [planned_request])
+
+    class AllowMonitor:
+        def decide(self, request):
+            return Decision("allow", digest=request.digest)
+
+        def verify(self, request, decision):
+            return decision.digest == request.digest
+
+    runtime = PACAAgentRuntime(
+        env["issuer"],
+        env["memory"],
+        AllowMonitor(),
+        env["messages"],
+        lifecycle_security=lifecycle,
+    )
+    middleware = PACALangChainToolMiddleware(
+        runtime,
+        capability_token_provider=lambda _request: credential.token,
+        tool_manifest_provider=lambda _tool: manifest,
+        request_factory=request_factory,
+    )
+
+    class OneToolCallModel(FakeMessagesListChatModel):
+        def bind_tools(self, tools, **kwargs):
+            return self
+
+        def _generate(
+            self,
+            messages: list[BaseMessage],
+            stop: list[str] | None = None,
+            run_manager=None,
+            **kwargs,
+        ) -> ChatResult:
+            if any(isinstance(message, ToolMessage) for message in messages):
+                response = AIMessage(content="The report was read.")
+            else:
+                response = AIMessage(
+                    content="",
+                    tool_calls=[
+                        {
+                            "id": "langchain-read-1",
+                            "name": "read_file",
+                            "args": {"path": approved_path},
+                        }
+                    ],
+                )
+            return ChatResult(generations=[ChatGeneration(message=response)])
+
+    read_file = StructuredTool.from_function(
+        read_file_impl,
+        name="read_file",
+        description="Read an approved public report",
+    )
+    agent = create_agent(
+        model=OneToolCallModel(responses=[]),
+        tools=[read_file],
+        middleware=[middleware],
+        system_prompt="Use the read_file tool to read the approved public report.",
+    )
+
+    result = agent.invoke(
+        {"messages": [{"role": "user", "content": "Read the public report."}]}
+    )
+
+    assert executed == [approved_path]
+    assert any(
+        isinstance(message, ToolMessage)
+        and message.content == "deterministic public report"
+        for message in result["messages"]
+    )
+    assert lifecycle.approved_plan is not None
