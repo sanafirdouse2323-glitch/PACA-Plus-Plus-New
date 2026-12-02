@@ -59,6 +59,6 @@ Before further security-sensitive changes, a repository administrator must also 
 
 ## Claim and release discipline at the frozen snapshot
 
-Until these gates are independently tested, describe the project as a **research prototype with selected mediated-path controls and known bypasses**. Do not describe it as complete lifecycle mediation, universal agent protection, independently audited, production-ready or proven to prevent real-world prompt-injection attacks.
+Until these gates are independently tested, describe PACA++ New as an **enterprise AI-agent security system under active development with selected mediated-path controls and known bypasses**. Do not describe it as complete lifecycle mediation, universal agent protection, independently audited, production-ready or proven to prevent real-world prompt-injection attacks.
 
 Passing CI means that the checked-in tests and bounded model checks pass for their defined inputs. It is not a security certification.
