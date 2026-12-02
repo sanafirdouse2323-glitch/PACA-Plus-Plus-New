@@ -23,7 +23,7 @@ These are implemented components with different boundaries, not a claim that eve
 
 ## Optional technical references
 
-The repository retains supplementary threat mappings, evaluation records and formal models. These support inspection and verification; they are not the project's primary purpose and do not imply certification, universal protection or comparative superiority. See [the framework threat crosswalk](docs/framework_threat_crosswalk.json), [bounded model guide](models/README.md) and [evaluation records](docs/industry_comparator_matrix.json).
+The repository retains supplementary threat mappings, evaluation records and formal models. These support inspection and verification; they are not the project's primary purpose and do not imply certification, universal protection or comparative superiority. See the [machine-readable framework crosswalk](docs/framework_threat_crosswalk.json), [bounded model guide](models/README.md) and [evaluation records](docs/industry_comparator_matrix.json). The crosswalk records the project-authored mapping for AML.T0050 — Command and Scripting Interpreter as an optional reference, not as a claim of OS-level command protection.
 
 ## Quick start
 
