@@ -1,56 +1,68 @@
 # PACA++ New
 
-**Status: security research prototype. Not production-ready.**
+**Product direction:** Enterprise AI-agent security runtime and enforcement system.
 
-**Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
+**Engineering status:** Active engineering and validation. **Not yet production-ready or independently security-assured.** Do not deploy it as the sole control protecting sensitive data, regulated workloads or consequential actions.
 
-PACA++ New investigates provenance-aware, capability-based authorisation across selected LLM-agent lifecycle boundaries. The repository contains policy and lifecycle controls, authority and provenance components, local resource mediators, optional execution controls, framework adapters, read-only provider integrations, evaluation tooling and bounded TLA+ models.
+PACA++ New is intended to provide an enterprise security control layer for AI agents. Its purpose is to keep authenticated identity, tenant and task scope, policy decisions, delegated authority, information provenance, usage constraints and consequential resource commits aligned as agents use memory, plan work, call tools, communicate and execute actions.
 
-It does **not** provide complete lifecycle mediation or a universal security boundary. Only operations routed through configured PACA adapters receive the corresponding checks. Direct host, framework, store, subprocess, network and provider paths can remain outside those boundaries. Do not deploy this project as the sole control protecting sensitive data or consequential actions.
+It is a security runtime and enforcement system, not a foundation model or a general-purpose agent framework.
 
-**Repository boundary:** this research project is separate from the [PACA-Plus-Plus enterprise authorisation gateway](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus). Their code, deployment claims and evidence must not be combined.
+## Security capabilities in the repository
 
-## Research question
+The current codebase contains the following mechanisms, each with a specific enforcement boundary:
 
-The research asks whether authorisation and usage-control decisions can remain valid and enforceable as an LLM agent moves through input/retrieval, memory, plan proposal, tool use, inter-agent communication, delegation and consequential effects. The target is continuous control across these transitions, not a claim that every transition is already mediated.
+- **Policy and authorisation:** typed requests, policy evaluation, signed capability grants, scoped delegation, quotas, one-use state and revocation checks.
+- **Identity and sessions:** lifecycle sessions and authenticated message contracts. The local host-identity example verifies signed subject, workload, tenant, task, purpose and expiry claims; it is a demonstration, not enterprise identity federation.
+- **Memory and provenance:** separate authority and information-lineage records, trusted memory adapters, selected LangGraph store/checkpoint integrations and SQLite/PostgreSQL persistence components.
+- **Planning:** an optional approved-plan gate binding executable typed requests to exact request digests. It does not control model reasoning or guarantee plan completeness, ordering or dependencies.
+- **Agent communication:** authenticated message envelopes, recipient checks, lineage binding and replay controls on configured runtime paths.
+- **Tool and framework enforcement:** PACA runtime checks and selected LangChain/LangGraph middleware. Configured synchronous and asynchronous LangChain resource commits can use the local commit fence.
+- **Resource and execution controls:** logical-resource and filesystem commit adapters, a Linux local broker transport, and optional Docker execution controls.
 
-The lifecycle is the **research target**, not a claim that every stage is implemented or mediated. The research question is whether a composable model provides measurable protection across transitions beyond focused controls such as [Multi-CaMeL](https://arxiv.org/abs/2610.05640) for cross-agent provenance and [AID-Guard](https://arxiv.org/abs/2608.21159) for delegated effects. PACA++ New has not demonstrated superiority over these systems or a complete lifecycle guarantee. The [research hypothesis validation plan](docs/RESEARCH_HYPOTHESIS_VALIDATION.md) defines the matched comparisons, falsifiers and evidence gates required before making a contribution claim. See also the [research programme](docs/AGENT_LIFECYCLE_SECURITY_RESEARCH.md).
+These capabilities are not interchangeable. A policy decision is not a resource commit; a signed claim is not proof of identity unless its issuer and trust chain are established; provenance is not authority; and a framework wrapper is not an operating-system boundary.
 
-## Intended uses and research applications
+## Current security boundary
 
-PACA++ New is an **executable research prototype** for studying continuous authorisation and usage control across selected LLM-agent lifecycle boundaries. It is intended for controlled research, security experimentation, framework-integration work and reproducible evaluation—not as a ready-to-deploy security product.
+PACA protects only operations that actually traverse the configured trusted PACA path. The host, broker, identity verifier, policy configuration, stores, credentials and resource adapters remain part of the trusted computing base.
 
-Researchers and developers can use the prototype to:
+The repository does **not yet establish**:
 
-- **Study provenance and memory:** experiment with source labels, lineage and selected memory/checkpoint adapters, including whether restrictions remain available when information is reused. The host integration must supply trustworthy source and lineage data; raw stores and unwrapped paths can bypass the adapters.
-- **Test planning controls:** evaluate the optional approved-plan gate, which binds approved step identifiers to exact typed-request digests. It does not inspect model reasoning, prove that the host submitted every intended effect, or enforce step order and dependencies.
-- **Examine tool use and execution:** test authorization at configured tool, framework and local resource boundaries, including selected logical-resource, filesystem and broker-mediated operations. Direct calls outside those configured paths are not intercepted.
-- **Investigate delegation and communication:** test authority lineage, scoped delegation, lifecycle-aware message paths and selected revocation cases between agents.
-- **Evaluate usage control and failure handling:** exercise selected quotas, one-use restrictions, replay/tampering checks and revocation timing, and inspect what the protected local resource accepts.
-- **Explore formal models and integrations:** inspect the bounded TLA+ models and experiment with the available AgentDojo, LangChain, LangGraph and read-only provider adapters.
+- complete mediation of every agent, host, framework, memory, subprocess, network or provider path;
+- production OIDC/workload identity federation, attestation, managed key custody, key rotation or distributed replay prevention;
+- remote SaaS/provider write enforcement or destination-side conditional commit fencing;
+- cross-store atomicity, multi-primary consensus, distributed revocation or proven failover recovery;
+- universal tenant isolation against hostile workloads or a complete OS/container escape resistance guarantee;
+- independent security certification, a completed live-agent comparative evaluation or production operational assurance.
 
-### Example research scenarios
+Direct calls to raw framework tools, stores, databases, subprocesses, network clients or provider SDKs can bypass adapters unless the deployment removes those paths through independently enforced process, credential, network and operating-system boundaries.
 
-1. **Sensitive information reused from memory:** retrieve information with source and provenance labels, store it through a configured adapter, then test whether a later authorised operation retains and checks the required context. This tests selected wrappers; it does not establish protection for arbitrary memory stores or all model context.
-2. **Delegated agent loses authority:** delegate a bounded capability to a worker, revoke it, and test whether a supported operation is rejected. The offline lifecycle demonstration includes a deterministic local SQLite case in which delegated authority is revoked after permit issuance and before the resource transaction.
-3. **Unapproved or altered plan step:** approve typed candidate requests and then test whether a request with a different digest or an unapproved step is rejected by the optional plan gate. Ordering and plan completeness remain responsibilities of the trusted host/orchestrator.
-4. **Unauthorised resource change:** attempt a selected file or logical-resource operation and inspect the local mediator/commit result, rather than treating a policy decision alone as proof that an effect was prevented.
-5. **Multi-agent information and permission flow:** pass information or delegated authority through configured communication paths and test lineage, tenant and permission constraints at those paths.
+## Quick start: local validation
 
-### Who may use it
+From the repository root:
 
-The intended audience includes PhD and university researchers, AI-agent and cybersecurity researchers, framework developers building controlled integrations, and research laboratories studying agent authorization, provenance, delegation, memory security and resource-side enforcement.
+~~~bash
+python -m pip install -e ".[dev,api,crypto,providers]"
+python examples/lifecycle_security_demo.py --output /tmp/paca-lifecycle-demo.json
+python -m pytest -q
+~~~
 
-### Lifecycle studied
+The lifecycle example is deterministic and offline. It uses local stores and demonstration credentials; it does not call a live LLM or provider and is not a production deployment recipe.
 
-The research connects **input and retrieval → memory and context → planning → tool use and communication/delegation → action execution and resource commit**. This is the lifecycle under investigation, not a statement that every transition is currently mediated by PACA++ New.
+## Enterprise engineering and assurance
 
-### Research claims and boundaries
+- [Enterprise readiness status and completion gates](docs/ENTERPRISE_READINESS_STATUS.md) — authoritative current assessment of implemented controls, evidence, blockers and production gates.
+- [Architecture specification](docs/ARCHITECTURE_SPECIFICATION.md) — target architecture, trust boundaries and security invariants; proposed architecture is not implementation evidence.
+- [Agent lifecycle enforcement](docs/AGENT_LIFECYCLE_ENFORCEMENT.md) — exact enforcement coverage and bypass limits.
+- [Security semantics](docs/SECURITY_SEMANTICS.md) — authority, provenance, revocation and resource-commit contracts.
+- [Direct-bypass evaluation](docs/DIRECT_BYPASS_EVALUATION.md) — configured paths and known bypasses.
+- [Containment evaluation](docs/CONTAINMENT_EVALUATION.md) — execution and resource isolation requirements.
+- [Installation profiles](docs/INSTALLATION_PROFILES.md) — optional dependencies and external prerequisites.
+- [Linux broker deployment](docs/UNIX_BROKER_DEPLOYMENT.md) — local broker process model and limits.
+- [Repository security configuration](docs/REPOSITORY_SECURITY_CONFIGURATION.md) — branch, tag and release-governance actions requiring an administrator.
+- [Historical research/evaluation records](docs/RESEARCH_PROTOTYPE_STATUS.md) — retained evidence snapshot; not the current product roadmap.
 
-The central research question is whether connecting provenance-conditioned authorization, delegated authority, usage constraints and selected resource-side checks can reduce unauthorised effects compared with suitable stage-specific baselines while preserving legitimate task completion. That is a hypothesis to evaluate, not a result already established by this repository.
-
-The current prototype demonstrates selected mechanisms, deterministic local scenarios, tests, integrations and bounded formal models. It does **not** demonstrate universal agent protection, complete lifecycle mediation, protection of every memory/tool/provider path, remote-provider commit enforcement, distributed revocation guarantees, production readiness or superiority over existing systems. The live-LLM comparative evaluation and independent security assurance remain incomplete. See [current prototype status](docs/RESEARCH_PROTOTYPE_STATUS.md) for the implementation/evidence matrix and remaining gates.
-
+**Repository identity:** This README describes only PACA-Plus-Plus-New. Do not transfer code, test results, deployment claims or security evidence from another similarly named repository into this repository's assurance case.
 
 ## Framework threat crosswalk
 
