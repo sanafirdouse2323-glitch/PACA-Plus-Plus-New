@@ -4,6 +4,7 @@
 **Purpose:** Reproducible PhD-application demonstrator for selected lifecycle authorisation properties  
 **Status:** Deterministic local research prototype; not production software  
 **Repository baseline — 2 December 2026:** `main` is at `7d82ebe15ef917e4f826aff066930c1ce4c89fff`; PR #79 is merged and changes research documentation only. Its exact-head PACA CI `46625471382` and Ratchet reproduction `46625471301` passed; live-model AgentDojo was skipped. Post-merge main CI/release validation for this commit has not yet been independently confirmed. The four-case runbook and runtime behaviour remain those documented by the PR #77 implementation baseline.
+
 **Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
 
 This runbook supplements the dated [research prototype dossier](RESEARCH_PROTOTYPE_DOSSIER.md). It describes the current four-case offline example. It must not be read as evidence of live-LLM effectiveness, universal lifecycle mediation or production readiness.
