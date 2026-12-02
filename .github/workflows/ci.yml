@@ -30,7 +30,7 @@ jobs:
       - name: Install package and test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,api,crypto,providers]"
+          pip install -e ".[dev,api,crypto,providers,oidc]"
 
       - name: Run tests
         run: pytest -q
@@ -239,6 +239,23 @@ jobs:
           print("Dry-run manifests for both tasks verified; no model calls were made.")
           PY
 
+  oidc-identity:
+    name: OIDC workload identity verification
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install PACA++ and OIDC verification extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,oidc]"
+      - name: Run OIDC workload identity tests
+        run: python -m pytest -q tests/test_oidc_identity.py
+
   agentdojo-real-benchmark:
     # Real-model calls can incur charges. Run only when a maintainer explicitly
     # opts this pull request in with the run-live-agentdojo label.
@@ -336,7 +353,7 @@ jobs:
       - name: Install dev dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,api,crypto,providers]"
+          pip install -e ".[dev,api,crypto,providers,oidc]"
       - name: Lint all Python source and tests (ruff)
         run: ruff check .
       - name: Verify repository-wide Python formatting (ruff)
@@ -346,6 +363,7 @@ jobs:
         run: >
           mypy --follow-imports=silent --check-untyped-defs
           paca_executor.py
+          paca/identity.py
           paca/agent_runtime.py
           paca/lifecycle.py
           paca/resource_commit.py
@@ -375,6 +393,7 @@ jobs:
       - langgraph-integration
       - security-profile-contracts
       - broker-uid-isolation
+      - oidc-identity
     steps:
       - uses: actions/checkout@v7
       - name: Set up Docker Buildx
