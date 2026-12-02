@@ -4,7 +4,6 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from examples.lifecycle_security_demo import (
-    AUTHENTICATION_ISSUER,
     IDENTITY_AUDIENCE,
     IDENTITY_ISSUER,
     IDENTITY_KEY_ID,
