@@ -105,9 +105,7 @@ def test_expired_signed_identity_context_is_rejected():
 
 
 def test_authenticated_subject_must_match_signed_identity_subject():
-    message, verifier = _signed_context(
-        authentication_subject_id="attacker-agent"
-    )
+    message, verifier = _signed_context(authentication_subject_id="attacker-agent")
 
     with pytest.raises(ValueError, match="subject does not match"):
         _verify_host_identity_context(
