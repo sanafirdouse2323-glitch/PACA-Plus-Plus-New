@@ -5,7 +5,7 @@
 **Repository/documentation update — 2 December 2026:** PR #79, which introduced this plan, is merged. Current `main` is `7d82ebe15ef917e4f826aff066930c1ce4c89fff`. PR #79 changed documentation and research planning only; it added no new runtime enforcement or empirical H1 result. Its exact-head PACA CI and Ratchet reproduction passed, but live-model AgentDojo was skipped. The central hypothesis and matched comparative study remain unvalidated.
 
 **Repository:** PACA-Plus-Plus-New only.  
-**Research target:** a bounded research prototype for provenance-conditioned authorization and usage control across selected LLM-agent lifecycle transitions.  
+**Research target:** evaluate selected provenance-conditioned authorization and usage-control mechanisms across the lifecycle paths documented in the current [prototype status](PROTOTYPE_STATUS.md). This study plan does not redefine the software's product identity or completion criteria.  
 **Maturity:** not production-ready; no universal mediation claim.
 
 ## 1. Research question and candidate contribution
