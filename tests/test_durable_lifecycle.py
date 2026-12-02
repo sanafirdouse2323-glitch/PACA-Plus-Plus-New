@@ -244,25 +244,25 @@ def test_memory_values_provenance_and_authority_survive_full_store_reopen(
         key=b"K" * 32,
         audience="paca-test-runtime",
         identity_verifier=lambda principal, tenant: (
-            principal,
-            tenant,
-        )
-        == ("agent-a", "acme"),
+            (
+                principal,
+                tenant,
+            )
+            == ("agent-a", "acme")
+        ),
         task_context_verifier=lambda principal, tenant, task_id, purpose: (
-            principal,
-            tenant,
-            task_id,
-            purpose,
-        )
-        == ("agent-a", "acme", "task-1", "prepare-report"),
+            (
+                principal,
+                tenant,
+                task_id,
+                purpose,
+            )
+            == ("agent-a", "acme", "task-1", "prepare-report")
+        ),
         clock=env["clock"],
     )
-    restarted_repository = SQLiteProvenanceRepository(
-        tmp_path / "lineage.sqlite3"
-    )
-    restarted_values = SQLiteMemoryValueStore(
-        tmp_path / "memory-values.sqlite3"
-    )
+    restarted_repository = SQLiteProvenanceRepository(tmp_path / "lineage.sqlite3")
+    restarted_values = SQLiteMemoryValueStore(tmp_path / "memory-values.sqlite3")
     restarted_memory = TrustedMemoryAdapter(
         restarted_repository,
         restarted_values,
