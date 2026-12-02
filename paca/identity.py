@@ -92,7 +92,7 @@ class OIDCWorkloadIdentityVerifier:
         }
     )
     FORBIDDEN_HEADER_FIELDS = frozenset({"jku", "jwk", "x5u", "x5c", "crit"})
-    ACCEPTED_TOKEN_TYPES = frozenset({"jwt", "at+jwt"})
+    STRICT_TOKEN_TYPE = "at+jwt"
 
     def __init__(
         self,
@@ -110,6 +110,7 @@ class OIDCWorkloadIdentityVerifier:
         jwks_cache_ttl_seconds: int = 300,
         max_token_length: int = 16_384,
         require_jti: bool = False,
+        allow_legacy_jwt_type: bool = False,
         clock: Callable[[], float] = time.time,
         jwks_client: Any | None = None,
     ) -> None:
@@ -186,6 +187,12 @@ class OIDCWorkloadIdentityVerifier:
             raise OIDCIdentityConfigurationError(
                 "max_token_length must be an integer from 512 through 65536"
             )
+        if not isinstance(require_jti, bool):
+            raise OIDCIdentityConfigurationError("require_jti must be a boolean")
+        if not isinstance(allow_legacy_jwt_type, bool):
+            raise OIDCIdentityConfigurationError(
+                "allow_legacy_jwt_type must be a boolean"
+            )
         if not callable(clock):
             raise OIDCIdentityConfigurationError("clock must be callable")
         if jwks_client is not None and not callable(
@@ -207,7 +214,8 @@ class OIDCWorkloadIdentityVerifier:
         self.leeway_seconds = leeway_seconds
         self.jwks_cache_ttl_seconds = jwks_cache_ttl_seconds
         self.max_token_length = max_token_length
-        self.require_jti = bool(require_jti)
+        self.require_jti = require_jti
+        self.allow_legacy_jwt_type = allow_legacy_jwt_type
         self.clock = clock
         self._jwks_client = jwks_client
         self._client_lock = threading.Lock()
@@ -224,6 +232,7 @@ class OIDCWorkloadIdentityVerifier:
             or not parsed.hostname
             or parsed.username is not None
             or parsed.password is not None
+            or parsed.query
             or parsed.fragment
         ):
             raise OIDCIdentityConfigurationError(
@@ -328,12 +337,20 @@ class OIDCWorkloadIdentityVerifier:
                     "OIDC token contains an untrusted key or critical header"
                 )
             token_type = header.get("typ")
-            if token_type is not None and (
-                not isinstance(token_type, str)
-                or token_type.lower() not in self.ACCEPTED_TOKEN_TYPES
-            ):
+            accepted_type = (
+                isinstance(token_type, str)
+                and (
+                    token_type.lower() == self.STRICT_TOKEN_TYPE
+                    or (
+                        self.allow_legacy_jwt_type
+                        and token_type.lower() == "jwt"
+                    )
+                )
+            )
+            if not accepted_type:
                 raise OIDCIdentityVerificationError(
-                    "OIDC token has an unsupported type"
+                    "OIDC access token must use typ=at+jwt; legacy typ=JWT "
+                    "requires explicit configuration"
                 )
 
             signing_key = self._get_jwks_client(
