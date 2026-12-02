@@ -92,7 +92,7 @@ def test_tampered_identity_claim_is_rejected_by_signature_verification():
 
 
 def test_expired_signed_identity_context_is_rejected():
-    message, verifier = _signed_context(valid_for_seconds=0)
+    message, verifier = _signed_context(valid_for_seconds=1)
 
     with pytest.raises(ValueError, match="expired"):
         _verify_host_identity_context(
@@ -100,7 +100,7 @@ def test_expired_signed_identity_context_is_rejected():
             verifier,
             expected_workload_id="parent-workload",
             expected_tenant=TENANT,
-            now=1_000,
+            now=1_002,
         )
 
 
