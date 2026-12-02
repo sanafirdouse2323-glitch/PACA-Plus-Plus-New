@@ -165,7 +165,7 @@ The lifecycle controller checks selected effect requests against an active sessi
 
 Those statements describe the current implementation and tests. The deterministic simulator reports 3/30 harmful attack fixtures overall and 1/28 in-scope for PACA, with 11/11 benign completion, but these are descriptive rates from author-defined fixtures and hand-authored toy baselines. They do not validate the central hypothesis. The following stronger claims are not supported: complete lifecycle mediation, protection against prompt injection across arbitrary models and frameworks, production-grade identity or key management, general remote-provider commit safety, superiority over the related research systems, successful live-model evaluation or independent security certification.
 
-PACA++ New is a research prototype with a working local example and clearly stated limitations. It gives the proposed PhD work a concrete system to investigate. Whether the combined controls provide additional protection over the strongest existing systems remains an open question, and the planned experiments must answer it.
+At the assessment date, PACA++ New was described as a research prototype with a working local example and stated limitations. This sentence records the historical PhD dossier context, not the current product identity. The current product is an enterprise AI-agent security system under active development; its implementation gaps and production gates are recorded in [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md).
 
 ## 10. Related project documentation
 
