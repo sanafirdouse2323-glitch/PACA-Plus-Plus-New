@@ -1,15 +1,13 @@
-# PACA++ New: research prototype runbook
+# PACA++ New: prototype runbook
 
 **Project:** `PACA-Plus-Plus-New`  
-**Purpose:** Reproducible PhD-application demonstrator for selected lifecycle authorisation properties  
-**Status:** Deterministic local research prototype; not production software  
+**Purpose:** Install, run and inspect the deterministic local AI-agent security prototype  
+**Status:** Functional local prototype demonstration; not production software  
 **Repository baseline — 2 December 2026:** `main` is at `7d82ebe15ef917e4f826aff066930c1ce4c89fff`; PR #79 is merged and changes research documentation only. Its exact-head PACA CI `46625471382` and Ratchet reproduction `46625471301` passed; live-model AgentDojo was skipped. Post-merge main CI/release validation for this commit has not yet been independently confirmed. The four-case runbook and runtime behaviour remain those documented by the PR #77 implementation baseline.
 
-**Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
+This runbook explains how to execute and inspect the four-case local demonstration. The cases use deterministic fixtures and SQLite; they do not invoke a live LLM or provider and do not establish universal lifecycle mediation or production readiness.
 
-This runbook supplements the dated [research prototype dossier](RESEARCH_PROTOTYPE_DOSSIER.md). It describes the current four-case offline example. It must not be read as evidence of live-LLM effectiveness, universal lifecycle mediation or production readiness.
-
-## 1. Research question demonstrated
+## 1. Demonstration scope
 
 Can provenance-aware memory, attenuated delegation, lifecycle-session checks and a resource-side authorisation fence preserve restrictions through a selected agent workflow, including when delegated authority is revoked after an effect permit is issued but before the local resource commit?
 
@@ -52,7 +50,7 @@ A successful run supports only these bounded observations:
 - A previously issued, short-lived permit does not allow the selected local sink write after the delegated authority has been revoked before the atomic commit transaction.
 - The local sink records the successful commit receipt and remains empty for the three denied cases.
 
-The revocation case is especially useful for PhD discussion because it distinguishes authorisation at an earlier decision point from authorisation at the resource commit boundary. The repository also contains focused tests for revocation between runtime authorisation and resource commit, plus a concurrency test that exercises the serial ordering between an in-flight local commit and revocation. The runbook command runs those tests directly.
+The revocation case distinguishes an earlier authorisation decision from the final resource-commit check. This is the key security behaviour demonstrated by this workflow. The repository also contains focused tests for revocation between runtime authorisation and resource commit, plus a concurrency test that exercises the serial ordering between an in-flight local commit and revocation. The runbook command runs those tests directly.
 
 ## 5. Important limitations
 
@@ -64,13 +62,18 @@ The revocation case is especially useful for PhD discussion because it distingui
 - The optional plan gate must be enabled by the host's lifecycle policy. It binds the approved request set but does not enforce step ordering or dependencies. It protects only typed requests passed to `approve_plan()` and later routed through `PACAAgentRuntime`; it cannot stop a host from calling tools directly or approving an incomplete model proposal. The path is protected only when operations go through configured PACA adapters. Direct host, framework, database, subprocess, network and provider calls are not universally intercepted.
 - Passing tests are evidence for the exercised fixtures and code paths, not a general security guarantee or an independent audit.
 
-## 6. How to present this in a PhD application
+## 6. Technical walkthrough
 
-Describe this as an **implemented research prototype and reproducible local experiment**, not as a solved security framework. A defensible summary is:
+A useful walkthrough follows one benign request and then compares it with the three denied cases:
 
-> I developed a deterministic prototype that connects provenance-aware memory, capability attenuation, inter-agent messaging, lifecycle-session checks and a local resource-side commit fence. Its evaluation includes trusted and untrusted input controls and a controlled pre-commit revocation case. The latter tests whether a stale, previously issued permit can still cause a protected local effect after the delegated authority is revoked. The prototype currently establishes this property only for the selected local SQLite path; live-agent behaviour, distributed revocation, remote-provider commits and complete lifecycle mediation remain open evaluation questions.
+1. Inspect the connector's fixed source identity and trust label.
+2. Follow the stored value and its provenance/parent lineage through the memory adapter.
+3. Inspect the approved plan and the exact typed-request digest.
+4. Follow delegated authority and the authenticated message envelope to the worker.
+5. Inspect the local sink receipt for the benign write.
+6. Repeat with poisoned, derived-untrusted and revoked inputs and confirm that the protected sink contains no corresponding row.
 
-Do not report attack-success rates, latency improvements or comparative superiority from this four-case demonstrator. Those require a separately designed experiment with pinned baselines, independent scenario templates, repeated trials and predeclared metrics. The [research programme](AGENT_LIFECYCLE_SECURITY_RESEARCH.md) and [six-point evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) describe the broader study.
+The JSON report contains decision metadata and resource receipts. It does not print capability tokens or raw secret material. The example's HMAC keys and permissive metadata callback are fixed demonstration configuration only and must not be reused outside the example.
 
 ## 7. Bounded TLA+ model checks
 
@@ -90,7 +93,17 @@ The formal GitHub Actions workflow runs on pull requests that change `models/**`
 
 Do not weaken invariants or shrink state bounds simply to obtain a passing model check. Any deliberate change to state domains, assumptions, actions, invariants or bounds must be reviewed and documented with the narrower property that remains checked.
 
-## 8. Next research milestone
+## 8. Remaining prototype gaps
+
+The current demonstration is deterministic and local. The main gaps to address before calling the prototype more fully integrated are:
+
+1. Connect an actual agent-framework execution path to trusted host-side typed-request construction and the optional approved-plan gate. Keep the no-credential demo as a reliable baseline.
+2. Demonstrate parent and worker agents with separately established host identities and lifecycle sessions, including concurrent-session isolation.
+3. Test process restart and interrupted writes across provenance, memory-value and authority persistence, including detection and safe handling of orphaned or inconsistent records.
+4. Extend the runnable demonstration to one of the existing local filesystem or broker resource adapters and verify the resulting sink state.
+5. Keep direct framework, raw-store, subprocess and provider bypasses explicit and add regression tests for the paths the prototype actually supports.
+
+Remote-provider writes, universal host mediation, distributed revocation guarantees and enterprise deployment are not required to complete this bounded prototype and must not be implied by its demonstrations.
 
 The [research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md) is the controlling document for the primary H1, the closest prior-art comparisons, falsifiers and evidence thresholds. The next milestone is **not to add another runtime component**. First execute the decision gates in the [six-point comparative evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) and the falsifiable [research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md):
 
