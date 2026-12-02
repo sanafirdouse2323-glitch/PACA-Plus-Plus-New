@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import sqlite3
 import threading
 
@@ -20,6 +21,12 @@ from paca.contracts import (
 from paca.durable import SQLiteProvenanceRepository
 from paca.memory import canonical_value_bytes
 from paca.provenance import Label, LineageNode
+from paca.unix_broker import (
+    BrokerMediatorDispatcher,
+    PeerBinding,
+    UnixDomainBrokerClient,
+    UnixDomainBrokerServer,
+)
 
 BROKER_ISSUER = "worker-issuer"
 BROKER_KEY_ID = "worker-key-1"
@@ -176,7 +183,8 @@ def _environment(tmp_path, *, provenance_release_check=None, max_calls=5):
     }
 
 
-def _read_message(env, *, max_bytes=4096, operation="read"):
+def _read_message(env, *, max_bytes=4096, operation="read", session=None):
+    session = session or env["session"]
     message = {
         "message_id": "message-1",
         "message_type": "paca.broker-operation.v1",
@@ -185,10 +193,10 @@ def _read_message(env, *, max_bytes=4096, operation="read"):
         "issuer": BROKER_ISSUER,
         "audience": BROKER_AUDIENCE,
         "operation_id": "operation-1",
-        "session_id": env["session"].session_id,
+        "session_id": session.session_id,
         "channel_binding_digest": {
             "algorithm": "sha-256",
-            "value": CHANNEL_BINDING,
+            "value": session.channel_binding_digest,
         },
         "request_nonce": "request-nonce-0001",
         "operation": operation,
@@ -432,3 +440,45 @@ def test_broker_rechecks_revocation_after_provenance_release_callback(tmp_path):
     assert _access_receipts(env["registry"]) == 1
     assert env["registry"].usage(env["grant"].capability.cap_id)[0] == 2
     assert not env["registry"].is_active(env["grant"].capability.cap_id)
+
+
+def test_unix_broker_socket_dispatches_signed_read_to_real_mediator(tmp_path):
+    env = _environment(tmp_path)
+    uid = os.getuid()
+    socket_path = str(tmp_path / "broker.sock")
+    binding = PeerBinding(
+        uid=uid,
+        issuer=BROKER_ISSUER,
+        key_id=BROKER_KEY_ID,
+        audience=BROKER_AUDIENCE,
+        principal_id=PRINCIPAL,
+        workload_id="worker-1",
+        tenant_id=TENANT,
+        task_id=TASK,
+        purpose=PURPOSE,
+    )
+    server = UnixDomainBrokerServer(
+        socket_path,
+        peer_bindings={uid: binding},
+        dispatcher=BrokerMediatorDispatcher(read_mediator=env["mediator"]),
+    )
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        client = UnixDomainBrokerClient(
+            socket_path,
+            expected_server_uid=uid,
+        )
+        result = client.request(
+            lambda session: _read_message(env, session=session)
+        )
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
+
+    assert not thread.is_alive()
+    assert result["found"] is True
+    assert result["resource"] == RESOURCE
+    assert result["payload"] == {"content": "brokered secret"}
+    assert _access_receipts(env["registry"]) == 1
