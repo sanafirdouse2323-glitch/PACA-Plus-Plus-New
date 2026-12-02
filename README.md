@@ -18,7 +18,7 @@ The current codebase contains the following mechanisms, each with a specific enf
 - **Planning:** an optional approved-plan gate binding executable typed requests to exact request digests. It does not control model reasoning or guarantee plan completeness, ordering or dependencies.
 - **Agent communication:** authenticated message envelopes, recipient checks, lineage binding and replay controls on configured runtime paths.
 - **Tool and framework enforcement:** PACA runtime checks and selected LangChain/LangGraph middleware. Configured synchronous and asynchronous LangChain resource commits can use the local commit fence.
-- **Resource and execution controls:** logical-resource and filesystem commit adapters, a Linux local broker transport, and optional Docker execution controls.
+- **Resource and execution controls:** logical-resource and filesystem commit adapters, a Linux local broker transport with a packaged paca-broker service runner/systemd example (deployment factory required), and optional Docker execution controls.
 
 These capabilities are not interchangeable. A policy decision is not a resource commit; a signed claim is not proof of identity unless its issuer and trust chain are established; provenance is not authority; and a framework wrapper is not an operating-system boundary.
 
