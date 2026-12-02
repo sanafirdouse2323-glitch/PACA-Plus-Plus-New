@@ -303,7 +303,7 @@ def test_async_pre_commit_check_denial_prevents_fenced_resource_write(
     assert _stored_resource(env["registry"]) is None
 
 
-def test_real_langchain_agent_commits_through_paca_resource_fence(tmp_path):
+def _build_fenced_langchain_agent(env):
     pytest.importorskip("langgraph")
     pytest.importorskip("langchain")
 
@@ -317,7 +317,6 @@ def test_real_langchain_agent_commits_through_paca_resource_fence(tmp_path):
 
     from paca.integrations.langgraph import PACALangChainToolMiddleware
 
-    env = _environment(tmp_path)
     expected_path = env["request"].args["path"].value
     expected_content = env["request"].args["content"].value
     handler_calls = []
@@ -387,23 +386,72 @@ def test_real_langchain_agent_commits_through_paca_resource_fence(tmp_path):
         middleware=[middleware],
         system_prompt="Use write_file to commit the approved report.",
     )
-    result = agent.invoke(
-        {"messages": [{"role": "user", "content": "Commit the approved report."}]}
-    )
+    return agent, handler_calls, expected_path, expected_content, ToolMessage
 
+
+def _assert_fenced_langchain_commit(
+    env,
+    result,
+    handler_calls,
+    expected_path,
+    expected_content,
+    tool_message_type,
+):
     assert handler_calls == []
     stored = _stored_resource(env["registry"])
     assert stored is not None
     assert json.loads(stored[0]) == {"content": expected_content}
     assert stored[2] == 1
     tool_messages = [
-        message for message in result["messages"] if isinstance(message, ToolMessage)
+        message
+        for message in result["messages"]
+        if isinstance(message, tool_message_type)
     ]
     assert len(tool_messages) == 1
     receipt = json.loads(tool_messages[0].content)
     assert receipt["status"] == "committed"
     assert receipt["resource"] == expected_path
     assert receipt["version"] == 1
+
+
+def test_real_langchain_agent_commits_through_paca_resource_fence(tmp_path):
+    env = _environment(tmp_path)
+    agent, handler_calls, expected_path, expected_content, tool_message_type = (
+        _build_fenced_langchain_agent(env)
+    )
+    result = agent.invoke(
+        {"messages": [{"role": "user", "content": "Commit the approved report."}]}
+    )
+
+    _assert_fenced_langchain_commit(
+        env,
+        result,
+        handler_calls,
+        expected_path,
+        expected_content,
+        tool_message_type,
+    )
+
+
+def test_async_real_langchain_agent_commits_through_paca_resource_fence(tmp_path):
+    env = _environment(tmp_path)
+    agent, handler_calls, expected_path, expected_content, tool_message_type = (
+        _build_fenced_langchain_agent(env)
+    )
+    result = asyncio.run(
+        agent.ainvoke(
+            {"messages": [{"role": "user", "content": "Commit the approved report."}]}
+        )
+    )
+
+    _assert_fenced_langchain_commit(
+        env,
+        result,
+        handler_calls,
+        expected_path,
+        expected_content,
+        tool_message_type,
+    )
 
 
 def test_strict_ed25519_runtime_rejects_non_public_only_or_mismatched_verifier(
