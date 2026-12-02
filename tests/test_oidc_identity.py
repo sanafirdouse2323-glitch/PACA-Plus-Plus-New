@@ -283,7 +283,7 @@ def test_rejects_malformed_and_oversized_tokens(verifier):
     with pytest.raises(OIDCIdentityVerificationError):
         verifier.verify_access_token("not-a-jwt")
     with pytest.raises(OIDCIdentityVerificationError):
-        verifier.verify_access_token("a" * 20_000)
+        verifier.verify_access_token("a.b." + "c" * 20_000)
 
 
 @pytest.mark.parametrize(
