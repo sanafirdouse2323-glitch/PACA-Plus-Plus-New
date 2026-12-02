@@ -72,6 +72,6 @@ The host must map the verified identity to trusted scheduler/task membership and
 
 ## Tests and limitations
 
-`tests/test_oidc_identity.py` uses generated RSA keys and an injected deterministic JWKS client. It covers issuer/audience, signature, algorithm, token type, key identifier, tenant/workload claims, expected-context mismatch, expiry, not-before, maximum age, authorised party, optional `jti`, key-ID rotation and unsafe configuration. CI runs this suite with the optional OIDC extra.
+`tests/test_oidc_identity.py` uses generated RSA and Ed25519 keys with an injected deterministic JWKS client. It covers issuer/audience, signature, asymmetric algorithm allowlisting and JWK-algorithm binding, token type, key identifier, tenant/workload claims, expected-context mismatch, expiry, not-before, maximum age, authorised party, optional `jti`, key-ID rotation and unsafe configuration. CI runs this suite with the optional OIDC extra.
 
 These tests do not connect to a live identity provider, validate a provider's real claim mapping, test a managed JWKS service, prove immediate token revocation or establish enterprise workload attestation. The component is an optional JWT verifier, not a complete enterprise identity platform.
