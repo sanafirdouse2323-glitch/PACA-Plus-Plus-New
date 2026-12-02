@@ -6,7 +6,7 @@
 
 **Research scope:** security of LLM-based agents across their lifecycle.  
 **Repository boundary:** this document applies only to `PACA-Plus-Plus-New`. It does not define or implement the enterprise gateway project in the separate `PACA-Plus-Plus` repository.  
-**Research status (2 December 2026):** executable research prototype with selected, tested reference mechanisms and a four-case deterministic local lifecycle demonstrator. The intended lifecycle is only partially mediated; the central hypothesis and matched comparative study remain unvalidated. No production security guarantee is claimed.  
+**Relationship to the current software:** This is supplementary PhD/research material, not the product definition, current engineering roadmap or prototype completion checklist. The current software scope is defined by the [README](../README.md) and [prototype implementation status](PROTOTYPE_STATUS.md). The research hypothesis and matched comparative study described here remain unvalidated. No production security guarantee is claimed.  
 **Earlier implementation baseline:** 27 November 2026, merge commit `c9d06c4796a9fb0a04cd5db1ca4c792d2396506a` on `main` after PR #49. This is retained as the baseline for the earlier lifecycle-controller assessment.
 
 **Implementation behavior baseline:** PR #59 merge `c45732707cbfccf44bc4903300250f21184aa128`. It adds session checks to delegation and message send/receive through the configured PACA runtime, with an offline example and regression tests; it does not establish complete lifecycle mediation. The later `5cd0936710809108a661e81a5b1798049a6a26a3` repository snapshot includes a message-codec extraction with no intended behavior change. CI #1070 and release validation #848 passed on the earlier `31faa24` snapshot; the credential-dependent live AgentDojo benchmark was not run. Research claims remain unvalidated until independently evaluated. See the [prototype dossier](PHD_PROTOTYPE_DOSSIER.md) and [communication integration notes](LIFECYCLE_COMMUNICATION_INTEGRATION.md).
@@ -30,9 +30,9 @@ This is a systems-security problem. Model alignment, prompt wording and injectio
 
 ## 2. What the current repository actually contains
 
-The code on `main` is a substantial but partial research prototype. The grouped inventory in the README describes implementation scope, not independently verified security guarantees.
+The code on `main` contains substantial but partial implementations of selected security mechanisms. The grouped inventory in the README describes implementation scope, not independently verified security guarantees.
 
-The source-code component inventory is maintained once in the [README implementation map](../README.md#what-is-implemented), which groups modules into six responsibility areas. This research document does not repeat a second per-module component table. The grouping is for navigation only: it does not claim that all paths are integrated or that any group is a complete security boundary.
+The source-code component inventory is maintained once in the [README implementation map](../README.md#prototype-components), which groups modules into six responsibility areas. This research document does not repeat a second per-module component table. The grouping is for navigation only: it does not claim that all paths are integrated or that any group is a complete security boundary.
 
 For the research claims, keep three implementation distinctions explicit:
 
@@ -289,7 +289,7 @@ Do not call PAC++ New “complete lifecycle protection” until:
 - formal properties are linked to implementation tests; and
 - the residual trusted components and excluded paths are documented.
 
-Until then, describe it as a **research prototype for provenance-aware, capability-based authorization across selected LLM-agent lifecycle boundaries**.
+Until those research gates are met, do not claim that the research hypothesis is supported. The current software identity, scope and completion criteria remain those stated in the README and prototype status document.
 
 ## 10. Selected references
 
