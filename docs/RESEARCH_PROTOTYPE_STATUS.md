@@ -100,7 +100,7 @@ Remote-provider mutation, universal host mediation, distributed production guara
 
 The current branch supports the claim that the prototype contains an optional exact-request plan-binding mechanism and a deterministic local demonstration of selected memory, delegation, messaging and pre-commit revocation controls. It does not support claims of complete LLM-agent lifecycle mediation, model-reasoning control, universal prompt-injection prevention, production readiness, distributed revocation, remote-provider commit safety, comparative superiority or independent certification.
 
-The research title is broader than the current demonstrator by design. The PhD contribution must be established by controlled experiments, not asserted from architecture diagrams or passing unit tests.
+The intended lifecycle is broader than the current deterministic demonstration. Treat each capability as implemented, tested and integrated only to the extent stated in the matrix; architecture descriptions and passing unit tests do not establish complete mediation.
 
 ## 8. Related prototype documentation
 
@@ -111,13 +111,4 @@ The research title is broader than the current demonstrator by design. The PhD c
 - [Security semantics](SECURITY_SEMANTICS.md)
 - [Installation profiles](INSTALLATION_PROFILES.md)
 
-The repository also retains supplementary research and evaluation records for traceability. They are not required to install or run the prototype.
-
-- [Research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md)
-- [Research programme](AGENT_LIFECYCLE_SECURITY_RESEARCH.md)
-- [Prototype dossier](RESEARCH_PROTOTYPE_DOSSIER.md)
-- [Prototype runbook](RESEARCH_PROTOTYPE_RUNBOOK.md)
-- [Lifecycle enforcement boundaries](AGENT_LIFECYCLE_ENFORCEMENT.md)
-- [Security semantics](SECURITY_SEMANTICS.md)
-- [Six-point comparative evaluation protocol](SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md)
-- [Seven-requirements status](SEVEN_REQUIREMENTS_STATUS.md)
+Supplementary evaluation and historical research documents remain in the repository for traceability. They are not required to install, run or understand the working prototype.
