@@ -18,15 +18,23 @@ AUDIENCE = "api://paca-runtime"
 
 
 class FakeJWKClient:
-    def __init__(self, keys: dict[str, object]) -> None:
+    def __init__(
+        self,
+        keys: dict[str, object],
+        algorithms: dict[str, str] | None = None,
+    ) -> None:
         self.keys = keys
+        self.algorithms = algorithms or {}
 
     def get_signing_key_from_jwt(self, token: str) -> SimpleNamespace:
         header = jwt.get_unverified_header(token)
         key_id = header.get("kid")
         if key_id not in self.keys:
             raise RuntimeError("unknown signing key")
-        return SimpleNamespace(key=self.keys[key_id])
+        return SimpleNamespace(
+            key=self.keys[key_id],
+            algorithm_name=self.algorithms.get(key_id, "RS256"),
+        )
 
 
 @pytest.fixture
@@ -331,3 +339,20 @@ def test_rejects_malformed_token_identifier(verifier, rsa_keys):
     token = make_token(private_key, claims={"jti": ["not", "a", "string"]})
     with pytest.raises(OIDCIdentityVerificationError):
         verifier.verify_access_token(token)
+
+
+def test_rejects_jwk_algorithm_mismatch(rsa_keys):
+    private_key, public_key = rsa_keys
+    verifier = OIDCWorkloadIdentityVerifier(
+        issuer=ISSUER,
+        audience=AUDIENCE,
+        jwks_url="https://identity.example.test/tenant/keys",
+        tenant_claim="tid",
+        workload_claim="azp",
+        jwks_client=FakeJWKClient(
+            {"key-1": public_key},
+            algorithms={"key-1": "RS512"},
+        ),
+    )
+    with pytest.raises(OIDCIdentityVerificationError):
+        verifier.verify_access_token(make_token(private_key))
