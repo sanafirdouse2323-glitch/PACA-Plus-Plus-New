@@ -275,6 +275,34 @@ def test_pre_commit_check_denial_prevents_fenced_resource_write(tmp_path):
     assert _stored_resource(env["registry"]) is None
 
 
+def test_async_pre_commit_check_denial_prevents_fenced_resource_write(
+    tmp_path,
+):
+    env = _environment(tmp_path)
+    checks = []
+
+    def reject_before_commit():
+        checks.append("checked")
+        raise MemoryAccessDenied("async framework request changed before commit")
+
+    async def run():
+        with pytest.raises(
+            MemoryAccessDenied,
+            match="async framework request changed",
+        ):
+            await env["runtime"].aexecute_effect(
+                env["signed"].token,
+                env["request"],
+                env["executor"],
+                pre_commit_check=reject_before_commit,
+            )
+
+    asyncio.run(run())
+
+    assert checks == ["checked"]
+    assert _stored_resource(env["registry"]) is None
+
+
 def test_real_langchain_agent_commits_through_paca_resource_fence(tmp_path):
     pytest.importorskip("langgraph")
     pytest.importorskip("langchain")
