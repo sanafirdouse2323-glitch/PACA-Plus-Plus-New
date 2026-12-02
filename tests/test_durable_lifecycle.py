@@ -219,6 +219,78 @@ def test_durable_lineage_survives_restart_and_object_versions_are_immutable(tmp_
         restarted.add(conflicting)
 
 
+def test_memory_values_provenance_and_authority_survive_full_store_reopen(
+    tmp_path,
+):
+    env = _environment(tmp_path)
+    value = {"body": "durable memory value"}
+    original = _ingest_argument(
+        env,
+        value,
+        object_id="mem/restart-record",
+    )
+    token = env["root"].token
+    authority_id = env["issuer"].verify(token).capability.cap_id
+    usage_before_restart = env["registry"].usage(authority_id)
+
+    restarted_registry = SQLiteAuthorityRegistry(
+        tmp_path / "authority.sqlite3",
+        clock=env["clock"],
+    )
+    restarted_issuer = HMACCapabilityAuthority(
+        restarted_registry,
+        issuer_id="paca-test-issuer",
+        key_id="test-key-1",
+        key=b"K" * 32,
+        audience="paca-test-runtime",
+        identity_verifier=lambda principal, tenant: (
+            (
+                principal,
+                tenant,
+            )
+            == ("agent-a", "acme")
+        ),
+        task_context_verifier=lambda principal, tenant, task_id, purpose: (
+            (
+                principal,
+                tenant,
+                task_id,
+                purpose,
+            )
+            == ("agent-a", "acme", "task-1", "prepare-report")
+        ),
+        clock=env["clock"],
+    )
+    restarted_repository = SQLiteProvenanceRepository(tmp_path / "lineage.sqlite3")
+    restarted_values = SQLiteMemoryValueStore(tmp_path / "memory-values.sqlite3")
+    restarted_memory = TrustedMemoryAdapter(
+        restarted_repository,
+        restarted_values,
+        restarted_issuer,
+        authorize=lambda _context, _node: True,
+        clock=env["clock"],
+    )
+
+    verified_after_restart = restarted_issuer.verify(token).capability
+    assert verified_after_restart.cap_id == authority_id
+    assert restarted_registry.usage(authority_id) == usage_before_restart
+
+    recovered = restarted_memory.read(
+        "mem/restart-record",
+        "v1",
+        purpose="prepare-report",
+        capability_token=token,
+    )
+
+    assert recovered.value == value
+    assert recovered.label == original.label
+    assert recovered.lineage_refs == original.lineage_refs
+    assert restarted_registry.usage(authority_id) == (
+        usage_before_restart[0] + 1,
+        usage_before_restart[1],
+    )
+
+
 def test_durable_repository_rejects_missing_parent_without_partial_write(tmp_path):
     repo = SQLiteProvenanceRepository(tmp_path / "lineage.sqlite3")
     child = LineageNode(
