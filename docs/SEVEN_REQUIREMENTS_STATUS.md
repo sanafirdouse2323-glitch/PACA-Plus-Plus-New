@@ -9,7 +9,7 @@
 
 **Assessment scope:** The seven requirement classifications, detailed implementation descriptions and historical evidence below remain frozen at the 28 November `5cd0936` baseline and at the exact commits/runs cited. They are not a post-PR #64 re-assessment of the whole repository. PR #64 changes provider module organization and compatibility structure, but does not change the requirement conclusions about provider identity, remote commits or complete mediation.
 
-**Current-main cross-check (30 November 2026):** PR #72 is now merged and adds an optional typed-plan request-binding gate plus a deterministic local pre-commit revocation demonstration. Main CI #1178 and release validation #950 pass. These changes do not satisfy the seven deployment/security requirements by themselves: complete mediation, provider-side commit enforcement, production identity/key custody, distributed consistency, matched live-agent evaluation and independent review remain open. This note does not revise the frozen requirement ratings above; use [the current prototype status matrix](RESEARCH_PROTOTYPE_STATUS.md) for the latest implementation/evidence view.
+**Current-main cross-check (30 November 2026):** PR #72 is now merged and adds an optional typed-plan request-binding gate plus a deterministic local pre-commit revocation demonstration. Main CI #1178 and release validation #950 pass. These changes do not satisfy the seven deployment/security requirements by themselves: complete mediation, provider-side commit enforcement, production identity/key custody, distributed consistency, matched live-agent evaluation and independent review remain open. This note does not revise the frozen requirement ratings above; use [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md) for the current implementation/evidence view.
 
 This status record carries forward the earlier PR #49 assessment and includes the PR #59 lifecycle-session checks. PR #49 hardened release/replay controls; PR #59 added active-session checks to runtime delegation and message send/receive operations when lifecycle security is configured. Neither change establishes complete mediation or production certification. Historical evidence remains tied to its original commit and test configuration.
 
@@ -148,7 +148,5 @@ Before describing PACA++ as comprehensively effective or production-ready:
    success and uncertainty.
 6. Commission an independent adversarial evaluation after a frozen candidate build.
 
-Until these gates are met, report the project as a research prototype with meaningful
-selected-path controls—not as universal agent security, complete mediation or a
-production security product.
+Until these gates are met, report the project as an enterprise AI-agent security system under active development with meaningful selected-path controls—not as universal agent security, complete mediation or a production security product.
 
