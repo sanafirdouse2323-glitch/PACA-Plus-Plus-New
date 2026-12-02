@@ -23,12 +23,15 @@ This document is the current product-readiness authority. Historical research/ev
 | Deployment and isolation | Install profiles, Docker build, Linux AF_UNIX broker with peer-credential checks, optional worker isolation | No complete hardened reference deployment, remote broker, managed secret/key service, enforced egress policy, host attestation or independent escape/bypass evaluation. The containerised FastAPI decision API is a reference/demo service, not a protected effect-execution service. |
 | Security assurance | Python 3.10–3.13 CI, Ruff, security-profile contracts, broker UID tests, framework/database integration, package builds and bounded TLA+ models | Live AgentDojo model benchmark is credential-gated and has been skipped. Bounded models do not prove Python refinement. No independent external red-team or security certification is established. |
 | Repository governance and release | CI/release workflows include validation and fail-closed publication checks | The live main branch was observed unprotected on 2 December 2026; required checks were disabled and no repository rulesets were returned. Administrator action is required; see the repository security configuration document. |
+| Licensing and commercial use | Source-available PACA++ Academic and Non-Commercial License | Commercial use, hosting, distribution or incorporation requires prior written permission and a separate agreement including a royalty/revenue share. The license is not OSI-approved. Enterprise commercial deployment rights are not granted automatically and must be resolved before commercial use. |
 
 ### Combined integration status
 
 PRs #81–#84 were integrated on branch `security/enterprise-integration-20261202` and submitted together as PR #85. The combined change adds durable-store reopen coverage, a real LangChain approved-plan test, the signed host-identity offline example and synchronous/asynchronous LangChain resource-fence integration.
 
-The source PRs passed their individual CI/release workflows. **The combined PR #85 CI and release validation must pass before the integrated changes are considered validated or merged into main.** A live AgentDojo benchmark skip is not a pass.
+PR #85 merged into `main` on 2 December 2026 at `7fe352fe4dd49e42d1edaca8de68dcd1ee3af0a8`. Its exact-head CI run [46897507175](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46897507175) and release-validation run [46897507058](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46897507058) passed. Post-merge `main` CI [46898015002](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46898015002) and release validation [46898015111](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46898015111) also passed. The Python 3.10–3.13 matrix, Ruff, security profiles, broker UID isolation, LangChain/LangGraph, PostgreSQL checkpoint, AgentDojo adapter, Docker build, wheel/sdist build and clean-install smoke tests passed. The credential-gated live AgentDojo model benchmark was skipped; no live-model result is claimed.
+
+These results validate the combined exercised code paths only. They do not prove complete mediation, enterprise identity federation, remote-provider commit protection, distributed recovery, production isolation or independent security assurance.
 
 ## 2. Enterprise completion gates
 
@@ -90,6 +93,11 @@ The system should not be declared enterprise-ready until the following gates are
     - Apply and independently verify required branch reviews/checks, protected release tags and environment approvals.
     - Ensure no single unreviewed workflow change can bypass release controls.
     - Keep the release governance variable disabled until the actual GitHub settings are verified.
+
+11. **Commercial rights and licensing**
+    - Resolve the source-available non-commercial license before any commercial enterprise use, hosting, distribution or product integration.
+    - Obtain written permission and the required separate commercial agreement from the actual copyright holder(s); verify contributor ownership and third-party dependency/material licenses.
+    - Do not assume repository ownership or enterprise product direction grants commercial-use rights.
 
 ## 3. Completion and claim rules
 
