@@ -17,7 +17,7 @@
 
 **Assessment date:** 28 November 2026  
 **Project:** `PACA-Plus-Plus-New`  
-**Current status:** Research prototype. It is not production-ready.  
+**Historical assessment note:** The dated analysis below records the implementation and evidence snapshot as of 28 November 2026; it does not define the current software identity, scope or completion criteria. See the [current README](../README.md) and [prototype implementation status](PROTOTYPE_STATUS.md).  
 **Lifecycle behavior baseline (PR #59):** `c45732707cbfccf44bc4903300250f21184aa128`  
 **Repository snapshot reviewed:** `5cd0936710809108a661e81a5b1798049a6a26a3`; a later commit extracted the message codec without an intended behavior change.  
 **Merged change:** [PR #59 — Bind agent communication and delegation to lifecycle sessions](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/pull/59)
@@ -171,7 +171,7 @@ PACA++ New is a working AI-agent security prototype with a deterministic local e
 
 ## 10. Related project documentation
 
-- [README and implementation map](../README.md#what-is-implemented)
+- [README and implementation map](../README.md#prototype-components)
 - [Lifecycle enforcement and its boundaries](AGENT_LIFECYCLE_ENFORCEMENT.md)
 - [Phase A audit and threat model](LIFECYCLE_PHASE_A_BASELINE_AUDIT.md)
 - [AgentDojo pilot profile](PHASE_A_AGENTDOJO_PILOT_PROFILE.md)
