@@ -3414,7 +3414,7 @@ def test_real_langchain_agent_routes_approved_tool_call_through_paca(tmp_path):
     )
     from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
     from langchain_core.outputs import ChatGeneration, ChatResult
-    from langchain_core.tools import tool
+    from langchain_core.tools import StructuredTool
 
     from paca.integrations.langgraph import PACALangChainToolMiddleware
     from paca.lifecycle import (
@@ -3554,7 +3554,11 @@ def test_real_langchain_agent_routes_approved_tool_call_through_paca(tmp_path):
                 )
             return ChatResult(generations=[ChatGeneration(message=response)])
 
-    read_file = tool(read_file_impl, name="read_file")
+    read_file = StructuredTool.from_function(
+        read_file_impl,
+        name="read_file",
+        description="Read an approved public report",
+    )
     agent = create_agent(
         model=OneToolCallModel(responses=[]),
         tools=[read_file],
