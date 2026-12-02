@@ -107,7 +107,6 @@ The research title is broader than the current demonstrator by design. The PhD c
 
 - [Research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md)
 - [Research programme](AGENT_LIFECYCLE_SECURITY_RESEARCH.md)
-- [Research hypothesis validation plan](RESEARCH_HYPOTHESIS_VALIDATION.md)
 - [Prototype dossier](RESEARCH_PROTOTYPE_DOSSIER.md)
 - [Prototype runbook](RESEARCH_PROTOTYPE_RUNBOOK.md)
 - [Lifecycle enforcement boundaries](AGENT_LIFECYCLE_ENFORCEMENT.md)
