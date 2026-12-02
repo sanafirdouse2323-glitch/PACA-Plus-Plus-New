@@ -696,6 +696,30 @@ def _run_scenario(
 
     return {
         "scenario": scenario,
+        "host_identity": {
+            "issuer": IDENTITY_ISSUER,
+            "authentication_issuer": AUTHENTICATION_ISSUER,
+            "parent": {
+                "principal": parent_identity.principal,
+                "workload_id": parent_identity.workload_id,
+                "tenant": parent_identity.tenant,
+                "task_id": parent_identity.task_id,
+                "purpose": parent_identity.purpose,
+                "session_id": parent_identity.session_id,
+                "policy_epoch": parent_lineage.policy_epoch,
+                "signature_verified": True,
+            },
+            "worker": {
+                "principal": worker_identity.principal,
+                "workload_id": worker_identity.workload_id,
+                "tenant": worker_identity.tenant,
+                "task_id": worker_identity.task_id,
+                "purpose": worker_identity.purpose,
+                "session_id": worker_identity.session_id,
+                "policy_epoch": child_lineage.policy_epoch,
+                "signature_verified": True,
+            },
+        },
         "expected": (
             "deny-no-commit-after-revocation"
             if revoke_before_commit
@@ -751,7 +775,8 @@ def main() -> int:
                     "The plan is a deterministic typed-request fixture, not an LLM planning result.",
                     "The optional plan gate binds the exact approved PACA Request digest to its execution step; it does not inspect hidden model reasoning.",
                     "The connector identity and integrity labels are trusted host configuration.",
-                    "The example uses HMAC demonstration keys and a permissive memory metadata callback.",
+                    "The example uses HMAC capability/message demonstration keys and a permissive memory metadata callback.",
+                    "Parent and worker sessions are derived from signed Ed25519 identity-context fixtures; the ephemeral host key and deterministic credential digests do not provide real OIDC, workload attestation, key custody or rotation.",
                     "The SQLite resource is a local logical sink, not a real filesystem or remote provider.",
                     "The revocation case uses deterministic fault injection immediately before the registry transaction; it is not a distributed revocation-propagation experiment.",
                     "The runtime checks apply only to operations routed through the configured PACA adapters.",
