@@ -8,6 +8,8 @@ Run from the repository root after: python -m pip install -e ".[dev]"
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
+from datetime import datetime, timezone
 import hashlib
 import inspect
 import json
@@ -17,7 +19,15 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
 from paca.agent_runtime import PACAAgentRuntime
+from paca.contracts import (
+    MessageSigner,
+    MessageVerifier,
+    TrustedMessageKey,
+    validate_message,
+)
 from paca.authority_runtime import HMACCapabilityAuthority, SQLiteAuthorityRegistry
 from paca.durable import SQLiteProvenanceRepository
 from paca.lifecycle import (
@@ -40,10 +50,136 @@ from paca.runtime import Request, Tool
 
 TENANT = "demo-tenant"
 TASK_ID = "demo-lifecycle-task"
-PURPOSE = "prepare-research-report"
+PURPOSE = "prepare-report"
 RESOURCE = "/demo-tenant/reports/lifecycle-demo.txt"
-PARENT_PRINCIPAL = "research-agent"
+PARENT_PRINCIPAL = "coordinator-agent"
 CHILD_PRINCIPAL = "writer-agent"
+IDENTITY_ISSUER = "paca-demo-host-identity"
+IDENTITY_AUDIENCE = "paca-offline-demo"
+IDENTITY_KEY_ID = "paca-demo-host-key"
+AUTHENTICATION_ISSUER = "https://identity.example.test/"
+
+
+@dataclass(frozen=True)
+class _VerifiedHostIdentity:
+    """Identity claims accepted only after signature, scope and expiry checks."""
+
+    principal: str
+    workload_id: str
+    tenant: str
+    task_id: str
+    purpose: str
+    session_id: str
+    credential_digest: str
+
+
+def _format_timestamp(epoch_seconds: int) -> str:
+    return (
+        datetime.fromtimestamp(epoch_seconds, timezone.utc)
+        .replace(microsecond=0)
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
+
+
+def _sign_host_identity_context(
+    signer: MessageSigner,
+    *,
+    principal: str,
+    workload_id: str,
+    session_id: str,
+    now: int,
+    valid_for_seconds: int = 900,
+    authentication_subject_id: str | None = None,
+) -> dict[str, Any]:
+    """Create a deterministic host-identity assertion for the offline demo."""
+    subject_id = authentication_subject_id or principal
+    credential_digest = hashlib.sha256(
+        f"demo-workload-credential:{principal}:{workload_id}".encode("utf-8")
+    ).hexdigest()
+    timestamp = _format_timestamp(now)
+    return signer.sign(
+        {
+            "message_id": f"identity-{session_id}",
+            "message_type": "paca.identity-context.v1",
+            "contract_version": "1.0.0",
+            "created_at": timestamp,
+            "issuer": IDENTITY_ISSUER,
+            "audience": IDENTITY_AUDIENCE,
+            "subject": {"kind": "agent", "id": principal},
+            "workload": {"kind": "workload", "id": workload_id},
+            "tenant_id": TENANT,
+            "task_id": TASK_ID,
+            "purpose": PURPOSE,
+            "session_id": session_id,
+            "authentication": {
+                "method": "workload_identity",
+                "issuer": AUTHENTICATION_ISSUER,
+                "subject_id": subject_id,
+                "credential_digest": {
+                    "algorithm": "sha-256",
+                    "value": credential_digest,
+                },
+                "authenticated_at": timestamp,
+                "expires_at": _format_timestamp(now + valid_for_seconds),
+            },
+        }
+    )
+
+
+def _verify_host_identity_context(
+    message: dict[str, Any],
+    verifier: MessageVerifier,
+    *,
+    expected_workload_id: str,
+    expected_tenant: str,
+    now: int,
+) -> _VerifiedHostIdentity:
+    """Validate and authenticate a host assertion before creating a session."""
+    validate_message(message)
+    verified = verifier.verify(message)
+    if verified.message_type != "paca.identity-context.v1":
+        raise ValueError("host identity message has an unexpected type")
+
+    subject = message["subject"]
+    workload = message["workload"]
+    authentication = message["authentication"]
+    if subject["kind"] != "agent" or workload["kind"] != "workload":
+        raise ValueError("host identity subject/workload kinds are not permitted")
+    if authentication["subject_id"] != subject["id"]:
+        raise ValueError("authenticated subject does not match the identity subject")
+    if workload["id"] != expected_workload_id:
+        raise ValueError("host identity workload does not match the trusted host binding")
+    if message["tenant_id"] != expected_tenant:
+        raise ValueError("host identity tenant is outside the trusted host scope")
+    if authentication["issuer"] != AUTHENTICATION_ISSUER:
+        raise ValueError("host identity authentication issuer is not trusted")
+
+    def parse_timestamp(value: str) -> datetime:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ValueError("host identity timestamps must include a timezone")
+        return parsed.astimezone(timezone.utc)
+
+    authenticated_at = parse_timestamp(authentication["authenticated_at"])
+    expires_at = parse_timestamp(authentication["expires_at"])
+    current_time = datetime.fromtimestamp(now, timezone.utc)
+    if authenticated_at > current_time:
+        raise ValueError("host identity authentication time is in the future")
+    if expires_at <= authenticated_at:
+        raise ValueError("host identity expiry must follow authentication")
+    if expires_at <= current_time:
+        raise ValueError("host identity context has expired")
+
+    return _VerifiedHostIdentity(
+        principal=subject["id"],
+        workload_id=workload["id"],
+        tenant=message["tenant_id"],
+        task_id=message["task_id"],
+        purpose=message["purpose"],
+        session_id=message["session_id"],
+        credential_digest=authentication["credential_digest"]["value"],
+    )
 
 
 def _event_rows(controller: LifecycleSecurityController) -> list[dict[str, Any]]:
