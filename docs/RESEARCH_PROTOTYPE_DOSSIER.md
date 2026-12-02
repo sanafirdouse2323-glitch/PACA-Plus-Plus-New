@@ -1,8 +1,8 @@
-# PACA++ New: PhD research prototype
+# PACA++ New: supplementary PhD research dossier
 
 **Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
 
-**Earlier runtime-control update — 30 November 2026:** PR #72 is merged into `main` as `a8f9d1c4f32bad20032556fa35029794ce79d32e`. It adds an optional fail-closed typed-plan approval gate that binds approved step identifiers to exact request digests, plus a third deterministic local SQLite case that revokes delegated authority immediately before the resource commit. The gate does not enforce execution order or dependencies, prove plan completeness, inspect model reasoning or prevent calls outside configured PACA paths. PR #72 code-bearing CI #1174 and release validation #946 passed; post-merge `main` CI #1178 and release validation #950 also passed. The real-model AgentDojo benchmark remained skipped, so this is not a live-LLM comparative result or a production-readiness claim. See the [current prototype status matrix](RESEARCH_PROTOTYPE_STATUS.md) and [runbook](RESEARCH_PROTOTYPE_RUNBOOK.md). The dated assessment below remains a historical snapshot.
+**Earlier runtime-control update — 30 November 2026:** PR #72 is merged into `main` as `a8f9d1c4f32bad20032556fa35029794ce79d32e`. It adds an optional fail-closed typed-plan approval gate that binds approved step identifiers to exact request digests, plus a third deterministic local SQLite case that revokes delegated authority immediately before the resource commit. The gate does not enforce execution order or dependencies, prove plan completeness, inspect model reasoning or prevent calls outside configured PACA paths. PR #72 code-bearing CI #1174 and release validation #946 passed; post-merge `main` CI #1178 and release validation #950 also passed. The real-model AgentDojo benchmark remained skipped, so this is not a live-LLM comparative result or a production-readiness claim. See [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md) for the current product assessment and the [offline lifecycle runbook](RESEARCH_PROTOTYPE_RUNBOOK.md) for the bounded local demonstration. The dated assessment below remains a historical snapshot.
 
 **Documentation update — 1 December 2026:** PR #75 merged as `69e6b9007a107d8320d37dd87f43110c4488b38d` and added the machine-readable OWASP/MITRE/NIST research crosswalk plus registry/source consistency tests. It changes documentation and validation only; it does not change runtime enforcement or complete the live-agent evaluation.
 
@@ -15,12 +15,12 @@
 
 **Assessment date:** 28 November 2026  
 **Project:** `PACA-Plus-Plus-New`  
-**Current status:** Research prototype. It is not production-ready.  
+**Historical status at this snapshot:** Research prototype; not production-ready. This dated assessment is supplementary PhD material, not the current product definition. See [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md) for the current enterprise AI-agent security-system scope and production gates.  
 **Lifecycle behavior baseline (PR #59):** `c45732707cbfccf44bc4903300250f21184aa128`  
 **Repository snapshot reviewed:** `5cd0936710809108a661e81a5b1798049a6a26a3`; a later commit extracted the message codec without an intended behavior change.  
 **Merged change:** [PR #59 — Bind agent communication and delegation to lifecycle sessions](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/pull/59)
 
-This document describes `PACA-Plus-Plus-New` only. The separate `PACA-Plus-Plus` enterprise gateway is a different project, with a different codebase and evidence. The two should not be confused.
+This dossier concerns `PACA-Plus-Plus-New` only. It does not transfer code, deployment claims or security evidence from another similarly named repository.
 
 ## 1. The research problem
 
