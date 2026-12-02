@@ -339,15 +339,9 @@ class OIDCWorkloadIdentityVerifier:
                     "OIDC token contains an untrusted key or critical header"
                 )
             token_type = header.get("typ")
-            accepted_type = (
-                isinstance(token_type, str)
-                and (
-                    token_type.lower() == self.STRICT_TOKEN_TYPE
-                    or (
-                        self.allow_legacy_jwt_type
-                        and token_type.lower() == "jwt"
-                    )
-                )
+            accepted_type = isinstance(token_type, str) and (
+                token_type.lower() == self.STRICT_TOKEN_TYPE
+                or (self.allow_legacy_jwt_type and token_type.lower() == "jwt")
             )
             if not accepted_type:
                 raise OIDCIdentityVerificationError(
@@ -355,9 +349,9 @@ class OIDCWorkloadIdentityVerifier:
                     "requires explicit configuration"
                 )
 
-            signing_key = self._get_jwks_client(
-                jwt_module
-            ).get_signing_key_from_jwt(token)
+            signing_key = self._get_jwks_client(jwt_module).get_signing_key_from_jwt(
+                token
+            )
             public_key = getattr(signing_key, "key", None)
             jwk_algorithm = getattr(signing_key, "algorithm_name", None)
             if public_key is None or jwk_algorithm != algorithm:
@@ -382,9 +376,7 @@ class OIDCWorkloadIdentityVerifier:
                 },
             )
             if not isinstance(claims, dict):
-                raise OIDCIdentityVerificationError(
-                    "OIDC token claims are invalid"
-                )
+                raise OIDCIdentityVerificationError("OIDC token claims are invalid")
             principal = self._required_string(claims, "sub", label="subject")
             tenant_id = self._required_string(claims, self.tenant_claim, label="tenant")
             workload_id = self._required_string(
