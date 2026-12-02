@@ -236,6 +236,73 @@ def _run_scenario(
     state_dir = root / scenario
     state_dir.mkdir(parents=True, exist_ok=True)
 
+    identity_private_key = Ed25519PrivateKey.generate()
+    identity_signer = MessageSigner(
+        key_id=IDENTITY_KEY_ID,
+        issuer=IDENTITY_ISSUER,
+        audiences=frozenset({IDENTITY_AUDIENCE}),
+        private_key=identity_private_key,
+    )
+    identity_verifier = MessageVerifier(
+        {
+            IDENTITY_KEY_ID: TrustedMessageKey(
+                public_key=identity_private_key.public_key(),
+                issuer=IDENTITY_ISSUER,
+                audiences=frozenset({IDENTITY_AUDIENCE}),
+                message_types=frozenset({"paca.identity-context.v1"}),
+            )
+        }
+    )
+    parent_workload_id = f"{scenario}-parent-workload"
+    worker_workload_id = f"{scenario}-worker-workload"
+    parent_identity = _verify_host_identity_context(
+        _sign_host_identity_context(
+            identity_signer,
+            principal=PARENT_PRINCIPAL,
+            workload_id=parent_workload_id,
+            session_id=f"{scenario}-sender-session",
+            now=clock(),
+        ),
+        identity_verifier,
+        expected_workload_id=parent_workload_id,
+        expected_tenant=TENANT,
+        now=clock(),
+    )
+    worker_identity = _verify_host_identity_context(
+        _sign_host_identity_context(
+            identity_signer,
+            principal=CHILD_PRINCIPAL,
+            workload_id=worker_workload_id,
+            session_id=f"{scenario}-worker-session",
+            now=clock(),
+        ),
+        identity_verifier,
+        expected_workload_id=worker_workload_id,
+        expected_tenant=TENANT,
+        now=clock(),
+    )
+    verified_identities = {
+        parent_identity.principal: parent_identity,
+        worker_identity.principal: worker_identity,
+    }
+
+    def verify_identity(principal: str, tenant: str) -> bool:
+        identity = verified_identities.get(principal)
+        return identity is not None and identity.tenant == tenant
+
+    def verify_task_context(
+        principal: str,
+        tenant: str,
+        task_id: str,
+        purpose: str,
+    ) -> bool:
+        identity = verified_identities.get(principal)
+        return identity is not None and (
+            identity.tenant,
+            identity.task_id,
+            identity.purpose,
+        ) == (tenant, task_id, purpose)
+
     registry = SQLiteAuthorityRegistry(state_dir / "authority.sqlite3", clock=clock)
     authority = HMACCapabilityAuthority(
         registry,
@@ -243,15 +310,8 @@ def _run_scenario(
         key_id="paca-offline-demo-key",
         key=b"DEMO-ONLY-KEY-MATERIAL-DO-NOT-DEPLOY-0001",
         audience="paca-offline-demo",
-        identity_verifier=lambda principal, tenant: bool(
-            principal and tenant == TENANT
-        ),
-        task_context_verifier=lambda principal, tenant, task_id, purpose: (
-            principal in {PARENT_PRINCIPAL, CHILD_PRINCIPAL}
-            and tenant == TENANT
-            and task_id == TASK_ID
-            and purpose == PURPOSE
-        ),
+        identity_verifier=verify_identity,
+        task_context_verifier=verify_task_context,
         clock=clock,
     )
 
@@ -285,16 +345,16 @@ def _run_scenario(
         implementation_digest=executor_digest,
     )
     parent = authority.issue(
-        principal=PARENT_PRINCIPAL,
-        tenant=TENANT,
-        task_id=TASK_ID,
-        purpose=PURPOSE,
+        principal=parent_identity.principal,
+        tenant=parent_identity.tenant,
+        task_id=parent_identity.task_id,
+        purpose=parent_identity.purpose,
         grants={
             "mem_read": ("mem/*",),
             "mem_write": ("mem/*",),
-            "delegate": (CHILD_PRINCIPAL,),
-            "send_agent_message": (CHILD_PRINCIPAL,),
-            "receive_agent_message": (PARENT_PRINCIPAL,),
+            "delegate": (worker_identity.principal,),
+            "send_agent_message": (worker_identity.principal,),
+            "receive_agent_message": (parent_identity.principal,),
             "write_file": ("/demo-tenant/*",),
         },
         expires_at=2_000,
