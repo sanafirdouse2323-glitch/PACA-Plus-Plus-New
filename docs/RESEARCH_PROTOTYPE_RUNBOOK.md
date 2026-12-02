@@ -1,11 +1,11 @@
-# PACA++ New: research prototype runbook
+# PACA++ New: offline lifecycle demonstration runbook
 
 **Project:** `PACA-Plus-Plus-New`  
-**Purpose:** Reproducible PhD-application demonstrator for selected lifecycle authorisation properties  
-**Status:** Deterministic local research prototype; not production software  
+**Purpose:** Reproducible local demonstration of selected lifecycle authorisation and resource-commit controls  
+**Status:** Deterministic local demonstration; not an enterprise deployment guide or production security assurance  
 **Definitive PhD research title:** *Continuous Authorisation and Usage Control Across LLM-Agent Lifecycles: Mechanisms for Memory, Planning, Tool Use, Communication, and Action Execution.*
 
-This runbook supplements the dated [research prototype dossier](RESEARCH_PROTOTYPE_DOSSIER.md). It describes the current four-case offline example. It must not be read as evidence of live-LLM effectiveness, universal lifecycle mediation or production readiness.
+This runbook documents the local four-case demonstration only. It is supplementary to the enterprise AI-agent security system and must not be read as evidence of live-LLM effectiveness, universal lifecycle mediation or production readiness.
 
 ## 1. Research question demonstrated
 
