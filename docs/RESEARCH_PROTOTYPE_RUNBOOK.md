@@ -64,7 +64,7 @@ The revocation case is especially useful for PhD discussion because it distingui
 
 ## 6. How to present this in a PhD application
 
-Describe this as an **implemented research prototype and reproducible local experiment**, not as a solved security framework. A defensible summary is:
+Describe this as an **implemented local lifecycle demonstration**, not as a solved or production-ready security framework. A defensible summary is:
 
 > I developed a deterministic prototype that connects provenance-aware memory, capability attenuation, inter-agent messaging, lifecycle-session checks and a local resource-side commit fence. Its evaluation includes trusted and untrusted input controls and a controlled pre-commit revocation case. The latter tests whether a stale, previously issued permit can still cause a protected local effect after the delegated authority is revoked. The prototype currently establishes this property only for the selected local SQLite path; live-agent behaviour, distributed revocation, remote-provider commits and complete lifecycle mediation remain open evaluation questions.
 
