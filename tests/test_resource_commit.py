@@ -255,6 +255,131 @@ def test_resource_write_and_effect_budget_commit_in_one_authority_transaction(tm
     assert env["registry"].task_usage("acme", "task-fence")[0] == 5
 
 
+def test_pre_commit_check_denial_prevents_fenced_resource_write(tmp_path):
+    env = _environment(tmp_path)
+    checks = []
+
+    def reject_before_commit():
+        checks.append("checked")
+        raise MemoryAccessDenied("framework request changed before commit")
+
+    with pytest.raises(MemoryAccessDenied, match="framework request changed"):
+        env["runtime"].execute_effect(
+            env["signed"].token,
+            env["request"],
+            env["executor"],
+            pre_commit_check=reject_before_commit,
+        )
+
+    assert checks == ["checked"]
+    assert _stored_resource(env["registry"]) is None
+
+
+def test_real_langchain_agent_commits_through_paca_resource_fence(tmp_path):
+    pytest.importorskip("langgraph")
+    pytest.importorskip("langchain")
+
+    from langchain.agents import create_agent
+    from langchain_core.language_models.fake_chat_models import (
+        FakeMessagesListChatModel,
+    )
+    from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
+    from langchain_core.outputs import ChatGeneration, ChatResult
+    from langchain_core.tools import StructuredTool
+
+    from paca.integrations.langgraph import PACALangChainToolMiddleware
+
+    env = _environment(tmp_path)
+    expected_path = env["request"].args["path"].value
+    expected_content = env["request"].args["content"].value
+    handler_calls = []
+
+    def write_file_impl(path: str, content: str) -> str:
+        """A placeholder handler that must not run in fenced commit mode."""
+        handler_calls.append((path, content))
+        return "unfenced handler executed"
+
+    write_file = StructuredTool.from_function(
+        write_file_impl,
+        name="write_file",
+        description="Commit an approved report to the local workspace",
+    )
+
+    def request_factory(request):
+        arguments = request.tool_call["args"]
+        if arguments != {
+            "path": expected_path,
+            "content": expected_content,
+        }:
+            raise MemoryAccessDenied(
+                "framework tool arguments do not match the trusted PACA request"
+            )
+        return env["request"]
+
+    middleware = PACALangChainToolMiddleware(
+        env["runtime"],
+        capability_token_provider=lambda _request: env["signed"].token,
+        tool_manifest_provider=lambda _tool: env["tool"],
+        request_factory=request_factory,
+        resource_commit_executor=env["executor"],
+    )
+
+    class OneFencedWriteModel(FakeMessagesListChatModel):
+        def bind_tools(self, tools, **kwargs):
+            return self
+
+        def _generate(
+            self,
+            messages: list[BaseMessage],
+            stop: list[str] | None = None,
+            run_manager=None,
+            **kwargs,
+        ) -> ChatResult:
+            if any(isinstance(message, ToolMessage) for message in messages):
+                response = AIMessage(content="The report commit completed.")
+            else:
+                response = AIMessage(
+                    content="",
+                    tool_calls=[
+                        {
+                            "id": "fenced-write-1",
+                            "name": "write_file",
+                            "args": {
+                                "path": expected_path,
+                                "content": expected_content,
+                            },
+                        }
+                    ],
+                )
+            return ChatResult(generations=[ChatGeneration(message=response)])
+
+    agent = create_agent(
+        model=OneFencedWriteModel(responses=[]),
+        tools=[write_file],
+        middleware=[middleware],
+        system_prompt="Use write_file to commit the approved report.",
+    )
+    result = agent.invoke(
+        {"messages": [{"role": "user", "content": "Commit the approved report."}]}
+    )
+
+    assert handler_calls == []
+    stored = _stored_resource(env["registry"])
+    assert stored is not None
+    assert json.loads(stored[0]) == {"content": expected_content}
+    assert stored[2] == 1
+    tool_messages = [
+        message
+        for message in result["messages"]
+        if isinstance(message, ToolMessage)
+    ]
+    assert len(tool_messages) == 1
+    receipt = json.loads(tool_messages[0].content)
+    assert receipt["status"] == "committed"
+    assert receipt["resource"] == expected_path
+    assert receipt["version"] == 1
+
+
 def test_strict_ed25519_runtime_rejects_non_public_only_or_mismatched_verifier(
     tmp_path,
 ):
