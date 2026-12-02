@@ -30,7 +30,7 @@ The granular extras (`crypto`, `protocol`, `postgres`, `providers`, `api`, `agen
 
 - **PostgreSQL** is a separately provisioned database, not installed by pip. A single-primary authority registry is not multi-primary distributed consensus or cross-store atomicity.
 - **Docker** is an external daemon/CLI and deployment trust boundary, not a Python package in these extras. Worker isolation is opt-in and must be tested against direct bypass paths.
-- **Linux AF_UNIX broker** requires suitable OS users, permissions and peer-credential support; installing Extended does not launch or connect a broker.
+- **Linux AF_UNIX broker** requires suitable OS users, permissions and peer-credential support. The base package exposes the `paca-broker` service runner, which loads a trusted installed factory from the `paca.broker.factories` entry-point group; no default factory is shipped. The systemd example is local-only and still requires deployment-specific mediators, key rings, stores and peer bindings. Installing Extended does not launch or connect a broker.
 - **FastAPI** provides a decision demonstration, not an authenticated production authorization gateway.
 - **AgentDojo** adapter tests and dry runs do not establish live-agent attack resistance. Live experiments need a separately configured protected model credential and pre-registered matched baselines.
 - **TLA+/TLC** and any required Java runtime must be installed separately for formal model checking. Bounded TLC model checking does not prove deployed Python code secure.
