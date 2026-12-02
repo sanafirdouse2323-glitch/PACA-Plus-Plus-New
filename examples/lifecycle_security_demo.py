@@ -95,7 +95,7 @@ def _sign_host_identity_context(
     """Create a deterministic host-identity assertion for the offline demo."""
     subject_id = authentication_subject_id or principal
     credential_digest = hashlib.sha256(
-        f"demo-workload-credential:{principal}:{workload_id}".encode("utf-8")
+        f"demo-workload-credential:{principal}:{workload_id}".encode()
     ).hexdigest()
     timestamp = _format_timestamp(now)
     return signer.sign(
