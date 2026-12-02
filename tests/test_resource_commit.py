@@ -8,6 +8,7 @@ import sqlite3
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 import pytest
 from cryptography.hazmat.primitives import serialization
@@ -302,6 +303,71 @@ def test_async_pre_commit_check_denial_prevents_fenced_resource_write(
     assert checks == ["checked"]
     assert _stored_resource(env["registry"]) is None
 
+
+
+
+def _fenced_middleware_request_with_id(env, tool_call_id):
+    pytest.importorskip("langgraph")
+    pytest.importorskip("langchain")
+
+    from langchain_core.tools import StructuredTool
+
+    from paca.integrations.langgraph import PACALangChainToolMiddleware
+
+    def write_file_impl(path: str, content: str) -> str:
+        """Placeholder handler; fenced mode must never invoke this function."""
+        return "unfenced handler executed"
+
+    write_file = StructuredTool.from_function(
+        write_file_impl,
+        name="write_file",
+        description="Commit an approved report",
+    )
+    middleware = PACALangChainToolMiddleware(
+        env["runtime"],
+        capability_token_provider=lambda _request: env["signed"].token,
+        tool_manifest_provider=lambda _tool: env["tool"],
+        request_factory=lambda _request: env["request"],
+        resource_commit_executor=env["executor"],
+    )
+    request = SimpleNamespace(
+        tool_call={
+            "id": tool_call_id,
+            "name": "write_file",
+            "args": {
+                "path": env["request"].args["path"].value,
+                "content": env["request"].args["content"].value,
+            },
+        },
+        tool=write_file,
+        state={},
+    )
+    return middleware, request
+
+
+def test_fenced_langchain_rejects_missing_tool_call_id_before_sync_commit(tmp_path):
+    env = _environment(tmp_path)
+    middleware, request = _fenced_middleware_request_with_id(env, None)
+
+    with pytest.raises(MemoryAccessDenied, match="call identifier"):
+        middleware.wrap_tool_call(request, lambda _request: "must not run")
+
+    assert _stored_resource(env["registry"]) is None
+
+
+def test_fenced_langchain_rejects_missing_tool_call_id_before_async_commit(tmp_path):
+    env = _environment(tmp_path)
+    middleware, request = _fenced_middleware_request_with_id(env, None)
+
+    async def run():
+        with pytest.raises(MemoryAccessDenied, match="call identifier"):
+            await middleware.awrap_tool_call(
+                request,
+                lambda _request: "must not run",
+            )
+
+    asyncio.run(run())
+    assert _stored_resource(env["registry"]) is None
 
 def _build_fenced_langchain_agent(env):
     pytest.importorskip("langgraph")
