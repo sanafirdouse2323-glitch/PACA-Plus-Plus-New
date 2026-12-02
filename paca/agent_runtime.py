@@ -690,6 +690,7 @@ class PACAAgentRuntime:
             issued,
             accesses,
         )
+        self._run_pre_commit_check(pre_commit_check)
         if self.require_resource_commit_fence:
             permit = self._issue_effect_commit_permit(
                 capability_token,
