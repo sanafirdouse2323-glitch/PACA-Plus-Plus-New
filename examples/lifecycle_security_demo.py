@@ -389,11 +389,11 @@ def _run_scenario(
     if parent_lineage is None:
         raise RuntimeError("demo issuer did not return immutable authority lineage")
     sender_lifecycle.start_session(
-        session_id=f"{scenario}-sender-session",
-        principal=PARENT_PRINCIPAL,
-        tenant=TENANT,
-        task_id=TASK_ID,
-        purpose=PURPOSE,
+        session_id=parent_identity.session_id,
+        principal=parent_identity.principal,
+        tenant=parent_identity.tenant,
+        task_id=parent_identity.task_id,
+        purpose=parent_identity.purpose,
         policy_epoch=parent_lineage.policy_epoch,
     )
     sender_runtime = PACAAgentRuntime(
@@ -504,10 +504,10 @@ def _run_scenario(
 
     child = sender_runtime.delegate(
         parent.token,
-        principal=CHILD_PRINCIPAL,
+        principal=worker_identity.principal,
         grants={
             "mem_read": ("mem/*",),
-            "receive_agent_message": (PARENT_PRINCIPAL,),
+            "receive_agent_message": (parent_identity.principal,),
             "write_file": ("/demo-tenant/*",),
         },
         expires_at=1_800,
@@ -519,13 +519,13 @@ def _run_scenario(
         plan["target"],
         object_id=f"mem/{scenario}-workspace-path",
         version_id="v1",
-        purpose=PURPOSE,
+        purpose=parent_identity.purpose,
         capability_token=parent.token,
     )
     envelope = sender_runtime.send_message(
         message_payload,
-        sender=PARENT_PRINCIPAL,
-        recipient=CHILD_PRINCIPAL,
+        sender=parent_identity.principal,
+        recipient=worker_identity.principal,
         capability_token=parent.token,
     )
 
@@ -541,11 +541,11 @@ def _run_scenario(
         clock=clock,
     )
     worker_lifecycle.start_session(
-        session_id=f"{scenario}-worker-session",
-        principal=CHILD_PRINCIPAL,
-        tenant=TENANT,
-        task_id=TASK_ID,
-        purpose=PURPOSE,
+        session_id=worker_identity.session_id,
+        principal=worker_identity.principal,
+        tenant=worker_identity.tenant,
+        task_id=worker_identity.task_id,
+        purpose=worker_identity.purpose,
         policy_epoch=child_lineage.policy_epoch,
     )
     worker_runtime = PACAAgentRuntime(
