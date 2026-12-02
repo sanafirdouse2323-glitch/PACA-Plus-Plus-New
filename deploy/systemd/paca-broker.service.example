@@ -13,6 +13,7 @@ StateDirectoryMode=0700
 UMask=0077
 ExecStart=/opt/paca/venv/bin/paca-broker --factory acme_paca_broker
 Restart=on-failure
+RestartPreventExitStatus=2
 RestartSec=2
 KillSignal=SIGTERM
 TimeoutStopSec=15
