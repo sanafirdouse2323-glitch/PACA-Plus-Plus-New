@@ -30,7 +30,7 @@ This is a systems-security problem. Model alignment, prompt wording and injectio
 
 ## 2. What the current repository actually contains
 
-The code on `main` is a substantial but partial research prototype. The grouped inventory in the README describes implementation scope, not independently verified security guarantees.
+At the historical assessment date, the code on `main` was a substantial but partial research prototype. This is a dated research record; the current enterprise product scope and readiness assessment are in [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md). The README inventory describes implementation scope, not independently verified security guarantees.
 
 The source-code component inventory is maintained once in the [README implementation map](../README.md#what-is-implemented), which groups modules into six responsibility areas. This research document does not repeat a second per-module component table. The grouping is for navigation only: it does not claim that all paths are integrated or that any group is a complete security boundary.
 
@@ -276,7 +276,7 @@ PAC++ New is not the enterprise authorization gateway. It must not absorb the si
 
 PAC++ New may use authenticated identity or an external protected resource as an assumption or integration boundary in experiments, but its research contribution is the agent's lifecycle state, provenance, authority, memory, communication, planning and effect transitions.
 
-The SQLite ledgers, secure filesystem/network primitives and bounded authorization models are supporting components, not the research contribution by themselves. Keep the scope on lifecycle continuity and do not duplicate the separate enterprise gateway or build a generic transaction platform here.
+The SQLite ledgers, secure filesystem/network primitives and bounded authorisation models are supporting components, not enterprise readiness by themselves. Extend the PACA++ New security runtime coherently, preserve distinct enforcement boundaries and avoid unrelated generic transaction-platform features.
 
 ## 9. Decision gates and claim discipline
 
@@ -289,7 +289,7 @@ Do not call PAC++ New “complete lifecycle protection” until:
 - formal properties are linked to implementation tests; and
 - the residual trusted components and excluded paths are documented.
 
-Until then, describe it as a **research prototype for provenance-aware, capability-based authorization across selected LLM-agent lifecycle boundaries**.
+For the current product description and readiness claims, use [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md): PACA++ New is an enterprise AI-agent security system under active development, with selected lifecycle controls and explicit remaining production gates.
 
 ## 10. Selected references
 
