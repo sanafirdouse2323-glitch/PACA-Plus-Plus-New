@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import sqlite3
 import threading
 
@@ -21,6 +22,12 @@ from paca.contracts import (
 from paca.durable import SQLiteProvenanceRepository
 from paca.memory import canonical_value_bytes
 from paca.provenance import Label, LineageNode
+from paca.unix_broker import (
+    BrokerMediatorDispatcher,
+    PeerBinding,
+    UnixDomainBrokerClient,
+    UnixDomainBrokerServer,
+)
 
 BROKER_ISSUER = "worker-issuer"
 BROKER_KEY_ID = "worker-key-1"
@@ -226,7 +233,10 @@ def _environment(tmp_path):
     }
 
 
-def _unsigned_write_message(env, *, operation_id="operation-write-2", version="1"):
+def _unsigned_write_message(
+    env, *, operation_id="operation-write-2", version="1", session=None
+):
+    session = session or env["session"]
     payload = {"content": "new protected report"}
     return {
         "message_id": "message-write-2",
@@ -236,10 +246,10 @@ def _unsigned_write_message(env, *, operation_id="operation-write-2", version="1
         "issuer": BROKER_ISSUER,
         "audience": BROKER_AUDIENCE,
         "operation_id": operation_id,
-        "session_id": env["session"].session_id,
+        "session_id": session.session_id,
         "channel_binding_digest": {
             "algorithm": "sha-256",
-            "value": CHANNEL_BINDING,
+            "value": session.channel_binding_digest,
         },
         "request_nonce": "worker-request-nonce-0002",
         "operation": "write",
@@ -275,8 +285,9 @@ def _signed_write(
     permit_nonce="commit-permit-nonce-0002",
     permit_overrides=None,
     operation_overrides=None,
+    session=None,
 ):
-    message = _unsigned_write_message(env)
+    message = _unsigned_write_message(env, session=session)
     if operation_overrides:
         message.update(operation_overrides)
     intent_digest = digest_object(message, purpose="request")
@@ -684,3 +695,50 @@ def test_broker_write_rejects_expired_commit_permit(tmp_path):
         env["mediator"].write(message, session=env["session"])
 
     assert _read_value(env["registry"])[2] == 1
+
+
+def test_unix_broker_socket_dispatches_signed_write_to_real_mediator(tmp_path):
+    env = _environment(tmp_path)
+    uid = os.getuid()
+    socket_path = str(tmp_path / "broker-write.sock")
+    binding = PeerBinding(
+        uid=uid,
+        issuer=BROKER_ISSUER,
+        key_id=BROKER_KEY_ID,
+        audience=BROKER_AUDIENCE,
+        principal_id=PRINCIPAL,
+        workload_id="worker-1",
+        tenant_id=TENANT,
+        task_id=TASK,
+        purpose=PURPOSE,
+    )
+    server = UnixDomainBrokerServer(
+        socket_path,
+        peer_bindings={uid: binding},
+        dispatcher=BrokerMediatorDispatcher(write_mediator=env["mediator"]),
+    )
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        client = UnixDomainBrokerClient(
+            socket_path,
+            expected_server_uid=uid,
+        )
+        result = client.request(
+            lambda session: _signed_write(env, session=session)
+        )
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
+
+    assert not thread.is_alive()
+    assert result["resource"] == RESOURCE
+    assert result["action"] == "write_file"
+    assert result["version"] == 2
+    stored = _read_value(env["registry"])
+    assert stored is not None
+    assert stored[2] == 2
+    assert stored[0] == '{"content":"new protected report"}'
+    assert len(_receipts(env["registry"])) == 1
+    assert env["registry"].usage(env["grant"].capability.cap_id)[0] == 2
