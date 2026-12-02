@@ -3,12 +3,12 @@
 **Document:** PACA++ Architecture Specification  
 **Version:** 0.2.0-draft  
 **Status:** Proposed architecture; not a conformance standard or implementation claim  
-**Repository:** PACA-Plus-Plus-New (research repository only)  
+**Repository:** PACA-Plus-Plus-New (enterprise AI-agent security system; target architecture specification)  
 **Target-architecture baseline:** 24 November 2026, main commit a81bbffe3cf081830e7b87bba90f5342a327dfa0  
 **Implementation behavior baseline:** 28 November 2026, PR #59 merge `c45732707cbfccf44bc4903300250f21184aa128` (lifecycle-session behavior assessed here).  
 **Repository snapshot reviewed:** 28 November 2026, `5cd0936710809108a661e81a5b1798049a6a26a3`. The later message-codec extraction is a code-organization change; the PR #59 behavioral baseline above remains the basis for implementation mapping.
 
-> This document specifies the intended architecture for the research project. It deliberately describes target components and security contracts separately from the code currently implemented. A component appearing in this specification is not evidence that the component already exists or has been independently validated.
+> This document specifies the intended architecture for PACA++ New as an enterprise AI-agent security system. It deliberately describes target components and security contracts separately from the code currently implemented. A component appearing in this specification is not evidence that the component already exists or has been independently validated.
 
 ## 1. Purpose and scope
 
@@ -33,7 +33,7 @@ The specification covers:
 - lifecycle security invariants;
 - isolation and resource-mediation requirements;
 - extension, versioning and conformance principles; and
-- a staged path from the current research prototype to the target architecture.
+- a staged path from the current implementation to the target enterprise architecture.
 
 It does not certify the current implementation, claim complete mediation, or define final wire-level schemas. Those require separate versioned interface specifications and conformance evidence.
 
@@ -486,7 +486,7 @@ Every result must state whether it is a unit test, protocol fixture, integration
 
 ## 15. Implementation mapping and current repository boundary
 
-The following mapping relates the target architecture to the research repository as rechecked on 28 November 2026 against the implementation baseline and `main` head recorded above. It does not certify the components.
+The following mapping relates the target architecture to PACA-Plus-Plus-New as rechecked on 28 November 2026 against the implementation baseline and `main` head recorded above. It does not certify the components.
 
 The current code is grouped below into six responsibility areas to make the implementation easier to navigate. These are **implementation groupings**, not a collapse of the target architecture's logical planes in Section 4. Policy, identity, information provenance, authority, enforcement and assurance retain distinct security semantics even when modules are presented together.
 
@@ -561,7 +561,7 @@ The following are deliberate architectural choices for subsequent implementation
 
 ---
 
-**Status reminder:** Version 0.2.0-draft is the proposed target architecture. The current PACA++ research repository remains a security research prototype with selected mediated-path controls, known bypasses and unimplemented architecture components. Passing repository CI does not constitute conformance or security certification.
+**Status reminder:** Version 0.2.0-draft is the proposed target architecture. The current PACA++ New implementation remains under active engineering, with selected mediated-path controls, known bypasses and unimplemented architecture components. Passing repository CI does not constitute conformance or security certification.
 
 ## 18. Stabilising definitions and security semantics (v0.2.0 review decisions)
 

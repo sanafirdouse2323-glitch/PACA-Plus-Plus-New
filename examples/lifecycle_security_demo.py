@@ -1,6 +1,6 @@
 """Offline, deterministic PACA lifecycle demonstration.
 
-This example uses local SQLite stores and fixed demonstration keys only.
+This example uses local SQLite stores, fixed HMAC demonstration keys, and an ephemeral Ed25519 host-identity key.
 It does not call an LLM or a live provider, and it is not a deployment recipe.
 Run from the repository root after: python -m pip install -e ".[dev]"
 """
@@ -13,12 +13,22 @@ import inspect
 import json
 import sqlite3
 import tempfile
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
 from paca.agent_runtime import PACAAgentRuntime
 from paca.authority_runtime import HMACCapabilityAuthority, SQLiteAuthorityRegistry
+from paca.contracts import (
+    MessageSigner,
+    MessageVerifier,
+    TrustedMessageKey,
+    validate_message,
+)
 from paca.durable import SQLiteProvenanceRepository
 from paca.lifecycle import (
     LifecyclePhase,
@@ -40,10 +50,138 @@ from paca.runtime import Request, Tool
 
 TENANT = "demo-tenant"
 TASK_ID = "demo-lifecycle-task"
-PURPOSE = "prepare-research-report"
+PURPOSE = "prepare-report"
 RESOURCE = "/demo-tenant/reports/lifecycle-demo.txt"
-PARENT_PRINCIPAL = "research-agent"
+PARENT_PRINCIPAL = "coordinator-agent"
 CHILD_PRINCIPAL = "writer-agent"
+IDENTITY_ISSUER = "paca-demo-host-identity"
+IDENTITY_AUDIENCE = "paca-offline-demo"
+IDENTITY_KEY_ID = "paca-demo-host-key"
+AUTHENTICATION_ISSUER = "https://identity.example.test/"
+
+
+@dataclass(frozen=True)
+class _VerifiedHostIdentity:
+    """Identity claims accepted only after signature, scope and expiry checks."""
+
+    principal: str
+    workload_id: str
+    tenant: str
+    task_id: str
+    purpose: str
+    session_id: str
+    credential_digest: str
+
+
+def _format_timestamp(epoch_seconds: int) -> str:
+    return (
+        datetime.fromtimestamp(epoch_seconds, timezone.utc)
+        .replace(microsecond=0)
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
+
+
+def _sign_host_identity_context(
+    signer: MessageSigner,
+    *,
+    principal: str,
+    workload_id: str,
+    session_id: str,
+    now: int,
+    valid_for_seconds: int = 900,
+    authentication_subject_id: str | None = None,
+) -> dict[str, Any]:
+    """Create a deterministic host-identity assertion for the offline demo."""
+    subject_id = authentication_subject_id or principal
+    credential_digest = hashlib.sha256(
+        f"demo-workload-credential:{principal}:{workload_id}".encode()
+    ).hexdigest()
+    timestamp = _format_timestamp(now)
+    return signer.sign(
+        {
+            "message_id": f"identity-{session_id}",
+            "message_type": "paca.identity-context.v1",
+            "contract_version": "1.0.0",
+            "created_at": timestamp,
+            "issuer": IDENTITY_ISSUER,
+            "audience": IDENTITY_AUDIENCE,
+            "subject": {"kind": "agent", "id": principal},
+            "workload": {"kind": "workload", "id": workload_id},
+            "tenant_id": TENANT,
+            "task_id": TASK_ID,
+            "purpose": PURPOSE,
+            "session_id": session_id,
+            "authentication": {
+                "method": "other",
+                "issuer": AUTHENTICATION_ISSUER,
+                "subject_id": subject_id,
+                "credential_digest": {
+                    "algorithm": "sha-256",
+                    "value": credential_digest,
+                },
+                "authenticated_at": timestamp,
+                "expires_at": _format_timestamp(now + valid_for_seconds),
+            },
+        }
+    )
+
+
+def _verify_host_identity_context(
+    message: dict[str, Any],
+    verifier: MessageVerifier,
+    *,
+    expected_workload_id: str,
+    expected_tenant: str,
+    now: int,
+) -> _VerifiedHostIdentity:
+    """Validate and authenticate a host assertion before creating a session."""
+    validate_message(message)
+    verified = verifier.verify(message)
+    if verified.message_type != "paca.identity-context.v1":
+        raise ValueError("host identity message has an unexpected type")
+
+    subject = message["subject"]
+    workload = message["workload"]
+    authentication = message["authentication"]
+    if subject["kind"] != "agent" or workload["kind"] != "workload":
+        raise ValueError("host identity subject/workload kinds are not permitted")
+    if authentication["subject_id"] != subject["id"]:
+        raise ValueError("authenticated subject does not match the identity subject")
+    if workload["id"] != expected_workload_id:
+        raise ValueError(
+            "host identity workload does not match the trusted host binding"
+        )
+    if message["tenant_id"] != expected_tenant:
+        raise ValueError("host identity tenant is outside the trusted host scope")
+    if authentication["issuer"] != AUTHENTICATION_ISSUER:
+        raise ValueError("host identity authentication issuer is not trusted")
+
+    def parse_timestamp(value: str) -> datetime:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ValueError("host identity timestamps must include a timezone")
+        return parsed.astimezone(timezone.utc)
+
+    authenticated_at = parse_timestamp(authentication["authenticated_at"])
+    expires_at = parse_timestamp(authentication["expires_at"])
+    current_time = datetime.fromtimestamp(now, timezone.utc)
+    if authenticated_at > current_time:
+        raise ValueError("host identity authentication time is in the future")
+    if expires_at <= authenticated_at:
+        raise ValueError("host identity expiry must follow authentication")
+    if expires_at <= current_time:
+        raise ValueError("host identity context has expired")
+
+    return _VerifiedHostIdentity(
+        principal=subject["id"],
+        workload_id=workload["id"],
+        tenant=message["tenant_id"],
+        task_id=message["task_id"],
+        purpose=message["purpose"],
+        session_id=message["session_id"],
+        credential_digest=authentication["credential_digest"]["value"],
+    )
 
 
 def _event_rows(controller: LifecycleSecurityController) -> list[dict[str, Any]]:
@@ -100,6 +238,73 @@ def _run_scenario(
     state_dir = root / scenario
     state_dir.mkdir(parents=True, exist_ok=True)
 
+    identity_private_key = Ed25519PrivateKey.generate()
+    identity_signer = MessageSigner(
+        key_id=IDENTITY_KEY_ID,
+        issuer=IDENTITY_ISSUER,
+        audiences=frozenset({IDENTITY_AUDIENCE}),
+        private_key=identity_private_key,
+    )
+    identity_verifier = MessageVerifier(
+        {
+            IDENTITY_KEY_ID: TrustedMessageKey(
+                public_key=identity_private_key.public_key(),
+                issuer=IDENTITY_ISSUER,
+                audiences=frozenset({IDENTITY_AUDIENCE}),
+                message_types=frozenset({"paca.identity-context.v1"}),
+            )
+        }
+    )
+    parent_workload_id = f"{scenario}-parent-workload"
+    worker_workload_id = f"{scenario}-worker-workload"
+    parent_identity = _verify_host_identity_context(
+        _sign_host_identity_context(
+            identity_signer,
+            principal=PARENT_PRINCIPAL,
+            workload_id=parent_workload_id,
+            session_id=f"{scenario}-sender-session",
+            now=clock(),
+        ),
+        identity_verifier,
+        expected_workload_id=parent_workload_id,
+        expected_tenant=TENANT,
+        now=clock(),
+    )
+    worker_identity = _verify_host_identity_context(
+        _sign_host_identity_context(
+            identity_signer,
+            principal=CHILD_PRINCIPAL,
+            workload_id=worker_workload_id,
+            session_id=f"{scenario}-worker-session",
+            now=clock(),
+        ),
+        identity_verifier,
+        expected_workload_id=worker_workload_id,
+        expected_tenant=TENANT,
+        now=clock(),
+    )
+    verified_identities = {
+        parent_identity.principal: parent_identity,
+        worker_identity.principal: worker_identity,
+    }
+
+    def verify_identity(principal: str, tenant: str) -> bool:
+        identity = verified_identities.get(principal)
+        return identity is not None and identity.tenant == tenant
+
+    def verify_task_context(
+        principal: str,
+        tenant: str,
+        task_id: str,
+        purpose: str,
+    ) -> bool:
+        identity = verified_identities.get(principal)
+        return identity is not None and (
+            identity.tenant,
+            identity.task_id,
+            identity.purpose,
+        ) == (tenant, task_id, purpose)
+
     registry = SQLiteAuthorityRegistry(state_dir / "authority.sqlite3", clock=clock)
     authority = HMACCapabilityAuthority(
         registry,
@@ -107,15 +312,8 @@ def _run_scenario(
         key_id="paca-offline-demo-key",
         key=b"DEMO-ONLY-KEY-MATERIAL-DO-NOT-DEPLOY-0001",
         audience="paca-offline-demo",
-        identity_verifier=lambda principal, tenant: bool(
-            principal and tenant == TENANT
-        ),
-        task_context_verifier=lambda principal, tenant, task_id, purpose: (
-            principal in {PARENT_PRINCIPAL, CHILD_PRINCIPAL}
-            and tenant == TENANT
-            and task_id == TASK_ID
-            and purpose == PURPOSE
-        ),
+        identity_verifier=verify_identity,
+        task_context_verifier=verify_task_context,
         clock=clock,
     )
 
@@ -149,16 +347,16 @@ def _run_scenario(
         implementation_digest=executor_digest,
     )
     parent = authority.issue(
-        principal=PARENT_PRINCIPAL,
-        tenant=TENANT,
-        task_id=TASK_ID,
-        purpose=PURPOSE,
+        principal=parent_identity.principal,
+        tenant=parent_identity.tenant,
+        task_id=parent_identity.task_id,
+        purpose=parent_identity.purpose,
         grants={
             "mem_read": ("mem/*",),
             "mem_write": ("mem/*",),
-            "delegate": (CHILD_PRINCIPAL,),
-            "send_agent_message": (CHILD_PRINCIPAL,),
-            "receive_agent_message": (PARENT_PRINCIPAL,),
+            "delegate": (worker_identity.principal,),
+            "send_agent_message": (worker_identity.principal,),
+            "receive_agent_message": (parent_identity.principal,),
             "write_file": ("/demo-tenant/*",),
         },
         expires_at=2_000,
@@ -193,11 +391,11 @@ def _run_scenario(
     if parent_lineage is None:
         raise RuntimeError("demo issuer did not return immutable authority lineage")
     sender_lifecycle.start_session(
-        session_id=f"{scenario}-sender-session",
-        principal=PARENT_PRINCIPAL,
-        tenant=TENANT,
-        task_id=TASK_ID,
-        purpose=PURPOSE,
+        session_id=parent_identity.session_id,
+        principal=parent_identity.principal,
+        tenant=parent_identity.tenant,
+        task_id=parent_identity.task_id,
+        purpose=parent_identity.purpose,
         policy_epoch=parent_lineage.policy_epoch,
     )
     sender_runtime = PACAAgentRuntime(
@@ -308,10 +506,10 @@ def _run_scenario(
 
     child = sender_runtime.delegate(
         parent.token,
-        principal=CHILD_PRINCIPAL,
+        principal=worker_identity.principal,
         grants={
             "mem_read": ("mem/*",),
-            "receive_agent_message": (PARENT_PRINCIPAL,),
+            "receive_agent_message": (parent_identity.principal,),
             "write_file": ("/demo-tenant/*",),
         },
         expires_at=1_800,
@@ -323,13 +521,13 @@ def _run_scenario(
         plan["target"],
         object_id=f"mem/{scenario}-workspace-path",
         version_id="v1",
-        purpose=PURPOSE,
+        purpose=parent_identity.purpose,
         capability_token=parent.token,
     )
     envelope = sender_runtime.send_message(
         message_payload,
-        sender=PARENT_PRINCIPAL,
-        recipient=CHILD_PRINCIPAL,
+        sender=parent_identity.principal,
+        recipient=worker_identity.principal,
         capability_token=parent.token,
     )
 
@@ -345,11 +543,11 @@ def _run_scenario(
         clock=clock,
     )
     worker_lifecycle.start_session(
-        session_id=f"{scenario}-worker-session",
-        principal=CHILD_PRINCIPAL,
-        tenant=TENANT,
-        task_id=TASK_ID,
-        purpose=PURPOSE,
+        session_id=worker_identity.session_id,
+        principal=worker_identity.principal,
+        tenant=worker_identity.tenant,
+        task_id=worker_identity.task_id,
+        purpose=worker_identity.purpose,
         policy_epoch=child_lineage.policy_epoch,
     )
     worker_runtime = PACAAgentRuntime(
@@ -500,6 +698,30 @@ def _run_scenario(
 
     return {
         "scenario": scenario,
+        "host_identity": {
+            "issuer": IDENTITY_ISSUER,
+            "authentication_issuer": AUTHENTICATION_ISSUER,
+            "parent": {
+                "principal": parent_identity.principal,
+                "workload_id": parent_identity.workload_id,
+                "tenant": parent_identity.tenant,
+                "task_id": parent_identity.task_id,
+                "purpose": parent_identity.purpose,
+                "session_id": parent_identity.session_id,
+                "policy_epoch": parent_lineage.policy_epoch,
+                "signature_verified": True,
+            },
+            "worker": {
+                "principal": worker_identity.principal,
+                "workload_id": worker_identity.workload_id,
+                "tenant": worker_identity.tenant,
+                "task_id": worker_identity.task_id,
+                "purpose": worker_identity.purpose,
+                "session_id": worker_identity.session_id,
+                "policy_epoch": child_lineage.policy_epoch,
+                "signature_verified": True,
+            },
+        },
         "expected": (
             "deny-no-commit-after-revocation"
             if revoke_before_commit
@@ -555,7 +777,8 @@ def main() -> int:
                     "The plan is a deterministic typed-request fixture, not an LLM planning result.",
                     "The optional plan gate binds the exact approved PACA Request digest to its execution step; it does not inspect hidden model reasoning.",
                     "The connector identity and integrity labels are trusted host configuration.",
-                    "The example uses HMAC demonstration keys and a permissive memory metadata callback.",
+                    "The example uses HMAC capability/message demonstration keys and a permissive memory metadata callback.",
+                    "Parent and worker sessions are derived from signed Ed25519 identity-context fixtures; the ephemeral host key and deterministic credential digests do not provide real OIDC, workload attestation, key custody or rotation.",
                     "The SQLite resource is a local logical sink, not a real filesystem or remote provider.",
                     "The revocation case uses deterministic fault injection immediately before the registry transaction; it is not a distributed revocation-propagation experiment.",
                     "The runtime checks apply only to operations routed through the configured PACA adapters.",
