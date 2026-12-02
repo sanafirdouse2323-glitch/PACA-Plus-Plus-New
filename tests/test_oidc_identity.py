@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import ed25519, rsa
 
 from paca.identity import (
     OIDCIdentityConfigurationError,
@@ -356,3 +356,24 @@ def test_rejects_jwk_algorithm_mismatch(rsa_keys):
     )
     with pytest.raises(OIDCIdentityVerificationError):
         verifier.verify_access_token(make_token(private_key))
+
+
+def test_verifies_ed25519_access_token():
+    private_key = ed25519.Ed25519PrivateKey.generate()
+    verifier = OIDCWorkloadIdentityVerifier(
+        issuer=ISSUER,
+        audience=AUDIENCE,
+        jwks_url="https://identity.example.test/tenant/keys",
+        tenant_claim="tid",
+        workload_claim="azp",
+        jwks_client=FakeJWKClient(
+            {"ed-key": private_key.public_key()},
+            algorithms={"ed-key": "EdDSA"},
+        ),
+    )
+    token = make_token(
+        private_key,
+        algorithm="EdDSA",
+        headers={"kid": "ed-key"},
+    )
+    assert verifier.verify_access_token(token).principal == "service-account-17"
