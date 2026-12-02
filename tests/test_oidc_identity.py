@@ -162,7 +162,7 @@ def test_rejects_invalid_signature(verifier):
 def test_rejects_hmac_algorithm_before_key_lookup(verifier, rsa_keys):
     private_key, _ = rsa_keys
     token = make_token(
-        private_key=b"not-a-trusted-key",
+        private_key=b"not-a-trusted-key-with-32-plus-bytes!!",
         algorithm="HS256",
     )
     with pytest.raises(OIDCIdentityVerificationError):
