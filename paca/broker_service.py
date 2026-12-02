@@ -35,9 +35,13 @@ def load_broker_server(factory_name: str) -> UnixDomainBrokerServer:
             if entry.name == factory_name
         ]
     except Exception as exc:
-        raise BrokerServiceError("could not inspect installed broker factories") from exc
+        raise BrokerServiceError(
+            "could not inspect installed broker factories"
+        ) from exc
     if len(matches) != 1:
-        raise BrokerServiceError("broker factory must resolve to exactly one entry point")
+        raise BrokerServiceError(
+            "broker factory must resolve to exactly one entry point"
+        )
     try:
         factory = matches[0].load()
         if not callable(factory):
@@ -46,7 +50,9 @@ def load_broker_server(factory_name: str) -> UnixDomainBrokerServer:
     except BrokerServiceError:
         raise
     except Exception as exc:
-        raise BrokerServiceError("broker factory could not construct its server") from exc
+        raise BrokerServiceError(
+            "broker factory could not construct its server"
+        ) from exc
     if not isinstance(server, UnixDomainBrokerServer):
         raise BrokerServiceError(
             "broker factory must return a UnixDomainBrokerServer instance"
@@ -87,7 +93,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     except KeyboardInterrupt:
         return 0
     except Exception:
-        print("paca-broker: broker service stopped after an internal error", file=sys.stderr)
+        print(
+            "paca-broker: broker service stopped after an internal error",
+            file=sys.stderr,
+        )
         return 1
     finally:
         signal.signal(signal.SIGTERM, previous_sigterm)
