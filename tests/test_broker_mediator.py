@@ -469,9 +469,7 @@ def test_unix_broker_socket_dispatches_signed_read_to_real_mediator(tmp_path):
             socket_path,
             expected_server_uid=uid,
         )
-        result = client.request(
-            lambda session: _read_message(env, session=session)
-        )
+        result = client.request(lambda session: _read_message(env, session=session))
     finally:
         server.shutdown()
         thread.join(timeout=5)
