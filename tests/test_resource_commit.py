@@ -368,7 +368,6 @@ def test_fenced_langchain_rejects_missing_tool_call_id_before_async_commit(tmp_p
     assert _stored_resource(env["registry"]) is None
 
 
-
 def _build_fenced_langchain_agent(env):
     pytest.importorskip("langgraph")
     pytest.importorskip("langchain")
