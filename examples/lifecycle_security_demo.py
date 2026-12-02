@@ -1,6 +1,6 @@
 """Offline, deterministic PACA lifecycle demonstration.
 
-This example uses local SQLite stores and fixed demonstration keys only.
+This example uses local SQLite stores, fixed HMAC demonstration keys, and an ephemeral Ed25519 host-identity key.
 It does not call an LLM or a live provider, and it is not a deployment recipe.
 Run from the repository root after: python -m pip install -e ".[dev]"
 """
