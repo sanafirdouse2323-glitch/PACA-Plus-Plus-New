@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import threading
 import time
 from dataclasses import dataclass
@@ -53,7 +54,7 @@ class VerifiedWorkloadIdentity:
         tenant_id: str,
         workload_id: str | None = None,
     ) -> bool:
-        """Compare caller context with the authenticated identity using constant time."""
+        """Compare caller context with the authenticated identity in constant time."""
         if not isinstance(principal, str) or not isinstance(tenant_id, str):
             return False
         if not hmac.compare_digest(self.principal, principal):
@@ -402,11 +403,19 @@ class OIDCWorkloadIdentityVerifier:
                 )
             issued_at = float(issued_at_value)
             expires_at = float(expires_at_value)
+            if not math.isfinite(issued_at) or not math.isfinite(expires_at):
+                raise OIDCIdentityVerificationError(
+                    "OIDC token has non-finite time claims"
+                )
             if expires_at <= issued_at:
                 raise OIDCIdentityVerificationError(
                     "OIDC token expiry must follow its issue time"
                 )
             now = float(self.clock())
+            if not math.isfinite(now):
+                raise OIDCIdentityVerificationError(
+                    "OIDC verifier clock returned an invalid value"
+                )
             if self.max_token_age_seconds is not None and (
                 now - issued_at
                 > self.max_token_age_seconds + self.leeway_seconds
