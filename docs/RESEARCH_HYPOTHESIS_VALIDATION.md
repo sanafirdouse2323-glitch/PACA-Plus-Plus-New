@@ -1,10 +1,9 @@
-# PACA++ New — research hypothesis validation plan
+# PACA++ New — supplementary research hypothesis validation record
 
-**Status (1 December 2026):** The central research hypothesis is **not validated**. This document makes its empirical claim, comparison requirements, outcomes and falsifiers explicit. It is a study plan, not a report of successful live-agent experiments.
+**Historical study status (1 December 2026):** The central research hypothesis was **not validated** at this snapshot. This document preserves the empirical claim, comparison requirements, outcomes and falsifiers for supplementary research; it is not the current product scope or enterprise completion plan. See [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md).
 
 **Repository:** PACA-Plus-Plus-New only.  
-**Research target:** a bounded research prototype for provenance-conditioned authorization and usage control across selected LLM-agent lifecycle transitions.  
-**Maturity:** not production-ready; no universal mediation claim.
+**Historical research target:** provenance-conditioned authorisation and usage control across selected LLM-agent lifecycle transitions. This research plan is supplementary to the enterprise AI-agent security system; it is not a production-readiness assessment.
 
 ## 1. Research question and candidate contribution
 
