@@ -19,7 +19,7 @@ The prototype is intended to be installed, run, inspected and extended by develo
 - **Execution and resource protection:** selected logical-resource, filesystem and broker-mediated operations with local commit checks.
 - **Framework and provider adapters:** explicit AgentDojo, LangChain and LangGraph integrations, plus read-only Gmail, Microsoft Graph, Slack and Qdrant connectors.
 
-These are implemented components with different boundaries, not a claim that every agent action or external effect is automatically mediated. See the [prototype status](docs/RESEARCH_PROTOTYPE_STATUS.md) and [lifecycle enforcement boundaries](docs/AGENT_LIFECYCLE_ENFORCEMENT.md) for the exact scope.
+These are implemented components with different boundaries, not a claim that every agent action or external effect is automatically mediated. See the [prototype status](docs/PROTOTYPE_STATUS.md) and [lifecycle enforcement boundaries](docs/AGENT_LIFECYCLE_ENFORCEMENT.md) for the exact scope.
 
 ## Optional technical references
 
@@ -46,7 +46,7 @@ python -m pip install -e ".[dev]"
 python examples/lifecycle_security_demo.py --output /tmp/paca-lifecycle-demo.json
 ```
 
-This deterministic, local SQLite example runs four cases through selected provenance, memory, planning, delegation, messaging and resource-write paths: a trusted benign write commits; untrusted source content is denied; a persisted derived-summary fixture keeps its source lineage but is downgraded to untrusted and denied; and a delegated capability revoked after permit issuance is denied by the atomic pre-commit fence. The derived case exercises `TrustedMemoryAdapter.write_derived()` with fixed data, not a live model. The revocation case uses deterministic fault injection at the registry boundary. The example uses demonstration HMAC keys and a permissive test metadata callback. It does not call an LLM or external provider and is not a deployment recipe. See the [prototype runbook](docs/RESEARCH_PROTOTYPE_RUNBOOK.md) and [communication integration notes](docs/LIFECYCLE_COMMUNICATION_INTEGRATION.md).
+This deterministic, local SQLite example runs four cases through selected provenance, memory, planning, delegation, messaging and resource-write paths: a trusted benign write commits; untrusted source content is denied; a persisted derived-summary fixture keeps its source lineage but is downgraded to untrusted and denied; and a delegated capability revoked after permit issuance is denied by the atomic pre-commit fence. The derived case exercises `TrustedMemoryAdapter.write_derived()` with fixed data, not a live model. The revocation case uses deterministic fault injection at the registry boundary. The example uses demonstration HMAC keys and a permissive test metadata callback. It does not call an LLM or external provider and is not a deployment recipe. See the [prototype runbook](docs/PROTOTYPE_RUNBOOK.md) and [communication integration notes](docs/LIFECYCLE_COMMUNICATION_INTEGRATION.md).
 
 ## Prototype components
 
@@ -127,7 +127,7 @@ CI success and bounded TLC model checks establish results only for the tests and
 
 ## Documentation index
 
-- **Prototype operation:** [implementation status](docs/RESEARCH_PROTOTYPE_STATUS.md), [local demonstration runbook](docs/RESEARCH_PROTOTYPE_RUNBOOK.md), [installation profiles](docs/INSTALLATION_PROFILES.md) and [changelog](CHANGELOG.md).
+- **Prototype operation:** [implementation status](docs/PROTOTYPE_STATUS.md), [local demonstration runbook](docs/PROTOTYPE_RUNBOOK.md), [installation profiles](docs/INSTALLATION_PROFILES.md) and [changelog](CHANGELOG.md).
 - **Security boundaries:** [lifecycle enforcement](docs/AGENT_LIFECYCLE_ENFORCEMENT.md), [direct-bypass evaluation](docs/DIRECT_BYPASS_EVALUATION.md), [durable lifecycle controls](docs/DURABLE_LIFECYCLE_SECURITY.md), [communication integration](docs/LIFECYCLE_COMMUNICATION_INTEGRATION.md) and [security semantics](docs/SECURITY_SEMANTICS.md).
 - **Architecture and integrations:** [architecture specification](docs/ARCHITECTURE_SPECIFICATION.md), [versioned protocol contracts](contracts/v1.0.0/README.md), [AgentDojo](docs/agentdojo-integration.md), [PostgreSQL checkpoint adapter](docs/POSTGRES_CHECKPOINT_AND_LIFECYCLE_MODEL.md) and [Linux broker deployment](docs/UNIX_BROKER_DEPLOYMENT.md).
 - **Optional evaluation material:** [framework threat crosswalk](docs/framework_threat_crosswalk.json), [comparator evidence register](docs/industry_comparator_matrix.json), [bounded TLA+ model guide](models/README.md) and [six-point evaluation protocol](docs/SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md).
