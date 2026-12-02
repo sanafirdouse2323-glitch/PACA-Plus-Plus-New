@@ -44,6 +44,14 @@ narrow those operations further to local logical-file reads and writes. The writ
 path requires its separately signed commit permit and local registry transaction.
 Unsupported operations fail closed.
 
+## Integration-test evidence
+
+PR #88 merged on 2 December 2026 at `8d24070adb7a1d7ecd6b858089e55aa3d85216d1`. The tests `tests/test_broker_mediator.py::test_unix_broker_socket_dispatches_signed_read_to_real_mediator` and `tests/test_broker_write_mediator.py::test_unix_broker_socket_dispatches_signed_write_to_real_mediator` compose the actual Unix-domain client/server, `BrokerMediatorDispatcher` and the real read/write mediators. They exercise fresh server-issued session/channel binding, signed operations, authority/provenance checks and the one-use local commit permit.
+
+These two integration tests run the client and broker under the same OS UID in separate threads. The root-only `broker-uid-isolation` CI job separately exercises one constrained cross-UID fixture; it does not prove general host-level mediation. Exact-head PR #88 CI [46903703352](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46903703352), release validation [46903703400](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46903703400), post-merge CI [46904120225](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46904120225) and post-merge release validation [46904119949](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/46904119949) passed.
+
+There is still no packaged broker daemon/CLI or service unit. A trusted host service must construct and configure the mediators and launch the server as a dedicated OS identity.
+
 ## Security boundary and non-claims
 
 This adapter is not universal complete mediation. It protects only operations that
