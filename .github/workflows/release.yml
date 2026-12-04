@@ -301,7 +301,7 @@ jobs:
       contents: write
     steps:
       - name: Download validated Python distributions
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: paca-python-distributions
           path: dist/
