@@ -1,10 +1,10 @@
 # PACA++ New
 
-**Product direction:** Enterprise AI-agent security runtime and enforcement system.
+**Scope:** Continuous-authorization and security runtime for autonomous systems and LLM agents.
 
 **Engineering status:** Active engineering and validation. **Not yet production-ready or independently security-assured.** Do not deploy it as the sole control protecting sensitive data, regulated workloads or consequential actions.
 
-PACA++ New is intended to provide an enterprise security control layer for AI agents. Its purpose is to keep authenticated identity, tenant and task scope, policy decisions, delegated authority, information provenance, usage constraints and consequential resource commits aligned as agents use memory, plan work, call tools, communicate and execute actions.
+PACA++ New provides a continuous-authorization and provenance-anchored security control layer for autonomous systems and LLM agents. Its purpose is to keep authenticated identity, tenant and task scope, policy decisions, delegated authority, information provenance, usage constraints and consequential resource commits aligned as agents use memory, plan work, call tools, communicate and execute actions.
 
 It is a security runtime and enforcement system, not a foundation model or a general-purpose agent framework.
 
@@ -29,7 +29,7 @@ PACA protects only operations that actually traverse the configured trusted PACA
 The repository does **not yet establish**:
 
 - complete mediation of every agent, host, framework, memory, subprocess, network or provider path;
-- full enterprise identity-provider integration (discovery, introspection and immediate token revocation), workload attestation, managed key custody, DPoP/mTLS binding or distributed replay prevention;
+- full identity-provider integration (discovery, introspection and immediate token revocation), workload attestation, managed key custody, DPoP/mTLS binding or distributed replay prevention;
 - remote SaaS/provider write enforcement or destination-side conditional commit fencing;
 - cross-store atomicity, multi-primary consensus, distributed revocation or proven failover recovery;
 - universal tenant isolation against hostile workloads or a complete OS/container escape resistance guarantee;
@@ -49,9 +49,9 @@ python -m pytest -q
 
 The lifecycle example is deterministic and offline. It uses local stores and demonstration credentials; it does not call a live LLM or provider and is not a production deployment recipe.
 
-## Enterprise engineering and assurance
+## Engineering and assurance
 
-- [Enterprise readiness status and completion gates](docs/ENTERPRISE_READINESS_STATUS.md) — authoritative current assessment of implemented controls, evidence, blockers and production gates.
+- [Seven-requirements status](docs/SEVEN_REQUIREMENTS_STATUS.md) — assessment of implemented controls, evidence, blockers and deployment/research gates.
 - [Architecture specification](docs/ARCHITECTURE_SPECIFICATION.md) — target architecture, trust boundaries and security invariants; proposed architecture is not implementation evidence.
 - [Agent lifecycle enforcement](docs/AGENT_LIFECYCLE_ENFORCEMENT.md) — exact enforcement coverage and bypass limits.
 - [Security semantics](docs/SECURITY_SEMANTICS.md) — authority, provenance, revocation and resource-commit contracts.
@@ -153,12 +153,12 @@ The crosswalk is anchored in the current implementation and tests, not in archit
 
 - [paca/scenarios.py](paca/scenarios.py) contains the deterministic, author-defined attack fixtures, including the explicitly residual R01 and R02 cases.
 - The [machine-readable framework crosswalk](docs/framework_threat_crosswalk.json) records the scenario IDs, framework source editions, coverage qualifications and NIST draft status; `tests/test_framework_threat_crosswalk.py` checks its references against the live scenario registry.
-- [docs/ENTERPRISE_READINESS_STATUS.md](docs/ENTERPRISE_READINESS_STATUS.md) records the current enterprise implementation/evidence boundary and production gates; [docs/RESEARCH_PROTOTYPE_STATUS.md](docs/RESEARCH_PROTOTYPE_STATUS.md) is a historical evidence snapshot.
+- [docs/SEVEN_REQUIREMENTS_STATUS.md](docs/SEVEN_REQUIREMENTS_STATUS.md) records the current implementation/evidence boundary and deployment gates; [docs/RESEARCH_PROTOTYPE_STATUS.md](docs/RESEARCH_PROTOTYPE_STATUS.md) is a historical evidence snapshot.
 - [docs/AGENT_LIFECYCLE_ENFORCEMENT.md](docs/AGENT_LIFECYCLE_ENFORCEMENT.md) describes which configured lifecycle paths are checked and where direct paths can bypass them.
 - [docs/DIRECT_BYPASS_EVALUATION.md](docs/DIRECT_BYPASS_EVALUATION.md) records deliberate negative controls and adapter bypass boundaries.
 - [docs/CONTAINMENT_EVALUATION.md](docs/CONTAINMENT_EVALUATION.md) describes the limited execution/containment evidence and its deployment assumptions.
 
-The current implementation has selected controls for capability authorisation, provenance-aware memory, tool binding, delegation, authenticated configured messages, usage constraints and local resource commits. It does **not** establish complete mediation, universal prompt-injection prevention, comprehensive vector/embedding defence, full supply-chain protection, rogue-agent containment, human-approval assurance, container-escape resistance, remote-provider commit safety or production readiness. The four deterministic lifecycle cases and the 30 author-defined simulator scenarios are not live-agent effectiveness results. See [enterprise readiness status](docs/ENTERPRISE_READINESS_STATUS.md) before interpreting any row as implementation evidence.
+The current implementation has selected controls for capability authorisation, provenance-aware memory, tool binding, delegation, authenticated configured messages, usage constraints and local resource commits. It does **not** establish complete mediation, universal prompt-injection prevention, comprehensive vector/embedding defence, full supply-chain protection, rogue-agent containment, human-approval assurance, container-escape resistance, remote-provider commit safety or production readiness. The four deterministic lifecycle cases and the 30 author-defined simulator scenarios are not live-agent effectiveness results. See [seven-requirements status](docs/SEVEN_REQUIREMENTS_STATUS.md) before interpreting any row as implementation evidence.
 
 
 ## Run the policy simulator and demos
@@ -265,7 +265,7 @@ CI success and bounded TLC model checks establish results only for the tests and
 
 Use each document for one primary purpose:
 
-- **Current implementation and next work:** [enterprise readiness status](docs/ENTERPRISE_READINESS_STATUS.md) (current implementation, evidence and production gates); [security roadmap](docs/security-roadmap.md) and [seven requirements](docs/SEVEN_REQUIREMENTS_STATUS.md) (historical assessments retained for traceability).
+- **Current implementation and next work:** [security roadmap](docs/security-roadmap.md) and [seven requirements](docs/SEVEN_REQUIREMENTS_STATUS.md) (assessments of implemented controls, boundaries and next steps).
 - **Research:** [research programme](docs/AGENT_LIFECYCLE_SECURITY_RESEARCH.md) (question and related work); [hypothesis validation plan](docs/RESEARCH_HYPOTHESIS_VALIDATION.md) (falsifiable claim, matched comparisons and decision criteria); [PhD research dossier](docs/RESEARCH_PROTOTYPE_DOSSIER.md) (supplementary historical synthesis); [offline lifecycle runbook](docs/RESEARCH_PROTOTYPE_RUNBOOK.md) (four-case demonstration and interpretation); [bounded TLA+ model guide](models/README.md) (model inventory, invariants and TLC procedure); [six-point evaluation protocol](docs/SIX_POINT_INDUSTRY_EVALUATION_PROTOCOL.md) (study design).
 - **Target design and semantics:** [architecture specification](docs/ARCHITECTURE_SPECIFICATION.md) (proposed architecture only); [security semantics](docs/SECURITY_SEMANTICS.md); [versioned protocol contracts](contracts/v1.0.0/README.md).
 - **Implemented boundaries:** [lifecycle enforcement](docs/AGENT_LIFECYCLE_ENFORCEMENT.md); [durable lifecycle](docs/DURABLE_LIFECYCLE_SECURITY.md); [communication integration](docs/LIFECYCLE_COMMUNICATION_INTEGRATION.md); [AgentDojo](docs/agentdojo-integration.md); [PostgreSQL checkpoint adapter](docs/POSTGRES_CHECKPOINT_AND_LIFECYCLE_MODEL.md); [Linux broker deployment](docs/UNIX_BROKER_DEPLOYMENT.md).
@@ -274,4 +274,4 @@ Use each document for one primary purpose:
 
 ## Licence
 
-This repository is source-available under the PACA++ Academic and Non-Commercial License. It permits academic and other non-commercial use only. Commercial use, hosting, distribution or incorporation into a commercial product/service requires prior written permission and a separate written agreement that includes a royalty or revenue-share arrangement. No commercial permission is granted automatically, and this is not an OSI-approved open-source license. Review [LICENSE](LICENSE) and obtain appropriate legal clearance before any commercial enterprise use.
+This repository is source-available under the PACA++ Academic and Non-Commercial License. It permits academic and other non-commercial use only. Commercial use, hosting, distribution or incorporation into a commercial product/service requires prior written permission and a separate written agreement that includes a royalty or revenue-share arrangement. No commercial permission is granted automatically, and this is not an OSI-approved open-source license. Review [LICENSE](LICENSE) and obtain appropriate legal clearance before any commercial use.
