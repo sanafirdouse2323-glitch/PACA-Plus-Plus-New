@@ -818,7 +818,9 @@ class Monitor:
                     if tgt is not None
                     else None
                 ),
-                "verdict": verdict,
+                # Record the final decision after persistent-ledger failures may
+                # have changed an earlier allow into a fail-closed denial.
+                "verdict": d.verdict,
                 "checks": d.checks,
                 "digest": request_digest[:16],
                 "principal": cap.principal,
