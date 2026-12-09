@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import sqlite3
@@ -825,3 +826,52 @@ def test_plan_dependencies_unlock_only_after_routed_executor_success(tmp_path):
     assert second_decision.verdict == "allow"
     assert second_result["resource"] == dependent_resource
     assert _integrated_sink_row(env["registry"], dependent_resource) is not None
+
+
+def test_async_plan_dependencies_unlock_after_async_executor_returns(tmp_path):
+    async def exercise():
+        env = _integrated_environment(
+            tmp_path,
+            content_integrity="trusted",
+            require_approved_plan=True,
+        )
+        dependent = env["dependent_request"]
+        assert dependent is not None
+        dependent_resource = "/acme/reports/dependent-report.txt"
+
+        with pytest.raises(
+            MemoryAccessDenied,
+            match="dependencies have not completed successfully",
+        ):
+            await env["runtime"].aexecute_effect(
+                env["child"].token,
+                dependent,
+                env["executor"],
+            )
+        assert _integrated_sink_row(env["registry"], dependent_resource) is None
+
+        first_decision, first_result = await env["runtime"].aexecute_effect(
+            env["child"].token,
+            env["request"],
+            env["executor"],
+        )
+        assert first_decision.verdict == "allow"
+        assert first_result["resource"] == env["resource"]
+        assert any(
+            event.phase == LifecyclePhase.COMMIT.value
+            and event.operation == "executor_returned"
+            and event.digest == first_decision.digest
+            and event.decision == "allow"
+            for event in env["worker_lifecycle"].audit_events
+        )
+
+        second_decision, second_result = await env["runtime"].aexecute_effect(
+            env["child"].token,
+            dependent,
+            env["executor"],
+        )
+        assert second_decision.verdict == "allow"
+        assert second_result["resource"] == dependent_resource
+        assert _integrated_sink_row(env["registry"], dependent_resource) is not None
+
+    asyncio.run(exercise())
