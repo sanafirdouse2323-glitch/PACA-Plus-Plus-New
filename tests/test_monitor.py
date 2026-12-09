@@ -355,6 +355,7 @@ def test_consequential_runtime_profile_allows_stricter_monitor_overrides():
     )
     monitor.assert_consequential_safe()
 
+
 @pytest.mark.parametrize("failure_mode", ["exception", "missing_token"])
 def test_persistent_authorization_failure_is_reflected_in_final_audit_verdict(
     failure_mode,
