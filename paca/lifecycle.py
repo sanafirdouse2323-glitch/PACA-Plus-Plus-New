@@ -161,7 +161,7 @@ class LifecyclePlanApproval:
     policy_epoch: int | None
     digest: str
     step_digests: tuple[tuple[int, str], ...]
-    dependencies: tuple[tuple[int, tuple[int, ...]], ...]
+    dependencies: tuple[tuple[int, tuple[int, ...]], ...] = ()
 
 
 class LifecycleSecurityController:
