@@ -12,7 +12,6 @@ from types import FrameType
 
 from paca.unix_broker import UnixDomainBrokerServer
 
-
 BROKER_FACTORY_GROUP = "paca.broker.factories"
 _FACTORY_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\Z")
 
