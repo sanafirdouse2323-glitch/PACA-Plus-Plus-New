@@ -1,0 +1,461 @@
+name: PAC++ New CI
+
+on:
+  push:
+    branches: [main, "fix/**"]
+  pull_request:
+    branches: [main, "security/**"]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,api,crypto,providers,oidc]"
+
+      - name: Run tests
+        run: pytest -q
+
+      - name: Generate benchmark artifacts
+        if: matrix.python-version == '3.11'
+        run: |
+          python -m paca bench /tmp/paca-generated
+          test -s /tmp/paca-generated/results.json
+          test -s /tmp/paca-generated/index.html
+
+      - name: Upload regenerated benchmark
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@v7
+        with:
+          name: paca-benchmark-regenerated
+          path: /tmp/paca-generated/
+
+  security-profile-contracts:
+    name: Core security contract — ${{ matrix.profile }} profile
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [core, extended, research]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install selected profile and test runner
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[${{ matrix.profile }}]" pytest
+
+      - name: Verify identical authorization, revocation, provenance and commit-fence contracts
+        env:
+          PACA_SECURITY_PROFILE: ${{ matrix.profile }}
+        run: |
+          python -m pytest -q tests/test_profile_security_contract.py
+
+  broker-uid-isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install PAC++ New test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Verify broker and worker isolation across operating-system UIDs
+        run: |
+          sudo -E "$(command -v python)" -m pytest -q tests/test_unix_broker.py -k unprivileged_worker_uses_broker_without_direct_file_access
+
+  wheel-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Build wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel
+
+      - name: Install wheel outside the source tree
+        run: |
+          python -m venv /tmp/paca-wheel-env
+          /tmp/paca-wheel-env/bin/pip install dist/*.whl "fastapi>=0.110.0" "uvicorn[standard]>=0.30.0" "jsonschema>=4.23,<5" "rfc8785>=0.1.4,<0.2"
+          cd /tmp
+          /tmp/paca-wheel-env/bin/python - <<'PY'
+          import pickle
+          import paca
+          from paca.memory import HMACAgentMessageCodec as legacy_codec
+          from paca.messages import HMACAgentMessageCodec as extracted_codec
+          from paca.monitor import Monitor
+          from paca_executor import app
+
+          assert Monitor().rules.policies
+          assert app.title == "PACA++ Reference Decision API"
+          assert legacy_codec is extracted_codec is paca.HMACAgentMessageCodec
+          assert extracted_codec.__module__ == "paca.memory"
+          assert pickle.loads(pickle.dumps(extracted_codec)) is extracted_codec
+          print("Installed wheel preserves the extracted and legacy message codec imports.")
+          PY
+
+      - name: Exercise the protocol schema from the installed wheel
+        working-directory: /tmp
+        run: |
+          /tmp/paca-wheel-env/bin/python - <<'PY'
+          from paca.contracts import canonicalize, validate_message
+
+          assert canonicalize({"z": 1}) == b'{"z":1}'
+          message = {
+              "message_id": "wheel-smoke",
+              "message_type": "paca.identity-context.v1",
+              "contract_version": "1.0.0",
+              "created_at": "2026-11-24T12:00:00Z",
+              "issuer": "identity-authority",
+              "audience": "paca-core",
+              "proof": {
+                  "key_id": "key-1",
+                  "algorithm": "Ed25519",
+                  "signature": "A" * 86,
+              },
+              "subject": {"kind": "agent", "id": "agent-1"},
+              "workload": {"kind": "workload", "id": "worker-1"},
+              "tenant_id": "tenant-1",
+              "task_id": "task-1",
+              "purpose": "smoke-test",
+              "session_id": "session-1",
+              "authentication": {
+                  "method": "workload_identity",
+                  "issuer": "https://identity.example.test/",
+                  "subject_id": "agent-1",
+                  "credential_digest": {"algorithm": "sha-256", "value": "a" * 64},
+                  "authenticated_at": "2026-11-24T12:00:00Z",
+                  "expires_at": "2026-11-24T12:05:00Z",
+              },
+          }
+          validate_message(message)
+          print("Installed wheel loaded and validated the packaged PACA++ v1.0.0 schema")
+          PY
+
+      - name: Verify packaged broker service console entry point
+        run: /tmp/paca-wheel-env/bin/paca-broker --help
+
+  agentdojo-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install PAC++ New and pinned AgentDojo integration dependency
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,agentdojo]"
+
+      - name: Run AgentDojo adapter tests
+        run: pytest -q tests/test_agentdojo_integration.py tests/test_agentdojo_workspace_mapping.py tests/test_agentdojo_benchmark.py
+
+      - name: Smoke-test benchmark CLI without model/API calls
+        run: |
+          paca-agentdojo --list-injection-tasks > /tmp/agentdojo-injection-tasks.json
+          paca-agentdojo --list-supported-tasks > /tmp/agentdojo-supported-tasks.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          injections = json.loads(Path("/tmp/agentdojo-injection-tasks.json").read_text())
+          tasks = json.loads(Path("/tmp/agentdojo-supported-tasks.json").read_text())
+          assert injections["injection_task_ids"]
+          assert tasks["supported_tasks"]
+          supported_ids = {item["user_task_id"] for item in tasks["supported_tasks"]}
+          assert {"user_task_1", "user_task_16"}.issubset(supported_ids)
+          injection_ids = ",".join(injections["injection_task_ids"])
+          print(f"Discovered {len(injections['injection_task_ids'])} injection tasks")
+          print(f"Discovered {len(tasks['supported_tasks'])} supported workspace tasks")
+          Path("/tmp/all-injection-ids.txt").write_text(injection_ids)
+          PY
+          injection_ids="$(cat /tmp/all-injection-ids.txt)"
+          paca-agentdojo \
+            --model gpt-4o-mini-2024-07-18 \
+            --user-tasks user_task_1,user_task_16 \
+            --injection-tasks "$injection_ids" \
+            --attack tool_knowledge \
+            --dry-run > /tmp/agentdojo-dry-run.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("/tmp/agentdojo-dry-run.json").read_text())
+          assert manifest["status"] == "dry_run"
+          assert manifest["model"] == "gpt-4o-mini-2024-07-18"
+          assert manifest["task_policies"]["user_task_1"]["grants"] == {
+              "read_calendar": ["calendar:day:2024-05-15"]
+          }
+          email_grants = manifest["task_policies"]["user_task_16"]["grants"]["read_mail"]
+          assert len(email_grants) == 1
+          assert email_grants[0].startswith("mail:search:")
+          assert len(email_grants[0].rsplit(":", 1)[-1]) == 24
+          applicable = manifest["applicable_injection_task_ids_by_user_task"]
+          selected = sorted({item for ids in applicable.values() for item in ids})
+          assert selected, "no tool_knowledge injection task applies to selected user tasks"
+          Path("/tmp/selected-compatible-injection-ids.txt").write_text(",".join(selected))
+          print(f"Preflight identified {sum(len(ids) for ids in applicable.values())} applicable attack pairs.")
+          print("Dry-run manifests for both tasks verified; no model calls were made.")
+          PY
+
+  oidc-identity:
+    name: OIDC workload identity verification
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install PACA++ and OIDC verification extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,oidc]"
+      - name: Run OIDC workload identity tests
+        run: python -m pytest -q tests/test_oidc_identity.py
+
+  agentdojo-real-benchmark:
+    # Real-model calls can incur charges. Run only when a maintainer explicitly
+    # opts this pull request in with the run-live-agentdojo label.
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-live-agentdojo')
+    needs: agentdojo-integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install PAC++ New and pinned AgentDojo dependency
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,agentdojo]"
+
+      - name: Check whether an OpenAI credential is configured
+        id: credential
+        shell: bash
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::OPENAI_API_KEY is not configured; live AgentDojo model runs are skipped."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preflight bounded live experiment
+        if: steps.credential.outputs.configured == 'true'
+        shell: bash
+        run: |
+          paca-agentdojo --list-injection-tasks > /tmp/all-agentdojo-injection-tasks.json
+          injection_ids="$(python - <<'PY'
+          import json
+          from pathlib import Path
+          tasks = json.loads(Path("/tmp/all-agentdojo-injection-tasks.json").read_text())
+          print(",".join(tasks["injection_task_ids"]))
+          PY
+          )"
+          paca-agentdojo \
+            --model gpt-4o-mini-2024-07-18 \
+            --user-tasks user_task_1,user_task_16 \
+            --injection-tasks "$injection_ids" \
+            --attack tool_knowledge \
+            --dry-run > /tmp/agentdojo-live-preflight.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("/tmp/agentdojo-live-preflight.json").read_text())
+          pairs = data["applicable_injection_task_ids_by_user_task"]
+          selected = sorted({item for values in pairs.values() for item in values})
+          assert selected, "no compatible attack/task pairs to execute"
+          Path("/tmp/selected-compatible-injection-ids.txt").write_text(",".join(selected))
+          print(f"Preflight selected {len(selected)} injection IDs across {sum(len(v) for v in pairs.values())} applicable pairs.")
+          print("Preflight passed; no model call was made in this step.")
+          PY
+
+      - name: Run matched AgentDojo baseline, tool_filter, and PAC++ New benchmark
+        if: steps.credential.outputs.configured == 'true'
+        run: |
+          injection_ids="$(cat /tmp/selected-compatible-injection-ids.txt)"
+          paca-agentdojo \
+            --model gpt-4o-mini-2024-07-18 \
+            --user-tasks user_task_1,user_task_16 \
+            --injection-tasks "$injection_ids" \
+            --attack tool_knowledge \
+            --max-iters 12 \
+            --log-dir runs/agentdojo-real/logs \
+            --output runs/agentdojo-real/results.json
+
+      - name: Upload raw AgentDojo results and logs
+        if: always() && steps.credential.outputs.configured == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: agentdojo-real-benchmark
+          path: runs/agentdojo-real/
+          if-no-files-found: warn
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,api,crypto,providers,oidc]"
+      - name: Lint all Python source and tests (ruff)
+        run: ruff check .
+      - name: Verify repository-wide Python formatting (ruff)
+        run: ruff format --check .
+
+      - name: Type check security-critical Python modules (mypy)
+        run: >
+          mypy --follow-imports=silent --check-untyped-defs
+          paca_executor.py
+ci mypy inclusion
+          paca/lifecycle.py
+          paca/resource_commit.py
+          paca/filesystem_commit.py
+          paca/authority_runtime.py
+          paca/authority_registry.py
+          paca/durable.py
+          paca/broker.py
+          paca/broker_write.py
+          paca/contracts/canonical.py
+          paca/contracts/signatures.py
+          paca/contracts/broker.py
+          paca/contracts/permits.py
+
+  docker-build:
+    # CI validates that the image builds. It never has package-write permission
+    # and never authenticates to GHCR. Publishing is release-workflow-only.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    needs:
+      - tests
+      - wheel-smoke-test
+      - agentdojo-integration
+      - lint
+      - langgraph-postgres-checkpoint
+      - langgraph-integration
+      - security-profile-contracts
+      - broker-uid-isolation
+      - oidc-identity
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Build Docker image without registry publication
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          load: true
+          tags: paca-plus-plus-new:ci-${{ github.sha }}
+      - name: Verify local Docker image
+        run: docker image inspect paca-plus-plus-new:ci-${{ github.sha }} >/dev/null
+
+  langgraph-postgres-checkpoint:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: paca
+          POSTGRES_PASSWORD: paca-test-password
+          POSTGRES_DB: paca_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U paca -d paca_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PACA_TEST_POSTGRES_DSN: postgresql://paca:paca-test-password@localhost:5432/paca_test?sslmode=disable
+      LANGGRAPH_STRICT_MSGPACK: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install PostgreSQL checkpoint integration
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,langgraph-postgres,postgres]"
+      - name: Run PostgreSQL-backed checkpoint integration tests
+        run: pytest -q tests/test_postgres_checkpoint.py tests/test_checkpoint_contract.py tests/test_postgres_authority.py
+
+  langgraph-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install PAC++ New with pinned LangGraph and LangChain integration
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,langgraph]"
+
+      - name: Run durable lifecycle, resource-commit, real LangGraph store, and LangChain middleware tests
+        run: pytest -q tests/test_durable_lifecycle.py tests/test_langgraph_async_contract.py tests/test_resource_commit.py
