@@ -354,3 +354,34 @@ def test_consequential_runtime_profile_allows_stricter_monitor_overrides():
         quarantine_after=2,
     )
     monitor.assert_consequential_safe()
+
+@pytest.mark.parametrize("failure_mode", ["exception", "missing_token"])
+def test_persistent_authorization_failure_is_reflected_in_final_audit_verdict(
+    failure_mode,
+):
+    from types import SimpleNamespace
+
+    class FailingIssueLedger:
+        def register_capability(self, capability):
+            return SimpleNamespace(calls=0, strikes=0, destinations=frozenset())
+
+        def issue_authorization(self, **kwargs):
+            if failure_mode == "exception":
+                raise RuntimeError("simulated persistent-ledger failure")
+            return None, "C2"
+
+        def record_decision(self, **kwargs):
+            return None
+
+        def consume_token(self, token, digest):
+            return False
+
+    monitor = Monitor(ledger=FailingIssueLedger())
+    request = req("read_file", cap(), path="/acme/report.txt")
+
+    decision = monitor.decide(request)
+
+    assert decision.verdict == "deny"
+    assert decision.token is None
+    assert monitor.audit.entries[-1]["verdict"] == decision.verdict
+
