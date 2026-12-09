@@ -7,6 +7,7 @@ on:
       - "v*"
   pull_request:
     branches: [main, "security/**"]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
     paths:
       - ".github/workflows/release.yml"
       - "pyproject.toml"
@@ -97,7 +98,9 @@ jobs:
           python -m ruff format --check .
           python -m mypy --follow-imports=silent --check-untyped-defs \
             paca_executor.py \
-release mypy inclusion \
+            paca/identity.py \
+            paca/broker_service.py \
+            paca/agent_runtime.py \
             paca/lifecycle.py \
             paca/resource_commit.py \
             paca/filesystem_commit.py \
@@ -302,7 +305,7 @@ release mypy inclusion \
       contents: write
     steps:
       - name: Download validated Python distributions
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: paca-python-distributions
           path: dist/
