@@ -587,6 +587,8 @@ def _strict_runtime_for_test(request):
     runtime = object.__new__(PACAAgentRuntime)
     runtime.require_docker_sandbox_for_effects = True
     runtime.require_resource_commit_fence = False
+    runtime.lifecycle_security = None
+    runtime.require_lifecycle_security = False
     runtime._authorize_effect = lambda _token, current: (
         Decision("allow", digest=current.digest),
         current,
