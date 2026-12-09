@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Sequence
-from importlib.metadata import entry_points
 import re
 import signal
 import sys
+from collections.abc import Sequence
+from importlib.metadata import entry_points
 from types import FrameType
 
 from paca.unix_broker import UnixDomainBrokerServer
