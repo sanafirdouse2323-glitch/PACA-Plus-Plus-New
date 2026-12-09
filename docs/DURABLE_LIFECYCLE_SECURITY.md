@@ -1,6 +1,6 @@
 # Durable provenance, authenticated authority and mediated agent memory
 
-**Scope:** PACA-Plus-Plus-New only. This is a technical implementation record for selected identity, authority, provenance, memory and lifecycle controls in the enterprise AI-agent security system. It is not a complete deployment or production-readiness claim; see [Enterprise readiness status](ENTERPRISE_READINESS_STATUS.md).
+**Scope:** PACA-Plus-Plus-New only. This is a technical implementation record for selected identity, authority, provenance, memory and lifecycle controls in the enterprise AI-agent security system. It is not a complete deployment or production-readiness claim; see [Security readiness status](ENTERPRISE_READINESS_STATUS.md).
 
 ## Status and design boundary
 

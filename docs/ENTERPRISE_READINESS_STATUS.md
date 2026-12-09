@@ -1,14 +1,14 @@
-# PACA++ New — Enterprise readiness status
+# PACA++ New — Security readiness status
 
 **Assessment date:** 2 December 2026  
-**Product direction:** Enterprise AI-agent security runtime and enforcement system  
-**Current decision:** **Not production-ready.** The repository contains substantial security mechanisms and integration tests, but several enterprise trust boundaries and operational controls remain unimplemented or unverified.
+**Product direction:** Continuous-authorization and provenance-anchored security runtime for autonomous systems and LLM agents  
+**Current decision:** **Not production-ready.** The repository contains substantial security mechanisms and integration tests, but several deployment trust boundaries and operational controls remain unimplemented or unverified.
 
-This document is the current product-readiness authority. Historical research/evaluation documents remain available for traceability; they are not the current product scope or completion criteria.
+This document is the current security-readiness authority. Historical research/evaluation documents remain available for traceability; they are not the current product scope or completion criteria.
 
 ## 1. Current implementation and evidence
 
-| Enterprise security domain | Current implementation in this repository | Evidence boundary and remaining gap |
+| Security domain | Current implementation in this repository | Evidence boundary and remaining gap |
 |---|---|---|
 | Policy and authorisation | Typed requests, policy evaluation, signed capability grants, scoped delegation, quotas, one-use checks and revocation-aware runtime paths | Enforced only on configured PACA paths. The FastAPI reference decision API accepts caller-supplied demonstration capability data and does not execute side effects; it is not a production authorisation gateway. A complete enterprise policy-administration/control plane, signed policy distribution and independently authenticated policy changes are not established. |
 | Identity and workload binding | Signed message contracts, lifecycle sessions and an optional OIDC JWT access-token verifier that checks configured issuer, audience, HTTPS JWKS, asymmetric signature, token type, expiry/issue time and provider-specific tenant/workload claims | The verifier does not perform provider discovery/introspection, immediate token revocation, DPoP/mTLS binding, workload attestation or KMS/HSM custody. The local host-identity example still uses an ephemeral key and in-process verifier. Token replay/revocation across nodes is not prevented. A live IdP and provider-specific claim mapping have not been independently tested. |
