@@ -385,4 +385,3 @@ def test_persistent_authorization_failure_is_reflected_in_final_audit_verdict(
     assert decision.verdict == "deny"
     assert decision.token is None
     assert monitor.audit.entries[-1]["verdict"] == decision.verdict
-
