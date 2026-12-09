@@ -53,6 +53,7 @@ class PACAAgentRuntime:
         require_docker_sandbox_for_effects: bool = False,
         resource_commit_verifier: HMACCapabilityAuthority | None = None,
         lifecycle_security: LifecycleSecurityController | None = None,
+        require_lifecycle_security: bool = False,
     ) -> None:
         if (
             memory.authority is not authority
@@ -78,6 +79,12 @@ class PACAAgentRuntime:
         ):
             raise TypeError(
                 "lifecycle_security must be a LifecycleSecurityController or None"
+            )
+        if not isinstance(require_lifecycle_security, bool):
+            raise TypeError("require_lifecycle_security must be a boolean")
+        if require_lifecycle_security and lifecycle_security is None:
+            raise ValueError(
+                "strict lifecycle mode requires a LifecycleSecurityController"
             )
         if require_resource_commit_fence and require_docker_sandbox_for_effects:
             raise ValueError(
@@ -138,6 +145,7 @@ class PACAAgentRuntime:
         self.require_resource_commit_fence = require_resource_commit_fence
         self.require_docker_sandbox_for_effects = require_docker_sandbox_for_effects
         self.lifecycle_security = lifecycle_security
+        self.require_lifecycle_security = require_lifecycle_security
         self._communication = AgentCommunication(self)
 
     @staticmethod
@@ -390,6 +398,18 @@ class PACAAgentRuntime:
         if snapshot.digest != request_digest or decision.digest != request_digest:
             raise MemoryAccessDenied("effect request changed before executor entry")
         return decision, snapshot, issued, accesses
+
+    def _record_plan_execution_success(self, snapshot: Request) -> None:
+        """Release dependent approved-plan steps after a valid executor return."""
+        if self.lifecycle_security is None:
+            return
+        try:
+            self.lifecycle_security._record_executor_success(snapshot)
+        except LifecycleSecurityError as exc:
+            raise MemoryAccessDenied(
+                "effect executor returned successfully, but lifecycle plan completion "
+                "could not be recorded: " + str(exc)
+            ) from exc
 
     def _require_docker_sandbox_executor(self, executor: Any) -> Any | None:
         """Require the concrete Docker worker for runtime-mediated tool effects.
@@ -660,6 +680,7 @@ class PACAAgentRuntime:
             raise MemoryAccessDenied(
                 "async executor returned a lazy async generator outside PACA authorization"
             )
+        self._record_plan_execution_success(snapshot)
         return decision, result
 
     def execute_effect(
@@ -727,6 +748,7 @@ class PACAAgentRuntime:
             raise MemoryAccessDenied(
                 "synchronous effect executor must not return a lazy async generator"
             )
+        self._record_plan_execution_success(snapshot)
         return decision, result
 
 
