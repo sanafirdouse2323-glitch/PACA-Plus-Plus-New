@@ -171,6 +171,8 @@ jobs:
           print("Installed wheel loaded and validated the packaged PACA++ v1.0.0 schema")
           PY
 
+      - name: Verify packaged broker service console entry point
+        run: /tmp/paca-wheel-env/bin/paca-broker --help
 
   agentdojo-integration:
     runs-on: ubuntu-latest
@@ -364,6 +366,7 @@ jobs:
           mypy --follow-imports=silent --check-untyped-defs
           paca_executor.py
           paca/identity.py
+          paca/broker_service.py
           paca/agent_runtime.py
           paca/lifecycle.py
           paca/resource_commit.py
