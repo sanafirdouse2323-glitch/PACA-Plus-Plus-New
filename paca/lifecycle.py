@@ -602,7 +602,9 @@ class LifecycleSecurityController:
             }
             if dependencies is not None:
                 if not isinstance(dependencies, Mapping):
-                    raise TypeError("dependencies must be a mapping of step numbers to prerequisite sequences")
+                    raise TypeError(
+                        "dependencies must be a mapping of step numbers to prerequisite sequences"
+                    )
                 for raw_step, raw_prerequisites in dependencies.items():
                     if (
                         isinstance(raw_step, bool)
@@ -647,9 +649,7 @@ class LifecycleSecurityController:
                             )
                         seen_prerequisites.add(prerequisite)
                         prerequisites.append(prerequisite)
-                    normalized_dependencies[raw_step] = tuple(
-                        sorted(prerequisites)
-                    )
+                    normalized_dependencies[raw_step] = tuple(sorted(prerequisites))
 
             # Validate the complete dependency graph before it is included in
             # the approved-plan digest. Acyclicity is required for progress.
@@ -673,8 +673,7 @@ class LifecycleSecurityController:
                 visit_dependency(step)
 
             dependency_items = tuple(
-                (step, normalized_dependencies[step])
-                for step in sorted(plan_steps)
+                (step, normalized_dependencies[step]) for step in sorted(plan_steps)
             )
             plan_payload = {
                 "plan_id": plan_id,
