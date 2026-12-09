@@ -375,3 +375,107 @@ def test_effect_audit_callbacks_cannot_close_session_and_return_authorization():
     ):
         commit_controller.commit_authorization(request)
     assert commit_controller.session is None
+
+
+def test_approved_plan_dependencies_block_until_runtime_records_executor_success():
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
+    first = _request()
+    first.step = 1
+    dependent = _request()
+    dependent.step = 2
+
+    approval = controller.approve_plan(
+        "dependent-plan",
+        [first, dependent],
+        dependencies={2: (1,)},
+    )
+    assert approval.dependencies == ((1, ()), (2, (1,)))
+
+    with pytest.raises(
+        LifecycleSecurityError,
+        match="dependencies have not completed successfully",
+    ):
+        controller.authorize_request(dependent)
+
+    # Final authorization is consumed before executor dispatch. It is not
+    # itself evidence that the predecessor executor returned successfully.
+    controller.commit_authorization(first)
+    with pytest.raises(
+        LifecycleSecurityError,
+        match="dependencies have not completed successfully",
+    ):
+        controller.authorize_request(dependent)
+
+    controller._record_executor_success(first)
+    assert controller.authorize_request(dependent) == dependent.digest
+
+
+def test_approved_plan_dependency_graph_rejects_cycles_and_unknown_steps():
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
+    first = _request()
+    first.step = 1
+    second = _request()
+    second.step = 2
+
+    with pytest.raises(LifecycleSecurityError, match="contain a cycle"):
+        controller.approve_plan(
+            "cyclic-plan",
+            [first, second],
+            dependencies={1: (2,), 2: (1,)},
+        )
+    assert controller.approved_plan is None
+
+    with pytest.raises(LifecycleSecurityError, match="outside the approved plan"):
+        controller.approve_plan(
+            "unknown-dependency-plan",
+            [first, second],
+            dependencies={2: (3,)},
+        )
+    assert controller.approved_plan is None
+
+
+def test_approved_plan_rejects_invalid_dependency_edges():
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
+    first = _request()
+    first.step = 1
+    second = _request()
+    second.step = 2
+
+    with pytest.raises(LifecycleSecurityError, match="cannot depend on itself"):
+        controller.approve_plan(
+            "self-dependency-plan",
+            [first, second],
+            dependencies={1: (1,)},
+        )
+
+    with pytest.raises(LifecycleSecurityError, match="duplicate dependency"):
+        controller.approve_plan(
+            "duplicate-dependency-plan",
+            [first, second],
+            dependencies={2: (1, 1)},
+        )
+
+    with pytest.raises(LifecycleSecurityError, match="non-negative integer"):
+        controller.approve_plan(
+            "boolean-dependency-plan",
+            [first, second],
+            dependencies={2: (True,)},
+        )
+    assert controller.approved_plan is None
+
+
+def test_executor_success_cannot_be_recorded_without_consumed_authorization():
+    controller = _controller(LifecycleSecurityPolicy(require_approved_plan=True))
+    request = _request()
+    controller.approve_plan("premature-completion-plan", [request])
+
+    with pytest.raises(
+        LifecycleSecurityError,
+        match="before final effect authorization",
+    ):
+        controller._record_executor_success(request)
+
+    assert not any(
+        event.operation == "executor_returned" and event.decision == "allow"
+        for event in controller.audit_events
+    )
