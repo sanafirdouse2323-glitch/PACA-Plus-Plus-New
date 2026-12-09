@@ -150,7 +150,7 @@ class LifecycleAuditEvent:
 
 @dataclass(frozen=True)
 class LifecyclePlanApproval:
-    """Metadata-only approval binding typed plan steps to exact PACA requests."""
+    """Metadata-only approval binding exact requests and a bounded dependency DAG."""
 
     plan_id: str
     session_id: str
@@ -161,6 +161,7 @@ class LifecyclePlanApproval:
     policy_epoch: int | None
     digest: str
     step_digests: tuple[tuple[int, str], ...]
+    dependencies: tuple[tuple[int, tuple[int, ...]], ...] = ()
 
 
 class LifecycleSecurityController:
@@ -190,6 +191,9 @@ class LifecycleSecurityController:
             maxlen=self.policy.max_audit_events
         )
         self._used_effects: set[str] = set()
+        # Process-local evidence that a planned executor callback returned
+        # successfully. This is not a durable or destination-issued commit receipt.
+        self._completed_plan_steps: set[int] = set()
         self._session: LifecycleSession | None = None
         self._approved_plan: LifecyclePlanApproval | None = None
         self._closing_session = False
@@ -318,6 +322,7 @@ class LifecycleSecurityController:
             # authority that a re-entrant callback could use to approve or run work.
             self._closing_session = True
             self._approved_plan = None
+            self._completed_plan_steps.clear()
             self._session = None
             try:
                 self._emit(
@@ -501,13 +506,19 @@ class LifecycleSecurityController:
         self,
         plan_id: str,
         requests: Sequence[Request],
+        *,
+        dependencies: Mapping[int, Sequence[int]] | None = None,
     ) -> LifecyclePlanApproval:
-        """Approve bounded typed steps before any planned effect executes.
+        """Approve bounded typed steps and their optional execution dependencies.
 
         Each step is bound to Request.digest, including exact arguments,
         provenance labels/lineage, authority snapshot, step number and tool
-        manifest. The caller must derive these fields from trusted adapters;
-        this method does not inspect model reasoning or authenticate the host.
+        manifest. The dependencies mapping lists prerequisite step numbers
+        that must have returned successfully through the PACA runtime first.
+        The graph is bounded by the approved request set and must be acyclic.
+        The caller must derive requests and dependencies from trusted host
+        orchestration; this method does not inspect model reasoning, prove plan
+        completeness or authenticate the host.
         """
         self._required_text("plan_id", plan_id)
         if not self.policy.require_approved_plan:
@@ -585,6 +596,85 @@ class LifecycleSecurityController:
                 step_digests.append((step, digest))
 
             step_digests.sort()
+            plan_steps = set(seen_steps)
+            normalized_dependencies: dict[int, tuple[int, ...]] = {
+                step: () for step in plan_steps
+            }
+            if dependencies is not None:
+                if not isinstance(dependencies, Mapping):
+                    raise TypeError(
+                        "dependencies must be a mapping of step numbers to prerequisite sequences"
+                    )
+                for raw_step, raw_prerequisites in dependencies.items():
+                    if (
+                        isinstance(raw_step, bool)
+                        or not isinstance(raw_step, int)
+                        or raw_step < 0
+                    ):
+                        raise LifecycleSecurityError(
+                            "lifecycle dependency keys must be non-negative integer step numbers"
+                        )
+                    if raw_step not in plan_steps:
+                        raise LifecycleSecurityError(
+                            "lifecycle dependencies reference a step outside the approved plan"
+                        )
+                    if isinstance(raw_prerequisites, (str, bytes)) or not isinstance(
+                        raw_prerequisites, Sequence
+                    ):
+                        raise TypeError(
+                            "each lifecycle dependency value must be a finite sequence of step numbers"
+                        )
+                    prerequisites: list[int] = []
+                    seen_prerequisites: set[int] = set()
+                    for prerequisite in raw_prerequisites:
+                        if (
+                            isinstance(prerequisite, bool)
+                            or not isinstance(prerequisite, int)
+                            or prerequisite < 0
+                        ):
+                            raise LifecycleSecurityError(
+                                "lifecycle prerequisite step numbers must be non-negative integers"
+                            )
+                        if prerequisite not in plan_steps:
+                            raise LifecycleSecurityError(
+                                "lifecycle dependency references a step outside the approved plan"
+                            )
+                        if prerequisite == raw_step:
+                            raise LifecycleSecurityError(
+                                "a lifecycle plan step cannot depend on itself"
+                            )
+                        if prerequisite in seen_prerequisites:
+                            raise LifecycleSecurityError(
+                                "lifecycle plan contains a duplicate dependency"
+                            )
+                        seen_prerequisites.add(prerequisite)
+                        prerequisites.append(prerequisite)
+                    normalized_dependencies[raw_step] = tuple(sorted(prerequisites))
+
+            # Validate the complete dependency graph before it is included in
+            # the approved-plan digest. Acyclicity is required for progress.
+            visiting: set[int] = set()
+            visited: set[int] = set()
+
+            def visit_dependency(step: int) -> None:
+                if step in visiting:
+                    raise LifecycleSecurityError(
+                        "lifecycle plan dependencies contain a cycle"
+                    )
+                if step in visited:
+                    return
+                visiting.add(step)
+                for prerequisite in normalized_dependencies[step]:
+                    visit_dependency(prerequisite)
+                visiting.remove(step)
+                visited.add(step)
+
+            for step in sorted(plan_steps):
+                visit_dependency(step)
+
+            dependency_items = tuple(
+                (step, normalized_dependencies[step]) for step in sorted(plan_steps)
+            )
             plan_payload = {
                 "plan_id": plan_id,
                 "session_id": session.session_id,
@@ -594,6 +684,10 @@ class LifecycleSecurityController:
                 "purpose": session.purpose,
                 "policy_epoch": session.policy_epoch,
                 "steps": [[step, digest] for step, digest in step_digests],
+                "dependencies": [
+                    [step, list(prerequisites)]
+                    for step, prerequisites in dependency_items
+                ],
             }
             plan_bytes = json.dumps(
                 plan_payload,
@@ -612,6 +706,7 @@ class LifecycleSecurityController:
                 policy_epoch=session.policy_epoch,
                 digest=hashlib.sha256(plan_bytes).hexdigest(),
                 step_digests=tuple(step_digests),
+                dependencies=dependency_items,
             )
 
             # Reserve before invoking the trusted audit sink, which may re-enter.
@@ -747,6 +842,26 @@ class LifecycleSecurityController:
                 )
             if digest != expected_digest:
                 reject("effect request does not match the approved lifecycle plan step")
+            expected_dependencies = next(
+                (
+                    prerequisites
+                    for planned_step, prerequisites in approval.dependencies
+                    if planned_step == request.step
+                ),
+                None,
+            )
+            if expected_dependencies is None:
+                reject("approved lifecycle plan dependency metadata is incomplete")
+            incomplete_dependencies = tuple(
+                prerequisite
+                for prerequisite in expected_dependencies
+                if prerequisite not in self._completed_plan_steps
+            )
+            if incomplete_dependencies:
+                reject(
+                    "lifecycle plan step dependencies have not completed successfully: "
+                    + ", ".join(str(step) for step in incomplete_dependencies)
+                )
         self._emit(
             audit_phase,
             audit_operation,
@@ -811,6 +926,84 @@ class LifecycleSecurityController:
                 self._reject(
                     request,
                     "effect request changed during commit audit",
+                )
+            return digest
+
+    def _record_executor_success(self, request: Request) -> str | None:
+        """Record a planned step after the runtime executor returned successfully.
+
+        This is intentionally an internal runtime hook. The record is local to
+        this controller process and records callback success only; it is not a
+        durable sink receipt or proof of remote-provider commit.
+        """
+        if not self.policy.require_approved_plan:
+            return None
+        with self._lock:
+            session = self._session
+            approval = self._approved_plan
+            digest = self._assert_request(
+                request,
+                audit_phase=LifecyclePhase.PLAN,
+                audit_operation="validate_executor_success",
+            )
+            if approval is None or approval.session_id != (
+                session.session_id if session is not None else None
+            ):
+                self._reject(
+                    request,
+                    "executor success is not bound to an active approved plan",
+                    phase=LifecyclePhase.COMMIT,
+                    operation="executor_returned",
+                )
+            if digest not in self._used_effects:
+                self._reject(
+                    request,
+                    "executor success cannot be recorded before final effect authorization",
+                    phase=LifecyclePhase.COMMIT,
+                    operation="executor_returned",
+                )
+            if request.step in self._completed_plan_steps:
+                self._reject(
+                    request,
+                    "approved lifecycle plan step already has an executor-success record",
+                    phase=LifecyclePhase.COMMIT,
+                    operation="executor_returned",
+                )
+
+            self._completed_plan_steps.add(request.step)
+            try:
+                self._emit(
+                    LifecyclePhase.COMMIT,
+                    "executor_returned",
+                    "allow",
+                    subject=request.action,
+                    digest=digest,
+                )
+            except Exception:
+                self._completed_plan_steps.discard(request.step)
+                raise
+
+            if (
+                self._stopped_reason is not None
+                or self._session is not session
+                or self._approved_plan is not approval
+            ):
+                self._completed_plan_steps.discard(request.step)
+                raise LifecycleSecurityError(
+                    "active lifecycle plan changed while recording executor success"
+                )
+            try:
+                audited_digest = request.digest
+            except Exception as exc:
+                self._completed_plan_steps.discard(request.step)
+                raise LifecycleSecurityError(
+                    "request could not be revalidated after executor-success audit: "
+                    + type(exc).__name__
+                ) from exc
+            if audited_digest != digest:
+                self._completed_plan_steps.discard(request.step)
+                raise LifecycleSecurityError(
+                    "effect request changed while recording executor success"
                 )
             return digest
 

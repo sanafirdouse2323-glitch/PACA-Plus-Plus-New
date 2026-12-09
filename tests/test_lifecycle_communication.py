@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import sqlite3
@@ -13,6 +14,7 @@ from paca.lifecycle import (
     LifecyclePhase,
     LifecycleSecurityController,
     LifecycleSecurityError,
+    LifecycleSecurityPolicy,
 )
 from paca.memory import (
     HMACAgentMessageCodec,
@@ -101,7 +103,13 @@ def _environment(tmp_path):
     }
 
 
-def _runtime(env, capability_token: str, *, session_principal: str | None = None):
+def _runtime(
+    env,
+    capability_token: str,
+    *,
+    session_principal: str | None = None,
+    require_lifecycle_security: bool = False,
+):
     capability = env["issuer"].verify(capability_token).capability
     lineage = capability.authority_lineage
     assert lineage is not None
@@ -120,6 +128,7 @@ def _runtime(env, capability_token: str, *, session_principal: str | None = None
         object(),
         env["messages"],
         lifecycle_security=lifecycle,
+        require_lifecycle_security=require_lifecycle_security,
     )
     return runtime, lifecycle
 
@@ -412,7 +421,12 @@ def test_kill_switch_and_reentrant_audit_sink_block_context_transition(tmp_path)
     assert controller.stopped is True
 
 
-def _integrated_environment(tmp_path, *, content_integrity: str):
+def _integrated_environment(
+    tmp_path,
+    *,
+    content_integrity: str,
+    require_approved_plan: bool = False,
+):
     now = [1_000]
 
     def clock():
@@ -594,7 +608,10 @@ def _integrated_environment(tmp_path, *, content_integrity: str):
 
     child_lineage = child.capability.authority_lineage
     assert child_lineage is not None
-    worker_lifecycle = LifecycleSecurityController(clock=clock)
+    worker_lifecycle = LifecycleSecurityController(
+        LifecycleSecurityPolicy(require_approved_plan=require_approved_plan),
+        clock=clock,
+    )
     worker_lifecycle.start_session(
         session_id="integrated-worker-b",
         principal="worker-b",
@@ -623,6 +640,28 @@ def _integrated_environment(tmp_path, *, content_integrity: str):
         1,
         tool=write_tool,
     )
+    dependent_request = None
+    if require_approved_plan:
+        dependent_path = "/acme/reports/dependent-report.txt"
+        dependent_path_arg = path_connector.ingest(
+            dependent_path,
+            object_id="mem/integrated-dependent-path",
+            version_id="v1",
+            purpose="prepare-report",
+            capability_token=root.token,
+        )
+        dependent_request = Request(
+            "write_file",
+            {"path": dependent_path_arg, "content": received},
+            issuer.verify(child.token).capability,
+            2,
+            tool=write_tool,
+        )
+        worker_lifecycle.approve_plan(
+            "integrated-plan",
+            [request, dependent_request],
+            dependencies={2: (1,)},
+        )
     worker_lifecycle.observe(
         LifecyclePhase.TOOL,
         "candidate_tool_execution",
@@ -638,6 +677,7 @@ def _integrated_environment(tmp_path, *, content_integrity: str):
         "sender_lifecycle": sender_lifecycle,
         "worker_lifecycle": worker_lifecycle,
         "request": request,
+        "dependent_request": dependent_request,
         "runtime": worker_runtime,
         "executor": SQLiteFencedResourceExecutor(issuer),
         "resource": plan["target"],
@@ -715,3 +755,123 @@ def test_integrated_poisoned_memory_cannot_reach_the_fenced_resource_sink(tmp_pa
         event.phase == LifecyclePhase.EFFECT.value and event.decision == "deny"
         for event in env["worker_lifecycle"].audit_events
     )
+
+
+def test_strict_runtime_profile_requires_a_lifecycle_controller(tmp_path):
+    env = _environment(tmp_path)
+
+    with pytest.raises(
+        ValueError,
+        match="strict lifecycle mode requires a LifecycleSecurityController",
+    ):
+        PACAAgentRuntime(
+            env["issuer"],
+            env["memory"],
+            object(),
+            env["messages"],
+            require_lifecycle_security=True,
+        )
+
+    runtime, lifecycle = _runtime(
+        env,
+        env["root"].token,
+        require_lifecycle_security=True,
+    )
+    assert runtime.lifecycle_security is lifecycle
+    assert runtime.require_lifecycle_security is True
+
+
+def test_plan_dependencies_unlock_only_after_routed_executor_success(tmp_path):
+    env = _integrated_environment(
+        tmp_path,
+        content_integrity="trusted",
+        require_approved_plan=True,
+    )
+    dependent = env["dependent_request"]
+    assert dependent is not None
+    dependent_resource = "/acme/reports/dependent-report.txt"
+
+    with pytest.raises(
+        MemoryAccessDenied,
+        match="dependencies have not completed successfully",
+    ):
+        env["runtime"].execute_effect(
+            env["child"].token,
+            dependent,
+            env["executor"],
+        )
+    assert _integrated_sink_row(env["registry"], dependent_resource) is None
+
+    first_decision, first_result = env["runtime"].execute_effect(
+        env["child"].token,
+        env["request"],
+        env["executor"],
+    )
+    assert first_decision.verdict == "allow"
+    assert first_result["resource"] == env["resource"]
+
+    assert any(
+        event.phase == LifecyclePhase.COMMIT.value
+        and event.operation == "executor_returned"
+        and event.digest == first_decision.digest
+        and event.decision == "allow"
+        for event in env["worker_lifecycle"].audit_events
+    )
+
+    second_decision, second_result = env["runtime"].execute_effect(
+        env["child"].token,
+        dependent,
+        env["executor"],
+    )
+    assert second_decision.verdict == "allow"
+    assert second_result["resource"] == dependent_resource
+    assert _integrated_sink_row(env["registry"], dependent_resource) is not None
+
+
+def test_async_plan_dependencies_unlock_after_async_executor_returns(tmp_path):
+    async def exercise():
+        env = _integrated_environment(
+            tmp_path,
+            content_integrity="trusted",
+            require_approved_plan=True,
+        )
+        dependent = env["dependent_request"]
+        assert dependent is not None
+        dependent_resource = "/acme/reports/dependent-report.txt"
+
+        with pytest.raises(
+            MemoryAccessDenied,
+            match="dependencies have not completed successfully",
+        ):
+            await env["runtime"].aexecute_effect(
+                env["child"].token,
+                dependent,
+                env["executor"],
+            )
+        assert _integrated_sink_row(env["registry"], dependent_resource) is None
+
+        first_decision, first_result = await env["runtime"].aexecute_effect(
+            env["child"].token,
+            env["request"],
+            env["executor"],
+        )
+        assert first_decision.verdict == "allow"
+        assert first_result["resource"] == env["resource"]
+        assert any(
+            event.phase == LifecyclePhase.COMMIT.value
+            and event.operation == "executor_returned"
+            and event.digest == first_decision.digest
+            and event.decision == "allow"
+            for event in env["worker_lifecycle"].audit_events
+        )
+
+        second_decision, second_result = await env["runtime"].aexecute_effect(
+            env["child"].token,
+            dependent,
+            env["executor"],
+        )
+        assert second_decision.verdict == "allow"
+        assert second_result["resource"] == dependent_resource
+        assert _integrated_sink_row(env["registry"], dependent_resource) is not None
+
+    asyncio.run(exercise())
