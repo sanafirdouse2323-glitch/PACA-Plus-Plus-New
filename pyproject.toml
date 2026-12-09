@@ -64,6 +64,7 @@ langgraph-postgres = [
 paca = "paca.cli:main"
 paca-agentdojo = "paca.integrations.agentdojo_benchmark:main"
 paca-agentdojo-load = "paca.integrations.agentdojo_load:main"
+paca-broker = "paca.broker_service:main"
 
 [tool.setuptools]
 packages = ["paca", "paca.policies", "paca.integrations", "paca.contracts", "paca.contracts.schemas"]

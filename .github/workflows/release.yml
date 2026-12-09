@@ -7,6 +7,7 @@ on:
       - "v*"
   pull_request:
     branches: [main, "security/**"]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
     paths:
       - ".github/workflows/release.yml"
       - "pyproject.toml"
@@ -98,6 +99,7 @@ jobs:
           python -m mypy --follow-imports=silent --check-untyped-defs \
             paca_executor.py \
             paca/identity.py \
+            paca/broker_service.py \
             paca/agent_runtime.py \
             paca/lifecycle.py \
             paca/resource_commit.py \
@@ -172,6 +174,7 @@ jobs:
           print(f"Wheel installation and import smoke test passed for {expected}.")
           PY
           )
+          /tmp/paca-wheel-env/bin/paca-broker --help >/dev/null
 
           python -m venv /tmp/paca-sdist-env
           /tmp/paca-sdist-env/bin/python -m pip install --upgrade pip
@@ -203,6 +206,7 @@ jobs:
           print(f"Source distribution installation and import smoke test passed for {expected}.")
           PY
           )
+          /tmp/paca-sdist-env/bin/paca-broker --help >/dev/null
 
       - name: Generate SHA-256 checksums
         run: sha256sum dist/*.whl dist/*.tar.gz > dist/SHA256SUMS
