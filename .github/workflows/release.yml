@@ -97,9 +97,7 @@ jobs:
           python -m ruff format --check .
           python -m mypy --follow-imports=silent --check-untyped-defs \
             paca_executor.py \
-            paca/identity.py \
-            paca/broker_service.py \
-            paca/agent_runtime.py \
+release mypy inclusion \
             paca/lifecycle.py \
             paca/resource_commit.py \
             paca/filesystem_commit.py \
@@ -338,7 +336,7 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

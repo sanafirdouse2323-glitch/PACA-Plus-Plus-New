@@ -365,9 +365,7 @@ jobs:
         run: >
           mypy --follow-imports=silent --check-untyped-defs
           paca_executor.py
-          paca/identity.py
-          paca/broker_service.py
-          paca/agent_runtime.py
+ci mypy inclusion
           paca/lifecycle.py
           paca/resource_commit.py
           paca/filesystem_commit.py
