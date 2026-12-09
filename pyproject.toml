@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "paca-plus-plus"
 version = "0.3.2"
-description = "Enterprise-oriented AI-agent security runtime for capability authorisation, provenance and resource-side enforcement"
+description = "Provenance-anchored continuous authorization and security runtime for autonomous systems and LLM agents"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "LicenseRef-PACA-Academic-NonCommercial"
 license-files = ["LICENSE"]
-keywords = ["enterprise-ai", "agent-security", "authorization", "usage-control", "provenance", "llm-security"]
+keywords = ["autonomous-systems", "llm-agents", "agent-security", "authorization", "usage-control", "provenance", "llm-security"]
 dependencies = []
 
 [project.optional-dependencies]
