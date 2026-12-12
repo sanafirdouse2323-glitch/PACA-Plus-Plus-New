@@ -168,23 +168,18 @@ jobs:
           print(f"All {len(changed)} refs to be rewritten still match their preflight remote SHAs.")
           PY
 
-          mapfile -t CHANGED_REFS < <(python - <<'PY'
+          MAIN_OLD="$(python - <<'PY'
           import json, os
           with open(os.path.join(os.environ["RUNNER_TEMP"], "changed-refs.json")) as f:
               data = json.load(f)
-          for ref, (old_sha, new_sha) in sorted(data.items()):
-              print(f"{ref}\t{old_sha}")
+          print(data["refs/heads/main"][0])
           PY
-          )
+          )"
 
-          PUSH_ARGS=(push --atomic origin)
-          for entry in "${CHANGED_REFS[@]}"; do
-            IFS=$'\t' read -r ref old_sha <<< "${entry}"
-            PUSH_ARGS+=("--force-with-lease=${ref}:${old_sha}" "+${ref}:${ref}")
-          done
-
-          echo "Pushing rewritten refs atomically with force-with-lease protection."
-          git -c http.extraheader="${AUTH_HEADER}" --git-dir="${MIRROR}" "${PUSH_ARGS[@]}"
+          echo "Updating main first, independently of unrelated historical branches."
+          git -c http.extraheader="${AUTH_HEADER}" --git-dir="${MIRROR}" push origin \
+            "--force-with-lease=refs/heads/main:${MAIN_OLD}" \
+            "+refs/heads/main:refs/heads/main"
 
           REMOTE_MAIN="$(git -c http.extraheader="${AUTH_HEADER}" --git-dir="${MIRROR}" ls-remote origin refs/heads/main | awk '{print $1}')"
           if [[ "${REMOTE_MAIN}" != "${MAIN_AFTER}" ]]; then
@@ -198,18 +193,56 @@ jobs:
             exit 1
           fi
 
-          echo "History rewrite verified."
+          # Push other changed branch/tag refs one at a time. An unrelated old
+          # branch can contain a malformed historical path that GitHub rejects;
+          # do not let such a branch block the main contributor-history cleanup.
+          FAILED_REFS="${RUNNER_TEMP}/failed-ref-updates.txt"
+          : > "${FAILED_REFS}"
+          while IFS=$'\t' read -r ref old_sha; do
+            [[ "${ref}" == "refs/heads/main" ]] && continue
+            [[ "${ref}" == "refs/heads/maintenance/run-dependabot-history-rewrite" ]] && continue
+            [[ "${ref}" == refs/heads/dependabot/* ]] && continue
+            if git -c http.extraheader="${AUTH_HEADER}" --git-dir="${MIRROR}" push origin \
+              "--force-with-lease=${ref}:${old_sha}" "+${ref}:${ref}"; then
+              echo "Updated ${ref}"
+            else
+              echo "::warning::Could not update ${ref}; main is already rewritten. Recording this ref for the final report."
+              echo "${ref}" >> "${FAILED_REFS}"
+            fi
+          done < <(python - <<'PY'
+          import json, os
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "changed-refs.json")) as f:
+              data = json.load(f)
+          for ref, (old_sha, new_sha) in sorted(data.items()):
+              print(f"{ref}\t{old_sha}")
+          PY
+          )
+
+          # These are stale Dependabot-generated topic branches for already
+          # merged PRs. Remove the two bot-only branch refs, then remove this
+          # one-time maintenance branch.
+          for branch in \
+            "dependabot/github_actions/actions/download-artifact-8" \
+            "dependabot/pip/langgraph-1.2.25" \
+            "maintenance/run-dependabot-history-rewrite"; do
+            curl -fsS -X DELETE \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${REPOSITORY}/git/refs/heads/${branch}"
+            echo "Deleted obsolete branch ${branch}"
+          done
+
+          echo "History rewrite verified on main."
           echo "Old main: ${MAIN_BEFORE}"
           echo "New main: ${MAIN_AFTER}"
           echo "Main tree preserved: ${MAIN_TREE_AFTER}"
           echo "Dependabot-authored commits remaining on main: 0"
-          echo "Changed refs: ${#CHANGED_REFS[@]}"
-
-          curl -fsS -X DELETE \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${REPOSITORY}/git/refs/heads/maintenance/run-dependabot-history-rewrite"
-          echo "Temporary rewrite branch removed."
+          if [[ -s "${FAILED_REFS}" ]]; then
+            echo "Some unrelated branch refs were not updated:"
+            cat "${FAILED_REFS}"
+          else
+            echo "All other changed writable refs were updated."
+          fi
 
       - name: Preserve pre-rewrite bundle as a workflow artifact
         if: always()
