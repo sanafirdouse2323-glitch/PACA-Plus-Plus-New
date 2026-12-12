@@ -174,7 +174,8 @@ jobs:
 
           def api(method, path, payload=None):
               data = None if payload is None else json.dumps(payload).encode("utf-8")
-              req = urllib.request.Request(api_base + path, data=data, headers=headers, method=method)
+              url = path if path.startswith("https://") else api_base + path
+              req = urllib.request.Request(url, data=data, headers=headers, method=method)
               for attempt in range(5):
                   try:
                       with urllib.request.urlopen(req, timeout=60) as response:
@@ -211,7 +212,7 @@ jobs:
           if not to_create or local_main not in to_create:
               raise SystemExit("No complete rewritten main history was found in the commit map.")
 
-          rate = api("GET", "/rate_limit")["resources"]["core"]
+          rate = api("GET", "https://api.github.com/rate_limit")["resources"]["core"]
           if rate["remaining"] < len(to_create) + 50:
               raise SystemExit(
                   f"Insufficient GitHub API quota for safe rewrite: {rate['remaining']} remaining "
@@ -222,24 +223,27 @@ jobs:
           print("Each new commit reuses its existing tree object; no Git pack containing old trees will be pushed.")
 
           def parse_identity(header, expected):
-              match = re.match(rb"^" + expected + rb" (.*) <([^>]*)> (-?\\d+) ([+-]\\d{4})$", header)
-              if not match:
+              parts = header.rsplit(b" ", 2)
+              if len(parts) != 3 or not parts[0].startswith(expected + b" "):
                   raise ValueError(f"Cannot parse commit identity header: {header!r}")
-              name = match.group(1).decode("utf-8", "strict")
-              email = match.group(2).decode("utf-8", "strict")
-              epoch = int(match.group(3))
-              zone = match.group(4).decode("ascii")
+              identity = parts[0][len(expected) + 1:]
+              name, email_part = identity.rsplit(b" <", 1)
+              if not email_part.endswith(b">"):
+                  raise ValueError(f"Cannot parse commit email: {header!r}")
+              email = email_part[:-1]
+              epoch = int(parts[1])
+              zone = parts[2].decode("ascii")
               sign = 1 if zone[0] == "+" else -1
               offset = datetime.timedelta(hours=int(zone[1:3]), minutes=int(zone[3:5])) * sign
               tz = datetime.timezone(offset)
               date = datetime.datetime.fromtimestamp(epoch, datetime.timezone.utc).astimezone(tz).isoformat(timespec="seconds")
-              return {"name": name, "email": email, "date": date}
+              return {"name": name.decode("utf-8", "strict"), "email": email.decode("utf-8", "strict"), "date": date}
 
           remote_by_local = {}
           for index, local_sha in enumerate(to_create, start=1):
               raw = git("cat-file", "-p", local_sha)
               try:
-                  raw_header, raw_message = raw.split(b"\\n\\n", 1)
+                  raw_header, raw_message = raw.split(bytes((10, 10)), 1)
               except ValueError as exc:
                   raise RuntimeError(f"Malformed rewritten commit {local_sha}") from exc
               lines = raw_header.splitlines()
@@ -307,7 +311,12 @@ jobs:
                   ):
                       bot_authors.append(item["sha"])
                   message = commit.get("message", "")
-                  if re.search(r"dependabot\\[bot\\]|49699333\\+dependabot\\[bot\\]@users\\.noreply\\.github\\.com|support@github\\.com", message, re.I):
+                  lowered_message = message.lower()
+                  if any(marker in lowered_message for marker in (
+                      "dependabot[bot]",
+                      "49699333+dependabot[bot]@users.noreply.github.com",
+                      "support@github.com",
+                  )):
                       bot_messages.append(item["sha"])
               checked += len(items)
               page += 1
