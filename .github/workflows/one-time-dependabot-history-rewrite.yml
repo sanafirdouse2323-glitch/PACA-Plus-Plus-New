@@ -1,0 +1,212 @@
+name: One-time Dependabot history cleanup
+
+on:
+  push:
+    branches:
+      - maintenance/run-dependabot-history-rewrite
+
+permissions:
+  contents: write
+
+jobs:
+  rewrite:
+    if: github.ref == 'refs/heads/maintenance/run-dependabot-history-rewrite'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Rewrite Dependabot authorship on all advertised refs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          EXPECTED_MAIN: 53256e52892dabf9e0cb6f9fcc09baf3fe98567f
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq git
+          python -m pip install --disable-pip-version-check --quiet git-filter-repo
+
+          REPO_URL="https://github.com/${REPOSITORY}.git"
+          MIRROR="${RUNNER_TEMP}/paca-history-rewrite.git"
+          BUNDLE="${RUNNER_TEMP}/PACA-Plus-Plus-New-before-rewrite.bundle"
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
+
+          git -c http.extraheader="${AUTH_HEADER}" clone --mirror "${REPO_URL}" "${MIRROR}"
+
+          MAIN_BEFORE="$(git --git-dir="${MIRROR}" rev-parse refs/heads/main)"
+          if [[ "${MAIN_BEFORE}" != "${EXPECTED_MAIN}" ]]; then
+            echo "::error::Safety stop: main moved. Expected ${EXPECTED_MAIN}; found ${MAIN_BEFORE}."
+            exit 1
+          fi
+
+          MAIN_BOT_COUNT="$(git --git-dir="${MIRROR}" log refs/heads/main --format='%H%x09%an%x09%ae' | awk -F '\t' 'tolower($2) == "dependabot[bot]" || tolower($3) == "49699333+dependabot[bot]@users.noreply.github.com" { n++ } END { print n+0 }')"
+          if [[ "${MAIN_BOT_COUNT}" != "10" ]]; then
+            echo "::error::Safety stop: expected exactly 10 Dependabot-authored commits on main; found ${MAIN_BOT_COUNT}."
+            exit 1
+          fi
+
+          export MIRROR
+          python - <<'PY'
+          import json, os, subprocess
+          mirror = os.environ["MIRROR"]
+          def git(*args):
+              return subprocess.check_output(["git", f"--git-dir={mirror}", *args], text=True).strip()
+          refs = {}
+          for line in git("for-each-ref", "--format=%(refname) %(objectname)").splitlines():
+              ref, sha = line.split(" ", 1)
+              tree = git("rev-parse", f"{ref}^{{tree}}")
+              refs[ref] = {"sha": sha, "tree": tree}
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "refs-before.json"), "w") as f:
+              json.dump(refs, f, indent=2)
+          print(f"Captured {len(refs)} branch/tag refs and their tip trees.")
+          PY
+
+          git --git-dir="${MIRROR}" bundle create "${BUNDLE}" --all
+          test -s "${BUNDLE}"
+          echo "Pre-rewrite backup bundle created."
+
+          COMMIT_CALLBACK="$(cat <<'PY'
+          if commit.author_email == b'49699333+dependabot[bot]@users.noreply.github.com' or commit.author_name.lower() == b'dependabot[bot]':
+              commit.author_name = b'PACA++ Dependency Maintenance'
+              commit.author_email = b'dependency-maintenance@paca.invalid'
+          PY
+          )"
+          MESSAGE_CALLBACK="$(cat <<'PY'
+          had_final_newline = message.endswith(b'\n')
+          lines = message.splitlines()
+          lines = [
+              line for line in lines
+              if b'dependabot[bot]' not in line.lower()
+              and b'49699333+dependabot[bot]@users.noreply.github.com' not in line.lower()
+              and b'support@github.com' not in line.lower()
+          ]
+          message = b'\n'.join(lines)
+          if had_final_newline:
+              message += b'\n'
+          PY
+          )"
+
+          git --git-dir="${MIRROR}" filter-repo --force \
+            --commit-callback "${COMMIT_CALLBACK}" \
+            --message-callback "${MESSAGE_CALLBACK}"
+
+          MAIN_AFTER="$(git --git-dir="${MIRROR}" rev-parse refs/heads/main)"
+          MAIN_TREE_AFTER="$(git --git-dir="${MIRROR}" rev-parse 'refs/heads/main^{tree}')"
+
+          export MAIN_AFTER MAIN_TREE_AFTER
+          python - <<'PY'
+          import json, os, subprocess, sys
+          mirror = os.environ["MIRROR"]
+          def git(*args):
+              return subprocess.check_output(["git", f"--git-dir={mirror}", *args], text=True).strip()
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "refs-before.json")) as f:
+              before = json.load(f)
+          after = {}
+          for line in git("for-each-ref", "--format=%(refname) %(objectname)").splitlines():
+              ref, sha = line.split(" ", 1)
+              after[ref] = {"sha": sha, "tree": git("rev-parse", f"{ref}^{{tree}}")}
+          if set(before) != set(after):
+              print("Ref set changed unexpectedly.", file=sys.stderr)
+              print("Missing:", sorted(set(before)-set(after)), file=sys.stderr)
+              print("Extra:", sorted(set(after)-set(before)), file=sys.stderr)
+              sys.exit(1)
+          for ref in before:
+              if before[ref]["tree"] != after[ref]["tree"]:
+                  print(f"File tree changed for {ref}", file=sys.stderr)
+                  sys.exit(1)
+          if before["refs/heads/main"]["tree"] != os.environ["MAIN_TREE_AFTER"]:
+              raise SystemExit("main file tree changed")
+          changed = {ref: (before[ref]["sha"], after[ref]["sha"]) for ref in before if before[ref]["sha"] != after[ref]["sha"]}
+          if "refs/heads/main" not in changed:
+              raise SystemExit("main was not rewritten")
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "changed-refs.json"), "w") as f:
+              json.dump(changed, f, indent=2)
+          print(f"Verified identical file trees for all {len(before)} refs; {len(changed)} refs require updates.")
+          PY
+
+          BOT_AUTHORS="$(git --git-dir="${MIRROR}" log --all --format='%H%x09%an%x09%ae' | grep -Ei 'dependabot\[bot\]|49699333\+dependabot\[bot\]@users\.noreply\.github\.com' || true)"
+          if [[ -n "${BOT_AUTHORS}" ]]; then
+            echo "::error::Dependabot author identity remains in rewritten refs."
+            echo "${BOT_AUTHORS}"
+            exit 1
+          fi
+          BOT_TRAILERS="$(git --git-dir="${MIRROR}" log --all --format='%B' | grep -Ei 'dependabot\[bot\]|49699333\+dependabot\[bot\]@users\.noreply\.github\.com|support@github\.com' || true)"
+          if [[ -n "${BOT_TRAILERS}" ]]; then
+            echo "::error::Dependabot attribution trailers remain in rewritten commit messages."
+            echo "${BOT_TRAILERS}"
+            exit 1
+          fi
+
+          git --git-dir="${MIRROR}" remote remove origin || true
+          git --git-dir="${MIRROR}" remote add origin "${REPO_URL}"
+
+          REMOTE_LINES="$(git -c http.extraheader="${AUTH_HEADER}" --git-dir="${MIRROR}" ls-remote --heads --tags origin)"
+          export REMOTE_LINES
+          python - <<'PY'
+          import json, os, sys
+          remote = {}
+          for line in os.environ["REMOTE_LINES"].splitlines():
+              sha, ref = line.split("\t", 1)
+              remote[ref] = sha
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "refs-before.json")) as f:
+              before = json.load(f)
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "changed-refs.json")) as f:
+              changed = json.load(f)
+          for ref, (old_sha, new_sha) in changed.items():
+              if remote.get(ref) != old_sha:
+                  print(f"Remote ref {ref} changed after clone; refusing push.", file=sys.stderr)
+                  sys.exit(1)
+          print(f"All {len(changed)} refs to be rewritten still match their preflight remote SHAs.")
+          PY
+
+          mapfile -t CHANGED_REFS < <(python - <<'PY'
+          import json, os
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "changed-refs.json")) as f:
+              data = json.load(f)
+          for ref, (old_sha, new_sha) in sorted(data.items()):
+              print(f"{ref}\t{old_sha}")
+          PY
+          )
+
+          PUSH_ARGS=(push --atomic origin)
+          for entry in "${CHANGED_REFS[@]}"; do
+            IFS=$'\t' read -r ref old_sha <<< "${entry}"
+            PUSH_ARGS+=("--force-with-lease=${ref}:${old_sha}" "+${ref}:${ref}")
+          done
+
+          echo "Pushing rewritten refs atomically with force-with-lease protection."
+          git -c http.extraheader="${AUTH_HEADER}" --git-dir="${MIRROR}" "${PUSH_ARGS[@]}"
+
+          REMOTE_MAIN="$(git -c http.extraheader="${AUTH_HEADER}" --git-dir="${MIRROR}" ls-remote origin refs/heads/main | awk '{print $1}')"
+          if [[ "${REMOTE_MAIN}" != "${MAIN_AFTER}" ]]; then
+            echo "::error::Remote main does not match the verified rewritten SHA."
+            exit 1
+          fi
+
+          REMOTE_BOT_COUNT="$(git -c http.extraheader="${AUTH_HEADER}" --git-dir="${MIRROR}" fetch -q origin main && git --git-dir="${MIRROR}" log FETCH_HEAD --format='%H%x09%an%x09%ae' | awk -F '\t' 'tolower($2) == "dependabot[bot]" || tolower($3) == "49699333+dependabot[bot]@users.noreply.github.com" { n++ } END { print n+0 }')"
+          if [[ "${REMOTE_BOT_COUNT}" != "0" ]]; then
+            echo "::error::Remote main still contains Dependabot authors."
+            exit 1
+          fi
+
+          echo "History rewrite verified."
+          echo "Old main: ${MAIN_BEFORE}"
+          echo "New main: ${MAIN_AFTER}"
+          echo "Main tree preserved: ${MAIN_TREE_AFTER}"
+          echo "Dependabot-authored commits remaining on main: 0"
+          echo "Changed refs: ${#CHANGED_REFS[@]}"
+
+          curl -fsS -X DELETE \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${REPOSITORY}/git/refs/heads/maintenance/run-dependabot-history-rewrite"
+          echo "Temporary rewrite branch removed."
+
+      - name: Preserve pre-rewrite bundle as a workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: PACA-Plus-Plus-New-pre-dependabot-rewrite-backup
+          path: ${{ runner.temp }}/PACA-Plus-Plus-New-before-rewrite.bundle
+          if-no-files-found: warn
+          retention-days: 30
