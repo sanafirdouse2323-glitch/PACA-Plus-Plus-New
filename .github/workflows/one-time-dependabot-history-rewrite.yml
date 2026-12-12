@@ -83,6 +83,7 @@ jobs:
           message = b'\n'.join(lines)
           if had_final_newline:
               message += b'\n'
+          return message
           PY
           )"
 
@@ -116,7 +117,15 @@ jobs:
                   sys.exit(1)
           if before["refs/heads/main"]["tree"] != os.environ["MAIN_TREE_AFTER"]:
               raise SystemExit("main file tree changed")
-          changed = {ref: (before[ref]["sha"], after[ref]["sha"]) for ref in before if before[ref]["sha"] != after[ref]["sha"]}
+          # GitHub owns refs/pull/* and refuses client updates to them.
+          # Rewrite those refs locally for validation, but push only writable
+          # branch and tag refs. GitHub's historical PR records remain immutable.
+          changed = {
+              ref: (before[ref]["sha"], after[ref]["sha"])
+              for ref in before
+              if before[ref]["sha"] != after[ref]["sha"]
+              and (ref.startswith("refs/heads/") or ref.startswith("refs/tags/"))
+          }
           if "refs/heads/main" not in changed:
               raise SystemExit("main was not rewritten")
           with open(os.path.join(os.environ["RUNNER_TEMP"], "changed-refs.json"), "w") as f:
