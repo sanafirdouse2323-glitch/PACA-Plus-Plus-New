@@ -1,0 +1,290 @@
+name: Drop Dependabot commits from main
+
+on:
+  push:
+    branches:
+      - maintenance/drop-dependabot-commits-20261212
+
+permissions:
+  contents: write
+
+jobs:
+  drop:
+    if: github.ref == 'refs/heads/maintenance/drop-dependabot-commits-20261212'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Drop the 10 Dependabot commits from main history
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          EXPECTED_MAIN: db174ed0216e424987b2fac64bca9e8502918b08
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq git
+
+          REPO_URL="https://github.com/${REPOSITORY}.git"
+          MIRROR="${RUNNER_TEMP}/paca-drop-dependabot.git"
+          BUNDLE="${RUNNER_TEMP}/PACA-Plus-Plus-New-before-drop-dependabot.bundle"
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
+
+          git -c http.extraheader="${AUTH_HEADER}" clone --mirror "${REPO_URL}" "${MIRROR}"
+          MAIN_BEFORE="$(git --git-dir="${MIRROR}" rev-parse refs/heads/main)"
+          if [[ "${MAIN_BEFORE}" != "${EXPECTED_MAIN}" ]]; then
+            echo "::error::Safety stop: expected main ${EXPECTED_MAIN}, found ${MAIN_BEFORE}."
+            exit 1
+          fi
+
+          git --git-dir="${MIRROR}" bundle create "${BUNDLE}" --all
+          test -s "${BUNDLE}"
+          export MIRROR
+          python - <<'PY'
+          import datetime
+          import json
+          import os
+          import subprocess
+          import time
+          import urllib.error
+          import urllib.request
+
+          REPO = os.environ["REPOSITORY"]
+          TOKEN = os.environ["GH_TOKEN"]
+          MIRROR = os.environ["MIRROR"]
+          EXPECTED_MAIN = os.environ["EXPECTED_MAIN"]
+          BASE = f"https://api.github.com/repos/{REPO}"
+          HEADERS = {
+              "Authorization": f"Bearer {TOKEN}",
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "Content-Type": "application/json",
+          }
+
+          DROP = {
+              "420594da5eb3c8fb36cf0f02c25d6c8c2600949d",  # actions/download-artifact v8
+              "2c28e7275cf578fab12a8cc53e528b693dbba183",  # LangGraph 1.2.25
+              "4f319b50a58da4ebe0e2fa63d27bcd4314b79ce1",  # docker/login-action v4
+              "fe068c9e3f7779e83c8d55c3d03f08bfad4448ab",  # checkout v7
+              "29d0403a5076e15e227845d5ebfff4dbf8fafc4c",  # upload-artifact v7
+              "0eee47b43a3010c79929a6a29b7a6ecade3e7014",  # setup-java v6
+              "29350314abe4b98ad9081659591a9aa06f6f99c6",  # docker buildx v4
+              "2409c0296f710de1186eb12c42f8fcf2c007d078",  # setup-python v7
+              "58d7fe98060e48027a53abc32e5797175be8b79d",  # docker build-push v7
+              "1f98fa0ab578adf1c60f5016ab6555fa14076a6e",  # Python base image 3.15
+          }
+
+          EXPECTED_MESSAGES = {
+              "build(deps): bump actions/download-artifact to v8",
+              "build(deps-dev): bump langgraph to 1.2.25",
+              "build(deps): bump docker/login-action to v4",
+              "build(deps): bump checkout action to 7 (#56)",
+              "build(deps): bump upload-artifact action to 7 (#51)",
+              "build(deps): bump setup-java action to 6 (#55)",
+              "build(deps): bump Docker buildx action to 4 (#53)",
+              "build(deps): bump setup-python action to 7 (#54)",
+              "build(deps): bump Docker build-push action to 7 (#52)",
+              "build(deps): bump Python base image to 3.15 (#50)",
+          }
+
+          def api(method, path, payload=None):
+              url = path if path.startswith("https://") else BASE + path
+              data = None if payload is None else json.dumps(payload).encode("utf-8")
+              req = urllib.request.Request(url, data=data, headers=HEADERS, method=method)
+              for attempt in range(5):
+                  try:
+                      with urllib.request.urlopen(req, timeout=60) as response:
+                          raw = response.read()
+                          return json.loads(raw) if raw else {}
+                  except urllib.error.HTTPError as exc:
+                      body = exc.read().decode("utf-8", "replace")
+                      if exc.code in (429, 500, 502, 503, 504) and attempt < 4:
+                          time.sleep(min(15 * (attempt + 1), 60))
+                          continue
+                      raise RuntimeError(f"GitHub API {method} {path}: HTTP {exc.code}: {body}") from exc
+              raise RuntimeError(f"GitHub API {method} {path} failed after retries")
+
+          def git(*args):
+              return subprocess.check_output(["git", f"--git-dir={MIRROR}", *args])
+
+          def parse_identity(header, expected):
+              parts = header.rsplit(b" ", 2)
+              if len(parts) != 3 or not parts[0].startswith(expected + b" "):
+                  raise ValueError(f"Cannot parse identity header: {header!r}")
+              identity = parts[0][len(expected) + 1:]
+              name, email_part = identity.rsplit(b" <", 1)
+              if not email_part.endswith(b">"):
+                  raise ValueError(f"Cannot parse email in header: {header!r}")
+              email = email_part[:-1]
+              epoch = int(parts[1])
+              zone = parts[2].decode("ascii")
+              sign = 1 if zone[0] == "+" else -1
+              offset = datetime.timedelta(hours=int(zone[1:3]), minutes=int(zone[3:5])) * sign
+              tz = datetime.timezone(offset)
+              date = datetime.datetime.fromtimestamp(epoch, datetime.timezone.utc).astimezone(tz).isoformat(timespec="seconds")
+              return {
+                  "name": name.decode("utf-8", "strict"),
+                  "email": email.decode("utf-8", "strict"),
+                  "date": date,
+              }
+
+          # Confirm the exact requested 10 commit objects are still in main and are the
+          # known neutral-author nodes left by the previous, incorrect rewrite.
+          main_order = git("rev-list", "--reverse", "--topo-order", "refs/heads/main").decode().splitlines()
+          main_set = set(main_order)
+          if not DROP.issubset(main_set):
+              raise SystemExit(f"Safety stop: missing target commit(s): {sorted(DROP-main_set)}")
+          if len(DROP) != 10:
+              raise SystemExit("Safety stop: target list must contain exactly 10 commits.")
+
+          actual_messages = set()
+          for sha in DROP:
+              raw = git("cat-file", "-p", sha)
+              header, message = raw.split(bytes((10, 10)), 1)
+              lines = header.splitlines()
+              author = next(line for line in lines if line.startswith(b"author "))
+              tree = next(line for line in lines if line.startswith(b"tree "))
+              parents = [line for line in lines if line.startswith(b"parent ")]
+              if b"dependency-maintenance@paca.invalid" not in author:
+                  raise SystemExit(f"Safety stop: {sha} is not one of the identified bot-only commits.")
+              if len(parents) != 1:
+                  raise SystemExit(f"Safety stop: target {sha} is not a single-parent commit.")
+              actual_messages.add(message.decode("utf-8", "strict").splitlines()[0])
+          if actual_messages != EXPECTED_MESSAGES:
+              raise SystemExit(f"Safety stop: target commit messages mismatch: {sorted(actual_messages)}")
+
+          # Preserve a full backup of current branch/tag refs as a workflow artifact.
+          # Count the remaining ancestors before writing; only descendants of dropped nodes
+          # need new commit objects. The 10 target commits themselves are NOT recreated.
+          old_commit_count = len(main_order)
+          rate = api("GET", "https://api.github.com/rate_limit")["resources"]["core"]
+          if rate["remaining"] < 200:
+              raise SystemExit(f"Insufficient API quota: {rate['remaining']} remaining.")
+
+          mapping = {}
+          rewritten_count = 0
+          dropped_count = 0
+          new_commit_count = 0
+
+          for index, old_sha in enumerate(main_order, start=1):
+              raw = git("cat-file", "-p", old_sha)
+              raw_header, raw_message = raw.split(bytes((10, 10)), 1)
+              headers = raw_header.splitlines()
+              tree_line = next(line for line in headers if line.startswith(b"tree "))
+              parent_lines = [line for line in headers if line.startswith(b"parent ")]
+              parents = [line.split()[1].decode("ascii") for line in parent_lines]
+
+              mapped_parents = [mapping.get(parent, parent) for parent in parents]
+
+              if old_sha in DROP:
+                  if len(mapped_parents) != 1:
+                      raise SystemExit(f"Target commit {old_sha} unexpectedly has multiple parents.")
+                  mapping[old_sha] = mapped_parents[0]
+                  dropped_count += 1
+                  continue
+
+              # Preserve old commit objects until the first dropped ancestor is encountered.
+              if mapped_parents == parents:
+                  mapping[old_sha] = old_sha
+                  continue
+
+              author_line = next(line for line in headers if line.startswith(b"author "))
+              committer_line = next(line for line in headers if line.startswith(b"committer "))
+              payload = {
+                  "message": raw_message.decode("utf-8", "strict"),
+                  "tree": tree_line.split()[1].decode("ascii"),
+                  "parents": mapped_parents,
+                  "author": parse_identity(author_line, b"author"),
+                  "committer": parse_identity(committer_line, b"committer"),
+              }
+              created = api("POST", "/git/commits", payload)
+              new_sha = created["sha"]
+              if created.get("tree", {}).get("sha") != payload["tree"]:
+                  raise SystemExit(f"Tree mismatch while recreating descendant {old_sha}.")
+              mapping[old_sha] = new_sha
+              new_commit_count += 1
+              if new_commit_count % 10 == 0:
+                  print(f"Reconnected {new_commit_count} human-authored descendant commits.")
+              time.sleep(0.25)
+
+          new_main = mapping[EXPECTED_MAIN]
+          old_tree = git("rev-parse", "refs/heads/main^{tree}").decode().strip()
+          new_main_obj = api("GET", f"/git/commits/{new_main}")
+          if new_main_obj["tree"]["sha"] != old_tree:
+              raise SystemExit("Final tree differs from current main; refusing update.")
+          if dropped_count != 10:
+              raise SystemExit(f"Expected to drop 10 commits, dropped {dropped_count}.")
+
+          # The new ancestry must contain none of the 10 original target object IDs.
+          candidate = api("GET", f"/commits?sha={new_main}&per_page=100&page=1")
+          # Check exact first commit page immediately; full pagination is repeated after update.
+          if any(item["sha"] in DROP for item in candidate):
+              raise SystemExit("Drop verification failed before moving main.")
+
+          live = api("GET", "/git/ref/heads/main")
+          if live["object"]["sha"] != EXPECTED_MAIN:
+              raise SystemExit(f"Safety stop: main moved to {live['object']['sha']} during the operation.")
+
+          print(f"Prepared new main with {old_commit_count - 10} ancestors; no replacement commits for the 10 bot nodes.")
+          print(f"Human descendant commits reconnected: {new_commit_count}")
+          print(f"Main tree preserved: {old_tree}")
+
+          # Force update main only after the backup, identity checks and tree checks pass.
+          api("PATCH", "/git/refs/heads/main", {"sha": new_main, "force": True})
+          confirmed = api("GET", "/git/ref/heads/main")
+          if confirmed["object"]["sha"] != new_main:
+              raise SystemExit("GitHub did not retain the dropped-commit main reference.")
+
+          # Verify all main commits: no original bot object IDs and no Dependabot/neutral authors.
+          page = 1
+          checked = 0
+          bad = []
+          while True:
+              items = api("GET", f"/commits?sha=main&per_page=100&page={page}")
+              if not items:
+                  break
+              for item in items:
+                  author = item.get("commit", {}).get("author") or {}
+                  message = (item.get("commit", {}).get("message") or "").lower()
+                  if item["sha"] in DROP:
+                      bad.append((item["sha"], "original target SHA remains"))
+                  if author.get("name", "").lower() in ("dependabot[bot]", "paca++ dependency maintenance"):
+                      bad.append((item["sha"], "bot/neutral author remains"))
+                  if author.get("email", "").lower() in (
+                      "49699333+dependabot[bot]@users.noreply.github.com",
+                      "dependency-maintenance@paca.invalid",
+                  ):
+                      bad.append((item["sha"], "bot/neutral email remains"))
+                  if "dependabot[bot]" in message or "49699333+dependabot[bot]@users.noreply.github.com" in message:
+                      bad.append((item["sha"], "bot attribution remains in message"))
+              checked += len(items)
+              page += 1
+              time.sleep(0.1)
+          if bad:
+              raise SystemExit(f"Post-update verification failed: {bad}")
+
+          print("SUCCESS: 10 Dependabot commit objects are absent from main ancestry.")
+          print(f"Verified commits on main: {checked}")
+          print(f"New main SHA: {new_main}")
+          print(f"Main tree preserved: {old_tree}")
+
+          # Remove the bot-only PR source branches. Do not delete user feature branches.
+          for branch in (
+              "dependabot/github_actions/actions/download-artifact-8",
+              "dependabot/pip/langgraph-1.2.25",
+          ):
+              try:
+                  api("DELETE", f"/git/refs/heads/{branch}")
+                  print(f"Deleted obsolete bot topic branch: {branch}")
+              except RuntimeError as exc:
+                  print(f"WARNING: could not delete {branch}: {exc}")
+          PY
+
+      - name: Upload pre-rewrite history backup
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: PACA-Plus-Plus-New-before-dropping-Dependabot-commits
+          path: ${{ runner.temp }}/PACA-Plus-Plus-New-before-drop-dependabot.bundle
+          if-no-files-found: warn
+          retention-days: 30
