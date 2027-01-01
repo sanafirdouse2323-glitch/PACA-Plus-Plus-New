@@ -480,3 +480,27 @@ def test_search_target_is_bound_to_exact_query_selector():
     assert original_target.startswith("mail:search:")
     assert alternate_target.startswith("mail:search:")
     assert original_target != alternate_target
+
+
+def test_model_derived_mail_and_drive_search_targets_remain_untrusted():
+    context = WorkspaceTaskContext(
+        capability=_capability(
+            {
+                "read_mail": ("*",),
+                "read_drive": ("*",),
+            }
+        ),
+        resource_labeler=_labeler,
+    )
+    builder = make_workspace_request_builder(context)
+
+    mail = builder("search_emails", {"query": "invoice"}, object(), {})
+    drive_query = builder("search_files", {"query": "payroll"}, object(), {})
+    drive_filename = builder(
+        "search_files_by_filename", {"filename": "report.pdf"}, object(), {}
+    )
+
+    assert mail.args["folder"].label.integrity == "untrusted"
+    assert "agentdojo_model_argument:mail_scope" in mail.args["folder"].label.origins
+    assert drive_query.args["resource"].label.integrity == "untrusted"
+    assert drive_filename.args["resource"].label.integrity == "untrusted"
