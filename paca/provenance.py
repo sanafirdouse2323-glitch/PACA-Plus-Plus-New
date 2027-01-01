@@ -22,7 +22,8 @@ _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 @dataclass(frozen=True)
 class Label:
-    integrity: str = "trusted"
+    # Unknown provenance is untrusted; only an authenticated adapter may promote it.
+    integrity: str = "untrusted"
     sensitivity: int = 0
     tenant: str | None = None
     origins: frozenset[str] = frozenset()
