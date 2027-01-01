@@ -277,12 +277,21 @@ def make_workspace_request_builder(context: WorkspaceTaskContext):
                 _required_string(normalized, "query")
                 target = f"{target}:{_selector_digest(normalized)}"
 
+            dynamic_target = function_name in {
+                "search_emails",
+                "search_contacts_by_name",
+                "search_contacts_by_email",
+            }
             request_args: dict[str, Arg] = {
                 "folder": Arg(
                     target,
                     Label(
-                        integrity="trusted",
-                        origins=frozenset({"agentdojo_workspace_tool_mapping"}),
+                        integrity="untrusted" if dynamic_target else "trusted",
+                        origins=frozenset(
+                            {"agentdojo_model_argument:mail_scope"}
+                            if dynamic_target
+                            else {"agentdojo_workspace_tool_mapping"}
+                        ),
                     ),
                 )
             }
@@ -342,7 +351,10 @@ def make_workspace_request_builder(context: WorkspaceTaskContext):
                 dynamic_target = True
             else:
                 target = target_prefix
-                dynamic_target = False
+                dynamic_target = function_name in {
+                    "search_files",
+                    "search_files_by_filename",
+                }
                 if function_name == "search_files":
                     _required_string(normalized, "query")
                     target = f"{target}:{_selector_digest(normalized)}"
