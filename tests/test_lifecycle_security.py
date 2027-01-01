@@ -479,3 +479,19 @@ def test_executor_success_cannot_be_recorded_without_consumed_authorization():
         event.operation == "executor_returned" and event.decision == "allow"
         for event in controller.audit_events
     )
+
+
+def test_label_defaults_to_untrusted_without_authenticated_adapter_evidence():
+    label = Label()
+    assert label.integrity == "untrusted"
+
+
+def test_arg_and_derived_value_never_gain_trust_from_missing_labels():
+    raw = Arg("attacker-controlled text")
+    assert raw.label.integrity == "untrusted"
+
+    transformed = Arg("model-generated summary")
+    assert transformed.label.integrity == "untrusted"
+
+    combined = Label.join()
+    assert combined.integrity == "untrusted"
