@@ -64,6 +64,60 @@ PACA++ New may be described as a **complete prototype for its declared supported
 
 Completeness is bounded by the declared integrations and threat model. It does not mean universal protection of every possible agent, framework, host or provider. Production readiness, certification, compliance or comparative superiority must not be claimed without separate evidence.
 
+## Industry alignment and forward-looking security baseline
+
+**Baseline reviewed: 2 January 2027.** PACA++ New uses the following public frameworks and standards as design and verification references. They are not interchangeable: risk taxonomies identify threats, verification standards define testable controls, governance frameworks organize risk management, and protocol/security specifications constrain particular integrations. A link or crosswalk is not evidence of conformance.
+
+| Reference | Why it matters to agent security | PACA++ New status and evidence boundary |
+|---|---|---|
+| [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/top-10-for-agentic-applications-2026/) | Agent goal hijack, tool misuse, identity/privilege abuse, supply-chain weaknesses, code execution, memory poisoning, inter-agent communication, cascading failures, human-agent trust and rogue-agent risks. | Used in the project-authored threat crosswalk. Scenario coverage and selected controls do not establish mitigation of every category. |
+| [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/) | Model/application risks that remain relevant inside agent workflows, including prompt injection and sensitive-information disclosure. | Kept distinct from the Agentic Top 10. The two taxonomies must not be conflated. |
+| [OWASP Artificial Intelligence Security Verification Standard (AISVS)](https://owasp.org/projects/artificial-intelligence-security-verification-standard-aisvs-docs) | Testable AI-specific requirements covering identity, supply chain, memory/vector stores, agent orchestration, MCP, adversarial robustness and monitoring. | AISVS 1.01 is the current stable baseline at this review; 1.02 is in development. The repository has not completed a requirement-by-requirement AISVS assessment. The general application and infrastructure layer must also be assessed against [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/). |
+| [NIST AI RMF 1.0](https://www.nist.gov/itl/ai-risk-management-framework) and [NIST AI 600-1](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence) | Governance, context mapping, measurement and management of AI risks, including generative-AI risks. | Useful governance and risk-management references; neither is a runtime authorization control or a certification of this repository. |
+| [NIST CAISI report on AI-agent security RFI responses (May 2026)](https://www.nist.gov/publications/summary-analysis-responses-request-information-regarding-security-considerations-ai) | Captures emerging consensus that traditional security practices need agent-specific adaptation. | Tracked as emerging guidance; turn its findings into testable controls rather than treating the report as a prescriptive standard. |
+| [CERT-In AI Security Auditing Guidelines 2026](https://www.cert-in.org.in/Downloader?fileName=CIGU-2026-0004.pdf&pageid=6&type=2) | Relevant Indian audit expectations for documented agent identities, authorized objectives, approved tools, least privilege, human approval for consequential actions, reconstructable logs, emergency interruption, revocation and recovery. | A priority regional audit reference. The repository's selected controls do not yet demonstrate all operational and deployment requirements described by the guideline. |
+| [NSA AI Security Center — MCP security design considerations (20 May 2026)](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4496698/nsa-releases-security-design-considerations-for-ai-driven-automation-leveraging/) and the [MCP specification](https://modelcontextprotocol.io/specification/) | Protocol-specific trust boundaries, dynamic tool invocation, authentication/authorization, context sharing, serialization and server/tool trust. | PACA's custom signed message envelope is not MCP or A2A. No general MCP server/client enforcement integration or protocol-conformance claim is made. |
+| [MITRE ATLAS](https://atlas.mitre.org/) | Living knowledge base of adversarial tactics and techniques targeting AI-enabled systems. | Use versioned snapshots for threat modelling and reproducible mapping; technique associations in this repository are project-authored, not official MITRE mappings. |
+| [IETF RFC 9700 — OAuth 2.0 Security BCP](https://www.rfc-editor.org/rfc/rfc9700.html) | Security baseline for OAuth authorization flows and token handling used by provider/identity integrations. | The optional OIDC verifier and OAuth refresh-token helper are components, not a complete enterprise identity, consent, token-revocation or credential-management service. |
+| [NIST SSDF SP 800-218](https://csrc.nist.gov/pubs/sp/800/218/final), [SP 800-218A](https://csrc.nist.gov/Projects/ssdf) and [SLSA](https://slsa.dev/) | Secure development, dependency governance, source/build integrity and verifiable artifact provenance. | CI builds distributions and checksums and runs lint/type/test gates. This alone does not establish signed build provenance, a verified SBOM, hardened build isolation or a SLSA level. |
+
+### Industry expectations that remain release blockers
+
+The repository has useful engineering foundations—typed authorization, capability attenuation, selected cryptographic issuer/verifier separation, provenance-aware memory, local resource commit fencing, a Unix broker, optional Docker isolation, PostgreSQL authority/checkpoint integrations, bounded TLA+ models and a broad deterministic test suite. The remaining work is not solved by adding more framework names or adapters. The following system properties need evidence at their actual trust boundaries:
+
+1. **Complete mediation for the declared scope:** make the broker/worker and credential boundaries mandatory for supported deployments; prove that raw Python, framework, database, subprocess, network and provider paths cannot bypass them. Explicitly exclude unsupported paths.
+2. **Identity, delegation and key lifecycle:** bind agent/workload identity to trusted execution context; add production IdP integration, short-lived and narrowly scoped credentials, managed KMS/HSM custody, key rotation/retirement and bounded revocation propagation. The optional verifier alone is not this service.
+3. **Remote effect safety:** add destination-side authorization/conditional-commit and idempotency/reconciliation semantics for each supported write provider. Local authorization or a local database receipt cannot prove that a remote effect committed exactly once.
+4. **MCP and agent-protocol security:** if MCP/A2A or other agent protocols are supported, implement protocol-specific authentication, server/tool allow-listing, consent and scope isolation, schema/serialization limits, replay controls, delegation bounds and end-to-end provenance. Do not label the custom PACA envelope as a standards implementation.
+5. **Isolation and containment:** validate hostile multi-tenant workloads using real OS identities, denied direct credentials, process/network/filesystem restrictions and adversarial escape/bypass tests. Optional Docker and Python wrappers are not universal sandboxing.
+6. **Failure, recovery and distributed state:** test crashes, partitions, stale replicas, concurrent reuse, partial SQLite/PostgreSQL writes, ambiguous provider outcomes, revocation races and restore procedures. Define authoritative state and fail-closed behaviour for every supported failure.
+7. **Human oversight and operational security:** provide authenticated, action-bound, expiring approvals for high-impact actions; emergency stop and cancellation; tamper-evident audit export, monitoring/alerting, retention, incident response and operational objectives.
+8. **Supply-chain and release assurance:** maintain dependency and tool/server inventories, SBOMs, artifact attestations and verification, pinned/reviewed build inputs, vulnerability response and protected release promotion.
+9. **Independent, matched evaluation:** compare against strong baselines using live or faithfully instrumented agents, representative attacks and benign tasks; measure unauthorized side effects, attack success, false denials, task utility, latency, cost and recovery. Deterministic fixtures and adapter tests are not independent effectiveness evidence.
+
+These are prioritized engineering and assurance requirements, not claims that every control is mandatory for every deployment. The supported deployment profile and risk assessment must determine applicability.
+
+## Repository audit snapshot
+
+**Repository:** `sanafirdouse2323-glitch/PACA-Plus-Plus-New`  
+**Default-branch baseline inspected:** `main` at `8e332ebb409152153d3f9a2bde14f126f0cad216` (tree contained 185 tracked files; recursive Git tree was not truncated).  
+**README validation branch:** `docs/ai-agent-lifecycle-security-readme-20270102`.
+
+- The checked-in architecture, lifecycle, bypass, containment, continuity, OIDC and durable-security documents were reviewed against the runtime modules, integration modules, tests, formal models, package configuration and GitHub Actions workflows. The documents repeatedly and explicitly distinguish selected-path controls from complete mediation.
+- CI run [#1380](https://github.com/sanafirdouse2323-glitch/PACA-Plus-Plus-New/actions/runs/53200076856) on this README PR head completed successfully. Its jobs include Python 3.10–3.13 tests, Ruff lint/format, selected security-critical mypy checks, core/extended/research profile contracts, OIDC verification, broker cross-UID isolation, LangGraph/PostgreSQL checkpoint integration, AgentDojo adapter tests, wheel smoke test and Docker image build.
+- The credential-gated live AgentDojo model benchmark was **skipped**. A successful CI run is not a live-agent security evaluation, production deployment test, independent penetration test or certification. The docs-only PR did not trigger the separate TLA+ workflow.
+- GitHub currently reports `main` as **unprotected** (`protected: false`), and the repository rulesets endpoint returns an empty list. Required branch checks/review enforcement therefore remain an administrator action; see [repository security configuration](docs/REPOSITORY_SECURITY_CONFIGURATION.md).
+- [Enterprise readiness status](docs/ENTERPRISE_READINESS_STATUS.md) is a stored assessment dated 2 December 2026 and is **stale relative to this 2 January 2027 repository review**. Its historical CI run references must not be presented as current evidence.
+- The [LICENSE](LICENSE) is a source-available academic/non-commercial license, not an OSI-approved open-source license. Commercial use requires separate written permission under its stated terms; this is a material enterprise adoption/procurement consideration.
+
+This is a repository and evidence review, not a live audit of Railway, Auth0, production databases, customer environments or external provider accounts. No deployment configuration, credential, production database or external service was changed during this review.
+
+### Keeping the baseline current
+
+Review the official framework/specification versions at each release and at least quarterly. Record the version/date, applicable requirement IDs, mapped code path, positive and negative tests, evidence artifact, owner and residual risk. Treat drafts as drafts, avoid frozen Top 10 mappings as a complete threat model, and re-run the affected tests whenever agent frameworks, tool protocols, model providers, identity systems, storage backends or execution boundaries change.
+
+---
+
 ## Quick start: local validation
 
 From the repository root:
@@ -96,13 +150,13 @@ The lifecycle example is deterministic and offline. It uses local stores and dem
 
 ## Framework threat crosswalk
 
-**Assessment snapshot: 30 November 2026.** This section relates the repository's own deterministic scenarios and selected implemented controls to public AI-security frameworks. It is a research crosswalk, **not** an OWASP, MITRE or NIST compliance claim, certification, endorsement or assertion that PACA++ New prevents every mapped threat.
+**Assessment snapshot: 2 January 2027.** This section relates the repository's own deterministic scenarios and selected implemented controls to public AI-security frameworks. It is a research crosswalk, **not** an OWASP, MITRE or NIST compliance claim, certification, endorsement or assertion that PACA++ New prevents every mapped threat.
 
 ### Framework editions used
 
 - [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/top-10-for-agentic-applications-2026/) — agent-specific risk categories (ASI01–ASI10).
 - [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/top-10-for-llm-applications-2026/) — LLM-application risk categories (LLM01:2026–LLM10:2026). These identifiers and categories are not interchangeable with the Agentic Top 10.
-- [MITRE ATLAS](https://atlas.mitre.org/) — the online adversarial-threat knowledge base, consulted on 30 November 2026. Technique identifiers below use the AML.T namespace; the online catalogue is maintained over time, so record the catalogue snapshot when reproducing a study.
+- [MITRE ATLAS](https://atlas.mitre.org/) — the online adversarial-threat knowledge base, consulted on 2 January 2027. Technique identifiers below use the AML.T namespace; the online catalogue is maintained over time, so record the catalogue snapshot when reproducing a study.
 - [NIST AI RMF 1.0](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf) — the risk-management functions GOVERN, MAP, MEASURE and MANAGE.
 - [NIST AI 600-1, Generative AI Profile](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence) — the Generative AI companion profile to AI RMF 1.0.
 - [NIST AI 100-2 E2025](https://csrc.nist.gov/pubs/ai/100/2/e2025/final) — published adversarial-machine-learning taxonomy and terminology.
