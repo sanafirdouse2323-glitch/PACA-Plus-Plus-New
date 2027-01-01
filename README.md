@@ -1,41 +1,68 @@
 # PACA++ New
 
-**Scope:** Continuous-authorization and security runtime for autonomous systems and LLM agents.
+**Project identity:** AI Agent Lifecycle Security prototype.
 
-**Engineering status:** Active engineering and validation. **Not yet production-ready or independently security-assured.** Do not deploy it as the sole control protecting sensitive data, regulated workloads or consequential actions.
+**Project goal:** Build a complete, end-to-end AI Agent Lifecycle Security prototype for explicitly supported agent, framework, connector and resource paths. “Complete” is the target state and acceptance standard; it is **not** a claim that the current repository already provides complete lifecycle mediation.
 
-PACA++ New provides a continuous-authorization and provenance-anchored security control layer for autonomous systems and LLM agents. Its purpose is to keep authenticated identity, tenant and task scope, policy decisions, delegated authority, information provenance, usage constraints and consequential resource commits aligned as agents use memory, plan work, call tools, communicate and execute actions.
+**Engineering status (reviewed 2 January 2027):** Active prototype with substantial, selected controls and integrations. **Not yet a complete lifecycle-security prototype, production-ready, or independently security-assured.** Do not deploy it as the sole control protecting sensitive data, regulated workloads or consequential actions.
 
-It is a security runtime and enforcement system, not a foundation model or a general-purpose agent framework.
+**Project boundary:** This repository is **PACA++ New**, focused on AI-agent lifecycle security. It is distinct from the separate PACA++ / PACA++ Enterprise AI Security project. Do not transfer code, test results, deployment claims or security evidence between those projects.
 
-## Security capabilities in the repository
+PACA++ New is a security runtime and enforcement prototype, not a foundation model or a general-purpose agent framework. Its central security objective is to preserve identity, authority, usage restrictions and information provenance as an agent receives context, accesses memory, plans work, invokes tools, delegates tasks, communicates, executes and attempts consequential resource changes.
 
-The current codebase contains the following mechanisms, each with a specific enforcement boundary:
+## Target lifecycle coverage
 
-- **Policy and authorisation:** typed requests, policy evaluation, signed capability grants, scoped delegation, quotas, one-use state and revocation checks.
-- **Identity and sessions:** lifecycle sessions, authenticated message contracts and an optional OIDC JWT access-token verifier for configured issuer/audience/JWKS and provider-specific tenant/workload claims. The local signed host-identity example remains a demonstration; the verifier does not provide full IdP discovery, introspection, token revocation, workload attestation or managed key custody.
-- **Memory and provenance:** separate authority and information-lineage records, trusted memory adapters, selected LangGraph store/checkpoint integrations and SQLite/PostgreSQL persistence components.
-- **Planning:** an optional approved-plan gate binding executable typed requests to exact request digests, with an optional validated dependency DAG. When enabled, the runtime blocks a step until its declared prerequisites return successfully through the PACA executor path. This is process-local executor-return tracking, not a durable external commit receipt; it does not control model reasoning or guarantee plan completeness. `require_lifecycle_security=True` makes runtime construction fail when no lifecycle controller is supplied.
-- **Agent communication:** authenticated message envelopes, recipient checks, lineage binding and replay controls on configured runtime paths.
-- **Tool and framework enforcement:** PACA runtime checks and selected LangChain/LangGraph middleware. Configured synchronous and asynchronous LangChain resource commits can use the local commit fence.
-- **Resource and execution controls:** logical-resource and filesystem commit adapters, a Linux local broker transport with a packaged `paca-broker` service runner and systemd example (deployment factory required), and optional Docker execution controls.
+The prototype is intended to secure the complete lifecycle of supported autonomous systems and LLM agents. Each stage needs an identified threat model, trusted inputs, enforcement point, failure behaviour, integration tests, adversarial tests and documented residual risks.
 
-These capabilities are not interchangeable. A policy decision is not a resource commit; a signed claim is not proof of identity unless its issuer and trust chain are established; provenance is not authority; and a framework wrapper is not an operating-system boundary.
+| Lifecycle stage | Current repository implementation | Current boundary and remaining work |
+|---|---|---|
+| **1. Agent identity and session establishment** | Lifecycle sessions record principal, tenant, task, purpose and optional policy epoch. An optional OIDC JWT access-token verifier checks configured issuer, audience, JWKS, signature, token type and time claims. | Session context is supplied by trusted host code; the lifecycle controller does not authenticate the caller. A live identity-provider integration, workload attestation, managed key custody, distributed replay protection and immediate token revocation are not established. |
+| **2. Input, retrieval and context security** | Trusted ingress/connector adapters can attach source identity, trust labels and lineage. The lifecycle controller exposes an observation/audit hook. | The observation hook is not an ingress enforcement point and does not capture every model input, retrieved item or hidden context dependency. Universal prompt-injection detection or prevention is not claimed. |
+| **3. Memory and provenance security** | Trusted memory adapters, separate provenance/value concepts, selected LangGraph BaseStore and PostgreSQL checkpoint wrappers, and SQLite persistence components. | Only mediated adapter calls receive these checks. Raw stores, raw SQL/checkpointer access and alternate memory paths can bypass them. Provenance, values, authority and checkpoint state are not one cross-store atomic transaction. |
+| **4. Planning and task orchestration** | An opt-in approved-plan gate binds typed requests to exact digests and can validate a host-declared dependency DAG on the configured PACA runtime path. | It does not inspect private model reasoning, prove plan completeness, automatically control replanning or infer undeclared dependencies. Executor-return markers are process-local and are not durable destination commit receipts. |
+| **5. Tool discovery, integrity and invocation** | Configured action/tool restrictions, typed requests, capability-bound tool manifests and implementation digests; selected PACA runtime, LangChain middleware and AgentDojo adapter paths. | Direct Python calls, direct framework invocation, alternate executors, unregistered tools and raw provider clients can bypass wrappers. Tool-digest checks are not complete dependency or agent supply-chain assurance. |
+| **6. Agent-to-agent communication and delegation** | Authenticated message envelopes, grants, recipient/scope checks, provenance lineage and selected replay/revocation checks; optional lifecycle checks on configured runtime delegation and messaging methods. | Other transports and direct issuer/codec calls bypass the lifecycle-session check. Local adapter return does not prove remote receipt or processing. |
+| **7. Continuous authorization and usage control** | Policy evaluation, signed capability grants, scoped delegation, quotas, one-use checks and revocation-aware checks on configured paths. | These are not a complete policy-administration/control plane. Distributed revocation freshness, cross-process replay guarantees and enforcement on every possible execution path are not established. |
+| **8. Tenant and task isolation** | Tenant/task context is carried through capabilities, lifecycle state, provenance and selected resource namespaces; selected tenant-key isolation regressions exist. | No independent hostile multi-tenant deployment assessment has been completed. Raw stores, shared credentials, process identity and host configuration can undermine isolation. |
+| **9. Runtime execution and worker containment** | Optional Docker execution, selected Linux secure-I/O controls, local broker mediators and an optional AF_UNIX broker transport using kernel peer credentials. A packaged broker runner and systemd example are present. | Docker and broker controls are opt-in. The broker requires a deployment-supplied trusted factory and externally enforced OS/process policy. They do not automatically mediate every tool, subprocess, filesystem, database or network path, and do not establish general escape resistance. |
+| **10. Resource access and consequential commits** | Selected logical-resource, filesystem and broker read/write paths provide narrow local checks and commit fencing. | Provider connectors are read-only. General remote SaaS/provider mutation, destination-side conditional authorization, idempotency and ambiguous-delivery reconciliation are not implemented. A local authorization event is not proof that an external effect committed. |
+| **11. Lifecycle monitoring and audit** | Lifecycle event records, monitor decisions and selected metadata-only audit outputs. | A production tamper-evident central audit pipeline, alerting, retention enforcement, incident-response integration and operational SLOs are not established. |
+| **12. Persistence, failure handling and recovery** | SQLite persistence and reopen tests, PostgreSQL authority/checkpoint integrations, selected journal recovery and bounded TLA+ models. | Cross-store atomicity, full crash/power-loss recovery, distributed failover, multi-primary consistency, durable plan completion and bounded distributed revocation propagation are not proven. |
+| **13. Lifecycle termination and cleanup** | The lifecycle controller can stop a session and reject later operations that traverse the controller. | This does not stop direct bypass paths, prove cancellation of in-flight external work, or provide comprehensive distributed capability/session cleanup and recovery semantics. |
 
-## Current security boundary
+This matrix distinguishes **selected implementation** from **complete lifecycle enforcement**. Existing components are not automatically one integrated end-to-end security boundary.
 
-PACA protects only operations that actually traverse the configured trusted PACA path. The host, broker, identity verifier, policy configuration, stores, credentials and resource adapters remain part of the trusted computing base.
+## Failure-oriented validation required for completion
 
-The repository does **not yet establish**:
+The following ten scenarios are mandatory validation objectives. They are **not represented here as already completed or passing**. Each must be implemented as a reproducible test, and any reproduced weakness must be fixed with a regression test and updated residual-risk record.
 
-- complete mediation of every agent, host, framework, memory, subprocess, network or provider path;
-- full identity-provider integration (discovery, introspection and immediate token revocation), workload attestation, managed key custody, DPoP/mTLS binding or distributed replay prevention;
-- remote SaaS/provider write enforcement or destination-side conditional commit fencing;
-- cross-store atomicity, multi-primary consensus, distributed revocation or proven failover recovery;
-- universal tenant isolation against hostile workloads or a complete OS/container escape resistance guarantee;
-- independent security certification, a completed live-agent comparative evaluation or production operational assurance.
+1. **Revocation during an executing operation.** Define the authorization/commit linearization point and test revocation racing before, at and after the protected destination commit. Do not claim that a completed external effect can be retroactively cancelled.
+2. **Database and authority-registry interruption.** Interrupt the authority store during authorization, quota consumption, revocation lookup and commit preparation. Protected actions must fail closed when current authority cannot be established; stale permissive fallback is unacceptable.
+3. **Process termination during authorization and resource commits.** Kill the worker, broker or runtime before and after each relevant commit boundary. Distinguish “not committed” from “outcome unknown”; retries must not silently duplicate effects.
+4. **Stale or inconsistent provenance after restart.** Restore or corrupt memory values, lineage records, authority state and checkpoints independently. Missing, mismatched or stale provenance must not be promoted to trusted data.
+5. **Concurrent capability reuse.** Race multiple threads, processes and workers using one-use capabilities or commit permits. Verify the at-most-once property at the authoritative resource boundary, not only in one process-local lock.
+6. **Hostile cross-tenant access.** Test concurrent reads, writes, searches, delegation, messages, checkpoint restoration and resource commits using adversarial tenant identities and shared identifiers.
+7. **Direct tool and connector bypasses.** Exercise raw Python tools, framework APIs, alternate executors, subprocesses, filesystem calls, SQL/database handles, network clients and provider SDKs. For every protected path, prove that deployment permissions prevent bypass or explicitly exclude that path from the supported security boundary.
+8. **Broker and worker failure.** Test broker termination, worker termination, socket replacement, stale sessions, peer-identity mismatch, partial request handling and retry. Failure must not redirect an operation around the mediator.
+9. **Partial failures across PostgreSQL and SQLite.** Inject failures between writes and commits in each store. Specify authoritative state, consistency rules and reconciliation behaviour; do not assume a distributed transaction exists.
+10. **Recovery without unauthorized effects or lost audit evidence.** Restart and reconcile after ambiguous commits, partial writes, duplicate delivery and interrupted audit persistence. Recovery must not restore revoked authority, replay prohibited effects or silently discard security-relevant evidence.
 
-Direct calls to raw framework tools, stores, databases, subprocesses, network clients or provider SDKs can bypass adapters unless the deployment removes those paths through independently enforced process, credential, network and operating-system boundaries.
+Tests must observe the protected sink and actual side effects, not only policy decisions or model refusals. Where a claim depends on OS identities, process separation, databases or provider commit semantics, mocked unit tests alone are insufficient.
+
+## Definition of a complete PACA++ New prototype
+
+PACA++ New may be described as a **complete prototype for its declared supported scope** only when all of the following are evidenced:
+
+- Every lifecycle stage above has a maintained threat model, asset and trust-boundary inventory, enforcement owner, failure behaviour and explicit supported/unsupported path list.
+- Identity, tenant, task, purpose, policy and provenance context are derived from trusted sources and remain bound across the lifecycle; agent-controlled fields cannot establish their own authority.
+- Every consequential operation in the declared protected scope traverses an enforced authorization and resource-side commit boundary. Unsupported paths are explicitly excluded and cannot retain credentials or permissions that bypass the boundary.
+- Memory, planning, tool use, delegation, communication, execution and resource effects are integrated rather than implemented as disconnected demonstrations.
+- The ten failure-oriented scenarios have reproducible evidence, regression coverage and documented outcomes, including indeterminate external-commit outcomes.
+- Tenant isolation, revocation, replay prevention, recovery and audit integrity are validated at the actual process, storage and resource boundaries relevant to the claim.
+- Supported framework and connector integrations are tested through their real mediated paths, with direct-bypass negative controls.
+- An independent adversarial review and reproducible evaluation report document attack success, unauthorized effects, benign task completion, false denials, latency, recovery behaviour and residual risks.
+
+Completeness is bounded by the declared integrations and threat model. It does not mean universal protection of every possible agent, framework, host or provider. Production readiness, certification, compliance or comparative superiority must not be claimed without separate evidence.
 
 ## Quick start: local validation
 
@@ -49,9 +76,9 @@ python -m pytest -q
 
 The lifecycle example is deterministic and offline. It uses local stores and demonstration credentials; it does not call a live LLM or provider and is not a production deployment recipe.
 
-## Engineering and assurance
+## Engineering and assurance references
 
-- [Security readiness status and completion gates](docs/ENTERPRISE_READINESS_STATUS.md) — authoritative current assessment of implemented controls, evidence, blockers and production gates.
+- [Latest stored security readiness assessment (2 December 2026; refresh required)](docs/ENTERPRISE_READINESS_STATUS.md) — implementation, evidence and completion gates; its assessment date predates this README review.
 - [Architecture specification](docs/ARCHITECTURE_SPECIFICATION.md) — target architecture, trust boundaries and security invariants; proposed architecture is not implementation evidence.
 - [Agent lifecycle enforcement](docs/AGENT_LIFECYCLE_ENFORCEMENT.md) — exact enforcement coverage and bypass limits.
 - [Security semantics](docs/SECURITY_SEMANTICS.md) — authority, provenance, revocation and resource-commit contracts.
@@ -61,7 +88,9 @@ The lifecycle example is deterministic and offline. It uses local stores and dem
 - [Linux broker deployment](docs/UNIX_BROKER_DEPLOYMENT.md) — local broker process model and limits.
 - [OIDC workload identity verification](docs/OIDC_WORKLOAD_IDENTITY.md) — optional signed access-token verifier, configuration and trust boundaries.
 - [Repository security configuration](docs/REPOSITORY_SECURITY_CONFIGURATION.md) — branch, tag and release-governance actions requiring an administrator.
-- [Historical research/evaluation records](docs/RESEARCH_PROTOTYPE_STATUS.md) — retained evidence snapshot; not the current product roadmap.
+- [Historical research/evaluation records](docs/RESEARCH_PROTOTYPE_STATUS.md) — retained evidence snapshot; not the current completion authority.
+
+**Repository baseline checked 2 January 2027:** the README's governance status and latest CI evidence must be refreshed against the live repository before release; do not infer protection or passing checks from older commits.
 
 **Repository identity:** This README describes only PACA-Plus-Plus-New. Do not transfer code, test results, deployment claims or security evidence from another similarly named repository into this repository's assurance case.
 
@@ -77,7 +106,8 @@ The lifecycle example is deterministic and offline. It uses local stores and dem
 - [NIST AI RMF 1.0](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf) — the risk-management functions GOVERN, MAP, MEASURE and MANAGE.
 - [NIST AI 600-1, Generative AI Profile](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence) — the Generative AI companion profile to AI RMF 1.0.
 - [NIST AI 100-2 E2025](https://csrc.nist.gov/pubs/ai/100/2/e2025/final) — published adversarial-machine-learning taxonomy and terminology.
-- [NIST SP 2400-102 E2026, Initial Public Draft](https://csrc.nist.gov/pubs/sp/2400/102/e2026/ipd) — published 9 November 2026; its public-comment period runs through 18 December 2026. It is a **draft**, not a final publication, and is tracked as emerging guidance rather than treated as a settled requirement.
+- [NIST SP 2400-102 E2026, Initial Public Draft](https://csrc.nist.gov/pubs/sp/2400/102/e2026/ipd) — published 9 November 2026; its public-comment period closed on 18 December 2026. It remains a **draft**, not a final publication.
+- NIST IR 8605 and IR 8605A initial public drafts, released in December 2026, should be tracked as emerging draft material only; do not treat them as final requirements or claim conformance.
 
 ### How to read the mappings
 
