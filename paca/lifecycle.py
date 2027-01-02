@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import NoReturn, TypeVar
 
+from .lifecycle_ledger import LifecycleEffectLedger, LifecycleLedgerError
 from .runtime import ACTIONS, Request
 
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
