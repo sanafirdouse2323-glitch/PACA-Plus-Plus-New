@@ -12,7 +12,6 @@ import math
 import os
 import re
 import sqlite3
-from contextlib import closing
 from pathlib import Path
 from typing import Protocol
 
@@ -91,7 +90,7 @@ class SQLiteLifecycleEffectLedger:
 
     def _initialise(self) -> None:
         try:
-            with closing(self._connect()) as connection:
+            with contextlib.closing(self._connect()) as connection:
                 connection.execute("PRAGMA journal_mode=WAL")
                 connection.execute("BEGIN IMMEDIATE")
                 try:
