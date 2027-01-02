@@ -649,3 +649,33 @@ def test_postgres_resource_read_and_write_receipts_are_shared_and_replay_safe(
         )
 
     assert env["registry_b"].usage(authority_id)[0] == 2
+
+
+def test_postgres_lifecycle_replay_ledger_serializes_claims_across_clients():
+    from paca.postgres_authority import PostgresLifecycleEffectLedger
+
+    env = _environment()
+    ledger_a = PostgresLifecycleEffectLedger(env["registry_a"])
+    ledger_b = PostgresLifecycleEffectLedger(env["registry_b"])
+    digest = hashlib.sha256(("lifecycle-" + uuid.uuid4().hex).encode()).hexdigest()
+    before = ledger_a.receipt_count()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(
+            pool.map(
+                lambda item: item[0].claim(
+                    digest=digest,
+                    session_id=item[1],
+                    action="write_file",
+                    created_at=1_000.0,
+                ),
+                (
+                    (ledger_a, "session-a"),
+                    (ledger_b, "session-b"),
+                ),
+            )
+        )
+
+    assert sorted(results) == [False, True]
+    assert ledger_a.receipt_count() == before + 1
+    assert ledger_b.receipt_count() == before + 1

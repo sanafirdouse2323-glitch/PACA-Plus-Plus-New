@@ -199,4 +199,31 @@ These are deterministic reference tests, not an independent penetration test, pr
 
 ---
 
+## Durable lifecycle effect replay receipts
+
+The lifecycle controller can use an optional effect ledger to retain one-use request-digest claims before an authorized effect is executed.
+
+- `SQLiteLifecycleEffectLedger` provides file-backed, restart-safe receipts for cooperating processes on one host.
+- `PostgresLifecycleEffectLedger` uses an existing `PostgresAuthorityRegistry` and its shared primary. A PostgreSQL table lock serializes claim and capacity checks across independent clients; a primary-key constraint prevents duplicate digest claims.
+- Both ledgers are opt-in, append-only and fail closed on storage errors or capacity exhaustion. The same ledger and capacity policy must be configured by every cooperating controller.
+- PostgreSQL support is limited to clients using the same primary. It does not establish multi-primary consensus, rollback-safe failover, or atomicity with a remote provider effect. A receipt is a pre-effect claim, not proof that the effect committed.
+
+Example for an application already using the PostgreSQL authority backend:
+
+```python
+import os
+
+from paca.lifecycle import LifecycleSecurityController
+from paca.postgres_authority import (
+    PostgresAuthorityRegistry,
+    PostgresLifecycleEffectLedger,
+)
+
+registry = PostgresAuthorityRegistry(os.environ["PACA_POSTGRES_DSN"])
+ledger = PostgresLifecycleEffectLedger(registry)
+controller = LifecycleSecurityController(effect_ledger=ledger)
+```
+
+Keep the DSN in trusted deployment configuration, never in model context or logs. Protect database access and retain the database's normal backup/recovery controls. A failover that rolls back committed ledger rows can permit replay; that scenario remains outside the current guarantee.
+
 **Maturity statement:** PAC++ New remains a research prototype. This milestone implements durable local lineage, an authenticated reference capability issuer and registry, mediated reference memory, a custom signed message codec, and two framework adapters. It does not establish complete or production-grade security for an arbitrary LLM-agent lifecycle.

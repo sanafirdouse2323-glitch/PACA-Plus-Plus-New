@@ -45,6 +45,8 @@ credentials or effect payloads.
 
 The lifecycle controller's in-memory one-use request-digest cache remains bounded and process-local. An optional `SQLiteLifecycleEffectLedger` can additionally persist digest claims across controller restarts and serialize cooperating processes on one host using a unique digest constraint and an immediate SQLite transaction. It is opt-in: every cooperating controller must use the same protected file-backed ledger. Receipts are never evicted, and capacity or storage failures reject further claims. This is not distributed consensus, multi-host replay protection, or a destination-issued commit receipt. The tool manifest digest is capability-pinned; the generic Python executor callable remains trusted host configuration and is not independently hashed by the controller. Evaluation must test executor substitution and must not treat these mechanisms as host isolation. The controller's `session_id` is local audit context and is not carried in the authenticated request/transport; test the host-side mapping from authenticated workload identity to session context.
 
+For cooperating hosts that already share a PostgresAuthorityRegistry primary, PostgresLifecycleEffectLedger(registry) provides the same claim interface over a PostgreSQL table. Claims and capacity checks are serialized across independent clients on that primary. Configure the same ledger in every host's lifecycle controller. This does not establish multi-primary consensus, rollback-safe failover, or atomicity with remote provider effects.
+
 A minimal opt-in configuration is:
 
 ```python

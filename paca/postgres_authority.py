@@ -21,6 +21,7 @@ from contextlib import closing
 from typing import Any
 
 from .authority_runtime import AuthorityRegistryError, SQLiteAuthorityRegistry
+from .lifecycle_ledger import LifecycleLedgerError
 
 _LOCK_ID = 0x5041434155544852
 
@@ -429,4 +430,195 @@ class PostgresAuthorityRegistry(SQLiteAuthorityRegistry):
             # schema-initialization error when the connection has already failed.
 
 
-__all__ = ["PostgresAuthorityRegistry"]
+_LIFECYCLE_LEDGER_LOCK_ID = 0x504143414C454447
+
+
+class PostgresLifecycleEffectLedger:
+    """Durable shared-primary replay receipts for cooperating agent hosts."""
+
+    def __init__(
+        self,
+        registry: PostgresAuthorityRegistry,
+        *,
+        max_receipts: int = 1_000_000,
+    ) -> None:
+        if not isinstance(registry, PostgresAuthorityRegistry):
+            raise TypeError("registry must be a PostgresAuthorityRegistry")
+        if (
+            isinstance(max_receipts, bool)
+            or not isinstance(max_receipts, int)
+            or not 128 <= max_receipts <= 10_000_000
+        ):
+            raise ValueError("max_receipts must be between 128 and 10000000")
+        self._registry = registry
+        self.max_receipts = max_receipts
+        self._initialise()
+
+    def _initialise(self) -> None:
+        try:
+            with closing(self._registry._connect()) as connection:
+                connection.execute(
+                    f"SELECT pg_advisory_lock({_LIFECYCLE_LEDGER_LOCK_ID})"
+                )
+                connection.execute("BEGIN")
+                try:
+                    marker = connection.execute(
+                        "SELECT value FROM paca_authority_meta "
+                        "WHERE key='lifecycle_effect_ledger_schema_version'"
+                    ).fetchone()
+                    table = connection.execute(
+                        "SELECT to_regclass('paca_lifecycle_effect_receipts') AS receipts"
+                    ).fetchone()
+                    if marker is None:
+                        if table is not None and table["receipts"]:
+                            raise LifecycleLedgerError(
+                                "PostgreSQL lifecycle receipt table exists without its schema marker"
+                            )
+                        connection.execute(
+                            "CREATE TABLE paca_lifecycle_effect_receipts ("
+                            "request_digest TEXT PRIMARY KEY NOT NULL "
+                            "CHECK(length(request_digest)=64),"
+                            "session_id TEXT NOT NULL,"
+                            "action TEXT NOT NULL,"
+                            "claimed_at DOUBLE PRECISION NOT NULL)"
+                        )
+                        connection.execute(
+                            "INSERT INTO paca_authority_meta(key,value) "
+                            "VALUES('lifecycle_effect_ledger_schema_version','1')"
+                        )
+                    elif (
+                        marker["value"] != "1" or table is None or not table["receipts"]
+                    ):
+                        raise LifecycleLedgerError(
+                            "PostgreSQL lifecycle receipt schema is missing or unsupported; refusing to recreate state"
+                        )
+                    else:
+                        columns = {
+                            row["column_name"]
+                            for row in connection.execute(
+                                "SELECT column_name FROM information_schema.columns "
+                                "WHERE table_schema=current_schema() "
+                                "AND table_name='paca_lifecycle_effect_receipts'"
+                            ).fetchall()
+                        }
+                        if (
+                            not {
+                                "request_digest",
+                                "session_id",
+                                "action",
+                                "claimed_at",
+                            }
+                            <= columns
+                        ):
+                            raise LifecycleLedgerError(
+                                "PostgreSQL lifecycle receipt schema is incomplete"
+                            )
+                        primary_key_columns = [
+                            row["column_name"]
+                            for row in connection.execute(
+                                "SELECT kcu.column_name "
+                                "FROM information_schema.table_constraints AS tc "
+                                "JOIN information_schema.key_column_usage AS kcu "
+                                "ON tc.constraint_name=kcu.constraint_name "
+                                "AND tc.table_schema=kcu.table_schema "
+                                "AND tc.table_name=kcu.table_name "
+                                "WHERE tc.table_schema=current_schema() "
+                                "AND tc.table_name='paca_lifecycle_effect_receipts' "
+                                "AND tc.constraint_type='PRIMARY KEY' "
+                                "ORDER BY kcu.ordinal_position"
+                            ).fetchall()
+                        ]
+                        if primary_key_columns != ["request_digest"]:
+                            raise LifecycleLedgerError(
+                                "PostgreSQL lifecycle receipt digest uniqueness is missing"
+                            )
+                    connection.commit()
+                except Exception:
+                    connection.rollback()
+                    raise
+        except LifecycleLedgerError:
+            raise
+        except Exception as exc:
+            raise LifecycleLedgerError(
+                "could not initialize PostgreSQL lifecycle replay ledger"
+            ) from exc
+
+    def claim(
+        self,
+        *,
+        digest: str,
+        session_id: str,
+        action: str,
+        created_at: float,
+    ) -> bool:
+        """Atomically claim a digest across clients on the same PostgreSQL primary."""
+        if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            raise ValueError("digest must be a lowercase SHA-256 hexadecimal value")
+        if not isinstance(session_id, str) or not session_id or "\x00" in session_id:
+            raise ValueError("session_id must be a non-empty NUL-free string")
+        if not isinstance(action, str) or not action or "\x00" in action:
+            raise ValueError("action must be a non-empty NUL-free string")
+        if (
+            isinstance(created_at, bool)
+            or not isinstance(created_at, (int, float))
+            or not math.isfinite(float(created_at))
+            or created_at < 0
+        ):
+            raise ValueError("created_at must be a finite non-negative timestamp")
+        try:
+            with closing(self._registry._connect()) as connection:
+                connection.execute("BEGIN")
+                try:
+                    connection.execute(
+                        "LOCK TABLE paca_lifecycle_effect_receipts "
+                        "IN SHARE ROW EXCLUSIVE MODE"
+                    )
+                    existing = connection.execute(
+                        "SELECT 1 FROM paca_lifecycle_effect_receipts "
+                        "WHERE request_digest=?",
+                        (digest,),
+                    ).fetchone()
+                    if existing is not None:
+                        connection.commit()
+                        return False
+                    row = connection.execute(
+                        "SELECT COUNT(*) AS receipt_count "
+                        "FROM paca_lifecycle_effect_receipts"
+                    ).fetchone()
+                    if int(row["receipt_count"]) >= self.max_receipts:
+                        raise LifecycleLedgerError(
+                            "PostgreSQL lifecycle replay ledger capacity is exhausted"
+                        )
+                    connection.execute(
+                        "INSERT INTO paca_lifecycle_effect_receipts "
+                        "(request_digest,session_id,action,claimed_at) VALUES(?,?,?,?)",
+                        (digest, session_id, action, float(created_at)),
+                    )
+                    connection.commit()
+                    return True
+                except Exception:
+                    connection.rollback()
+                    raise
+        except LifecycleLedgerError:
+            raise
+        except Exception as exc:
+            raise LifecycleLedgerError(
+                "PostgreSQL lifecycle replay claim failed"
+            ) from exc
+
+    def receipt_count(self) -> int:
+        """Return the number of retained shared-primary receipts."""
+        try:
+            with closing(self._registry._connect()) as connection:
+                row = connection.execute(
+                    "SELECT COUNT(*) AS receipt_count "
+                    "FROM paca_lifecycle_effect_receipts"
+                ).fetchone()
+                return int(row["receipt_count"])
+        except Exception as exc:
+            raise LifecycleLedgerError(
+                "could not read PostgreSQL lifecycle replay ledger"
+            ) from exc
+
+
+__all__ = ["PostgresAuthorityRegistry", "PostgresLifecycleEffectLedger"]
