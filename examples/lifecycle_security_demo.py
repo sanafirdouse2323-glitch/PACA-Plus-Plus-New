@@ -30,13 +30,13 @@ from paca.contracts import (
     validate_message,
 )
 from paca.durable import SQLiteProvenanceRepository
-from paca.lifecycle_ledger import SQLiteLifecycleEffectLedger
 from paca.lifecycle import (
     LifecyclePhase,
     LifecycleSecurityController,
     LifecycleSecurityError,
     LifecycleSecurityPolicy,
 )
+from paca.lifecycle_ledger import SQLiteLifecycleEffectLedger
 from paca.memory import (
     HMACAgentMessageCodec,
     MemoryAccessDenied,
