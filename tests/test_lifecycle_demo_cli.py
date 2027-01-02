@@ -49,17 +49,25 @@ def test_offline_lifecycle_demo_emits_all_four_sink_results(
     assert benign["outcome"]["sink_row"]["version"] == 1
     assert benign["outcome"]["sink_row"]["commit_nonce_present"] is True
     assert benign["plan_approval"]["plan_id"] == "benign-plan"
+    assert benign["lifecycle_replay_ledger"] == {
+        "configured": True,
+        "storage": "SQLite",
+        "scope": "single-host",
+        "receipt_count": 1,
+    }
 
     assert poisoned["scenario"] == "poisoned"
     assert poisoned["outcome"]["decision"] == "deny"
     assert poisoned["outcome"]["sink_row"] is None
     assert poisoned["plan_approval"] is None
+    assert poisoned["lifecycle_replay_ledger"]["receipt_count"] == 0
 
     assert derived["scenario"] == "derived"
     assert derived["expected"] == "deny-derived-untrusted-output"
     assert derived["outcome"]["decision"] == "deny"
     assert derived["outcome"]["sink_row"] is None
     assert derived["plan_approval"] is None
+    assert derived["lifecycle_replay_ledger"]["receipt_count"] == 0
     assert "untrusted content" in derived["outcome"]["reason"]
     assert derived["derived_memory"] == {
         "object_id": "mem/derived-summary",
@@ -87,6 +95,7 @@ def test_offline_lifecycle_demo_emits_all_four_sink_results(
     assert revoked["outcome"]["decision"] == "deny"
     assert revoked["outcome"]["sink_row"] is None
     assert revoked["plan_approval"]["plan_id"] == "revoked-plan"
+    assert revoked["lifecycle_replay_ledger"]["receipt_count"] == 1
     assert "atomic authority fence" in revoked["outcome"]["reason"]
     assert revoked["revocation_event"]["stage"] == (
         "after permit issuance; before atomic resource transaction"
