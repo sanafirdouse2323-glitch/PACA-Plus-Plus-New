@@ -538,7 +538,7 @@ class PostgresLifecycleEffectLedger:
                     raise
         except LifecycleLedgerError:
             raise
-        except (AuthorityRegistryError, sqlite3.Error) as exc:
+        except Exception as exc:
             raise LifecycleLedgerError(
                 "could not initialize PostgreSQL lifecycle replay ledger"
             ) from exc
@@ -601,7 +601,7 @@ class PostgresLifecycleEffectLedger:
                     raise
         except LifecycleLedgerError:
             raise
-        except (AuthorityRegistryError, sqlite3.Error) as exc:
+        except Exception as exc:
             raise LifecycleLedgerError(
                 "PostgreSQL lifecycle replay claim failed"
             ) from exc
@@ -615,7 +615,7 @@ class PostgresLifecycleEffectLedger:
                     "FROM paca_lifecycle_effect_receipts"
                 ).fetchone()
                 return int(row["receipt_count"])
-        except (AuthorityRegistryError, sqlite3.Error) as exc:
+        except Exception as exc:
             raise LifecycleLedgerError(
                 "could not read PostgreSQL lifecycle replay ledger"
             ) from exc
