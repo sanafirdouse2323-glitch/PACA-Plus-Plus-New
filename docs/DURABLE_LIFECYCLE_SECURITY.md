@@ -211,13 +211,15 @@ The lifecycle controller can use an optional effect ledger to retain one-use req
 Example for an application already using the PostgreSQL authority backend:
 
 ```python
+import os
+
 from paca.lifecycle import LifecycleSecurityController
 from paca.postgres_authority import (
     PostgresAuthorityRegistry,
     PostgresLifecycleEffectLedger,
 )
 
-registry = PostgresAuthorityRegistry(POSTGRES_DSN)
+registry = PostgresAuthorityRegistry(os.environ["PACA_POSTGRES_DSN"])
 ledger = PostgresLifecycleEffectLedger(registry)
 controller = LifecycleSecurityController(effect_ledger=ledger)
 ```
