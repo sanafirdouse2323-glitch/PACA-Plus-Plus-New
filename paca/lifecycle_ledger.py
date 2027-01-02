@@ -65,7 +65,6 @@ class SQLiteLifecycleEffectLedger:
         self._prepare_database_file()
         self._initialise()
 
-
     def _prepare_database_file(self) -> None:
         """Create the ledger file securely once; later opens must never recreate it."""
         flags = os.O_CREAT | os.O_EXCL | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
@@ -94,6 +93,7 @@ class SQLiteLifecycleEffectLedger:
                 raise LifecycleLedgerError(
                     "could not restrict lifecycle replay ledger file permissions"
                 ) from exc
+            # Non-POSIX filesystems require deployment ACLs.
 
     def _connect(self) -> sqlite3.Connection:
         uri = f"file:{urllib.parse.quote(self.database, safe='/')}?mode=rw"
@@ -126,9 +126,6 @@ class SQLiteLifecycleEffectLedger:
                 except Exception:
                     connection.rollback()
                     raise
-            with contextlib.suppress(OSError):
-                # Non-POSIX filesystems require deployment ACLs.
-                os.chmod(self.database, 0o600)
         except sqlite3.Error as exc:
             raise LifecycleLedgerError(
                 "could not initialize lifecycle replay ledger"
