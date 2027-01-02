@@ -179,14 +179,18 @@ class LifecycleSecurityController:
         *,
         clock: Callable[[], float] = time.time,
         audit_sink: Callable[[LifecycleAuditEvent], None] | None = None,
+        effect_ledger: LifecycleEffectLedger | None = None,
     ) -> None:
         if not callable(clock):
             raise TypeError("clock must be callable")
         if audit_sink is not None and not callable(audit_sink):
             raise TypeError("audit_sink must be callable")
+        if effect_ledger is not None and not callable(effect_ledger.claim):
+            raise TypeError("effect_ledger must provide a callable claim method")
         self.policy = policy or LifecycleSecurityPolicy()
         self._clock = clock
         self._audit_sink = audit_sink
+        self._effect_ledger = effect_ledger
         self._events: deque[LifecycleAuditEvent] = deque(
             maxlen=self.policy.max_audit_events
         )
@@ -901,6 +905,25 @@ class LifecycleSecurityController:
                     request,
                     "in-memory committed-effect receipt capacity is exhausted; refusing further effects",
                 )
+            if self._effect_ledger is not None:
+                try:
+                    claimed = self._effect_ledger.claim(
+                        digest=digest,
+                        session_id=session.session_id if session is not None else "",
+                        action=request.action,
+                        created_at=float(self._clock()),
+                    )
+                except LifecycleLedgerError as exc:
+                    self._reject(
+                        request,
+                        "durable lifecycle replay ledger failed closed: "
+                        + type(exc).__name__,
+                    )
+                if not claimed:
+                    self._reject(
+                        request,
+                        "effect request digest has already been committed in durable replay ledger",
+                    )
             self._used_effects.add(digest)
             self._emit(
                 LifecyclePhase.COMMIT,
