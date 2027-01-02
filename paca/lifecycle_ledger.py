@@ -13,7 +13,6 @@ import os
 import re
 import sqlite3
 from pathlib import Path
-from typing import Protocol
 
 
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
@@ -21,19 +20,6 @@ _DIGEST = re.compile(r"^[0-9a-f]{64}$")
 
 class LifecycleLedgerError(RuntimeError):
     """Durable lifecycle receipt storage failed or exhausted its safe capacity."""
-
-
-class LifecycleEffectLedger(Protocol):
-    """Minimal durable receipt interface required by the lifecycle controller."""
-
-    def claim(
-        self,
-        *,
-        digest: str,
-        session_id: str,
-        action: str,
-        created_at: float,
-    ) -> bool: ...
 
 
 class SQLiteLifecycleEffectLedger:
@@ -193,7 +179,6 @@ class SQLiteLifecycleEffectLedger:
 
 
 __all__ = [
-    "LifecycleEffectLedger",
     "LifecycleLedgerError",
     "SQLiteLifecycleEffectLedger",
 ]
