@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import NoReturn, TypeVar
 
-from .lifecycle_ledger import LifecycleEffectLedger, LifecycleLedgerError
+from .lifecycle_ledger import LifecycleLedgerError
 from .runtime import ACTIONS, Request
 
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
@@ -180,13 +180,15 @@ class LifecycleSecurityController:
         *,
         clock: Callable[[], float] = time.time,
         audit_sink: Callable[[LifecycleAuditEvent], None] | None = None,
-        effect_ledger: LifecycleEffectLedger | None = None,
+        effect_ledger: object | None = None,
     ) -> None:
         if not callable(clock):
             raise TypeError("clock must be callable")
         if audit_sink is not None and not callable(audit_sink):
             raise TypeError("audit_sink must be callable")
-        if effect_ledger is not None and not callable(effect_ledger.claim):
+        if effect_ledger is not None and not callable(
+            getattr(effect_ledger, "claim", None)
+        ):
             raise TypeError("effect_ledger must provide a callable claim method")
         self.policy = policy or LifecycleSecurityPolicy()
         self._clock = clock
@@ -908,7 +910,13 @@ class LifecycleSecurityController:
                 )
             if self._effect_ledger is not None:
                 try:
-                    claimed = self._effect_ledger.claim(
+                    claim = getattr(self._effect_ledger, "claim", None)
+                    if not callable(claim):
+                        self._reject(
+                            request,
+                            "durable lifecycle replay ledger has no callable claim method",
+                        )
+                    claimed = claim(
                         digest=digest,
                         session_id=session.session_id if session is not None else "",
                         action=request.action,
