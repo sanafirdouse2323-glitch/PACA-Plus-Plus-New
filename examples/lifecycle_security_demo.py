@@ -30,6 +30,7 @@ from paca.contracts import (
     validate_message,
 )
 from paca.durable import SQLiteProvenanceRepository
+from paca.lifecycle_ledger import SQLiteLifecycleEffectLedger
 from paca.lifecycle import (
     LifecyclePhase,
     LifecycleSecurityController,
@@ -534,6 +535,9 @@ def _run_scenario(
     child_lineage = child.capability.authority_lineage
     if child_lineage is None:
         raise RuntimeError("delegated capability lost immutable authority lineage")
+    lifecycle_ledger = SQLiteLifecycleEffectLedger(
+        state_dir / "lifecycle-effects.sqlite3"
+    )
     worker_lifecycle = LifecycleSecurityController(
         LifecycleSecurityPolicy(
             allowed_actions=frozenset({"write_file"}),
@@ -541,6 +545,7 @@ def _run_scenario(
             require_approved_plan=True,
         ),
         clock=clock,
+        effect_ledger=lifecycle_ledger,
     )
     worker_lifecycle.start_session(
         session_id=worker_identity.session_id,
@@ -737,6 +742,12 @@ def _run_scenario(
         "revocation_event": revocation_event,
         "sender_lifecycle_events": _event_rows(sender_lifecycle),
         "worker_lifecycle_events": _event_rows(worker_lifecycle),
+        "lifecycle_replay_ledger": {
+            "configured": True,
+            "storage": "SQLite",
+            "scope": "single-host",
+            "receipt_count": lifecycle_ledger.receipt_count(),
+        },
     }
 
 
@@ -779,6 +790,7 @@ def main() -> int:
                     "The connector identity and integrity labels are trusted host configuration.",
                     "The example uses HMAC capability/message demonstration keys and a permissive memory metadata callback.",
                     "Parent and worker sessions are derived from signed Ed25519 identity-context fixtures; the ephemeral host key and deterministic credential digests do not provide real OIDC, workload attestation, key custody or rotation.",
+                    "The optional lifecycle replay ledger is file-backed SQLite for one-host restart/duplicate protection; it is not multi-host consensus or a destination commit receipt.",
                     "The SQLite resource is a local logical sink, not a real filesystem or remote provider.",
                     "The revocation case uses deterministic fault injection immediately before the registry transaction; it is not a distributed revocation-propagation experiment.",
                     "The runtime checks apply only to operations routed through the configured PACA adapters.",
