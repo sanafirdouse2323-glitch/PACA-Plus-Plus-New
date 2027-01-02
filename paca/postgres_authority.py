@@ -620,6 +620,4 @@ class PostgresLifecycleEffectLedger:
                 "could not read PostgreSQL lifecycle replay ledger"
             ) from exc
 
-
-
 __all__ = ["PostgresAuthorityRegistry", "PostgresLifecycleEffectLedger"]
