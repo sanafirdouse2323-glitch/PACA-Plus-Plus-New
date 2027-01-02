@@ -10,9 +10,9 @@ from __future__ import annotations
 import contextlib
 import math
 import os
+import pathlib
 import re
 import sqlite3
-from pathlib import Path
 
 
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
@@ -57,7 +57,7 @@ class SQLiteLifecycleEffectLedger:
             or timeout <= 0
         ):
             raise ValueError("timeout must be a positive finite number")
-        self.database = Path(raw).expanduser().resolve()
+        self.database = pathlib.Path(raw).expanduser().resolve()
         self.max_receipts = max_receipts
         self.timeout = float(timeout)
         self.database.parent.mkdir(parents=True, exist_ok=True)
