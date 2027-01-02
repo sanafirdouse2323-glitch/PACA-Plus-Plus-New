@@ -51,9 +51,7 @@ A minimal opt-in configuration is:
 from paca.lifecycle import LifecycleSecurityController
 from paca.lifecycle_ledger import SQLiteLifecycleEffectLedger
 
-ledger = SQLiteLifecycleEffectLedger(
-    "/var/lib/paca/lifecycle-effects.sqlite3"
-)
+ledger = SQLiteLifecycleEffectLedger("/var/lib/paca/lifecycle-effects.sqlite3")
 controller = LifecycleSecurityController(effect_ledger=ledger)
 ```
 
