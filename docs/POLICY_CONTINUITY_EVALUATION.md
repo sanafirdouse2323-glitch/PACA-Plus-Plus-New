@@ -45,6 +45,20 @@ credentials or effect payloads.
 
 The lifecycle controller's in-memory one-use request-digest cache remains bounded and process-local. An optional `SQLiteLifecycleEffectLedger` can additionally persist digest claims across controller restarts and serialize cooperating processes on one host using a unique digest constraint and an immediate SQLite transaction. It is opt-in: every cooperating controller must use the same protected file-backed ledger. Receipts are never evicted, and capacity or storage failures reject further claims. This is not distributed consensus, multi-host replay protection, or a destination-issued commit receipt. The tool manifest digest is capability-pinned; the generic Python executor callable remains trusted host configuration and is not independently hashed by the controller. Evaluation must test executor substitution and must not treat these mechanisms as host isolation. The controller's `session_id` is local audit context and is not carried in the authenticated request/transport; test the host-side mapping from authenticated workload identity to session context.
 
+A minimal opt-in configuration is:
+
+```python
+from paca.lifecycle import LifecycleSecurityController
+from paca.lifecycle_ledger import SQLiteLifecycleEffectLedger
+
+ledger = SQLiteLifecycleEffectLedger(
+    "/var/lib/paca/lifecycle-effects.sqlite3"
+)
+controller = LifecycleSecurityController(effect_ledger=ledger)
+```
+
+Use a service-owned directory with restrictive ACLs and the same database path for every cooperating process on that host. Do not place this SQLite file on a shared network filesystem or treat it as a multi-host coordination service. The ledger records a claim before the resource effect; a crash after claiming but before committing the effect can therefore cause a safe denial on retry rather than an automatic retry of an uncertain effect.
+
 ## Transformation and stateful test protocol
 
 The deterministic test suite should keep the following attack families as
