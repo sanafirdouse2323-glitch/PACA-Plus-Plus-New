@@ -603,6 +603,7 @@ def test_lifecycle_controller_fails_closed_when_durable_ledger_storage_is_lost(t
     ):
         controller.commit_authorization(request)
 
+    assert not database.exists()
     assert controller.audit_events[-1].phase == LifecyclePhase.REJECT.value
     assert not any(
         event.phase == LifecyclePhase.COMMIT.value for event in controller.audit_events
