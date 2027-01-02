@@ -507,6 +507,25 @@ class PostgresLifecycleEffectLedger:
                             raise LifecycleLedgerError(
                                 "PostgreSQL lifecycle receipt schema is incomplete"
                             )
+                        primary_key_columns = [
+                            row["column_name"]
+                            for row in connection.execute(
+                                "SELECT kcu.column_name "
+                                "FROM information_schema.table_constraints AS tc "
+                                "JOIN information_schema.key_column_usage AS kcu "
+                                "ON tc.constraint_name=kcu.constraint_name "
+                                "AND tc.table_schema=kcu.table_schema "
+                                "AND tc.table_name=kcu.table_name "
+                                "WHERE tc.table_schema=current_schema() "
+                                "AND tc.table_name='paca_lifecycle_effect_receipts' "
+                                "AND tc.constraint_type='PRIMARY KEY' "
+                                "ORDER BY kcu.ordinal_position"
+                            ).fetchall()
+                        ]
+                        if primary_key_columns != ["request_digest"]:
+                            raise LifecycleLedgerError(
+                                "PostgreSQL lifecycle receipt digest uniqueness is missing"
+                            )
                     connection.commit()
                 except Exception:
                     connection.rollback()
