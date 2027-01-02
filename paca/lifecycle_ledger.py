@@ -10,7 +10,6 @@ from __future__ import annotations
 import contextlib
 import math
 import os
-import pathlib
 import re
 import sqlite3
 
@@ -57,10 +56,10 @@ class SQLiteLifecycleEffectLedger:
             or timeout <= 0
         ):
             raise ValueError("timeout must be a positive finite number")
-        self.database = pathlib.Path(raw).expanduser().resolve()
+        self.database = os.path.abspath(os.path.expanduser(raw))
         self.max_receipts = max_receipts
         self.timeout = float(timeout)
-        self.database.parent.mkdir(parents=True, exist_ok=True)
+        os.makedirs(os.path.dirname(self.database), exist_ok=True)
         self._initialise()
 
     def _connect(self) -> sqlite3.Connection:
