@@ -110,11 +110,7 @@ class SQLiteLifecycleEffectLedger:
         """Atomically claim a digest; return False if it was already claimed."""
         if not isinstance(digest, str) or _DIGEST.fullmatch(digest) is None:
             raise ValueError("digest must be a lowercase SHA-256 hexadecimal value")
-        if (
-            not isinstance(session_id, str)
-            or not session_id
-            or "\x00" in session_id
-        ):
+        if not isinstance(session_id, str) or not session_id or "\x00" in session_id:
             raise ValueError("session_id must be a non-empty NUL-free string")
         if not isinstance(action, str) or not action or "\x00" in action:
             raise ValueError("action must be a non-empty NUL-free string")
@@ -158,9 +154,7 @@ class SQLiteLifecycleEffectLedger:
         except LifecycleLedgerError:
             raise
         except sqlite3.Error as exc:
-            raise LifecycleLedgerError(
-                "durable lifecycle replay claim failed"
-            ) from exc
+            raise LifecycleLedgerError("durable lifecycle replay claim failed") from exc
 
     def receipt_count(self) -> int:
         """Return the number of retained one-use receipts."""
