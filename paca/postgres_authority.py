@@ -622,4 +622,7 @@ class PostgresLifecycleEffectLedger:
 
 
 
-__all__ = ["PostgresAuthorityRegistry", "PostgresLifecycleEffectLedger"]
+__all__ = [
+    "PostgresAuthorityRegistry",
+    "PostgresLifecycleEffectLedger",
+]
