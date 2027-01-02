@@ -50,7 +50,7 @@ from .memory import (
     TrustedMemoryAdapter,
 )
 from .parser import parse_policy, parse_policy_file, parse_policy_set
-from .postgres_authority import PostgresAuthorityRegistry
+from .postgres_authority import PostgresAuthorityRegistry, PostgresLifecycleEffectLedger
 from .provenance import Arg, Label, LineageNode, ProvenanceGraph, derive
 from .resource_commit import (
     FencedResourceExecutor,
@@ -107,6 +107,7 @@ __all__ = [
     "PolicyEngine",
     "PolicySet",
     "PostgresAuthorityRegistry",
+    "PostgresLifecycleEffectLedger",
     "ProvenanceGraph",
     "ProvenanceRecord",
     "ProvenanceStoreError",
