@@ -5,7 +5,7 @@ This ledger is not a distributed consensus service and is not a destination comm
 receipt. It records that a request digest has been claimed before effect execution.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001 - standard-library-only import block
 
 import contextlib
 import math
