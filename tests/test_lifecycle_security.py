@@ -577,3 +577,37 @@ def test_durable_lifecycle_ledger_fails_closed_at_capacity(tmp_path):
             created_at=1_795_600_999.0,
         )
     assert ledger.receipt_count() == 128
+
+
+def test_lifecycle_controller_fails_closed_when_durable_ledger_storage_is_lost(
+    tmp_path,
+):
+    from paca.lifecycle_ledger import SQLiteLifecycleEffectLedger
+
+    database = tmp_path / "lifecycle-replay.sqlite3"
+    ledger = SQLiteLifecycleEffectLedger(database)
+    controller = LifecycleSecurityController(effect_ledger=ledger)
+    controller.start_session(
+        session_id="session-1",
+        principal="agent-1",
+        tenant="acme",
+        task_id="task-1",
+        purpose="test",
+        policy_epoch=7,
+    )
+    request = _request()
+
+    # Simulate the ledger file disappearing after controller initialization.
+    database.rename(tmp_path / "lifecycle-replay.unavailable")
+    with pytest.raises(
+        LifecycleSecurityError,
+        match="durable lifecycle replay ledger failed closed",
+    ):
+        controller.commit_authorization(request)
+
+    assert not database.exists()
+    assert controller.audit_events[-1].phase == LifecyclePhase.EFFECT.value
+    assert controller.audit_events[-1].decision == "deny"
+    assert not any(
+        event.phase == LifecyclePhase.COMMIT.value for event in controller.audit_events
+    )
