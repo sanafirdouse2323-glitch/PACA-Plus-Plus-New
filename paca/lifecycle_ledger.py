@@ -12,6 +12,8 @@ import math
 import os
 import re
 import sqlite3
+import stat
+import urllib.parse
 
 
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
@@ -60,11 +62,44 @@ class SQLiteLifecycleEffectLedger:
         self.max_receipts = max_receipts
         self.timeout = float(timeout)
         os.makedirs(os.path.dirname(self.database), exist_ok=True)
+        self._prepare_database_file()
         self._initialise()
 
+
+    def _prepare_database_file(self) -> None:
+        """Create the ledger file securely once; later opens must never recreate it."""
+        flags = os.O_CREAT | os.O_EXCL | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+        try:
+            descriptor = os.open(self.database, flags, 0o600)
+        except FileExistsError:
+            try:
+                if not stat.S_ISREG(os.lstat(self.database).st_mode):
+                    raise LifecycleLedgerError(
+                        "lifecycle replay ledger path is not a regular file"
+                    )
+            except OSError as exc:
+                raise LifecycleLedgerError(
+                    "could not inspect lifecycle replay ledger file"
+                ) from exc
+        except OSError as exc:
+            raise LifecycleLedgerError(
+                "could not securely create lifecycle replay ledger file"
+            ) from exc
+        else:
+            os.close(descriptor)
+        try:
+            os.chmod(self.database, 0o600)
+        except OSError as exc:
+            if os.name == "posix":
+                raise LifecycleLedgerError(
+                    "could not restrict lifecycle replay ledger file permissions"
+                ) from exc
+
     def _connect(self) -> sqlite3.Connection:
+        uri = f"file:{urllib.parse.quote(self.database, safe='/')}?mode=rw"
         connection = sqlite3.connect(
-            str(self.database),
+            uri,
+            uri=True,
             timeout=self.timeout,
             isolation_level=None,
         )
