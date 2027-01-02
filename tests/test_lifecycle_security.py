@@ -579,7 +579,9 @@ def test_durable_lifecycle_ledger_fails_closed_at_capacity(tmp_path):
     assert ledger.receipt_count() == 128
 
 
-def test_lifecycle_controller_fails_closed_when_durable_ledger_storage_is_lost(tmp_path):
+def test_lifecycle_controller_fails_closed_when_durable_ledger_storage_is_lost(
+    tmp_path,
+):
     from paca.lifecycle_ledger import SQLiteLifecycleEffectLedger
 
     database = tmp_path / "lifecycle-replay.sqlite3"
