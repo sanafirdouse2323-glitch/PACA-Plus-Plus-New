@@ -495,3 +495,85 @@ def test_arg_and_derived_value_never_gain_trust_from_missing_labels():
 
     combined = Label.join()
     assert combined.integrity == "untrusted"
+
+
+def test_durable_lifecycle_receipt_survives_controller_restart(tmp_path):
+    from paca.lifecycle_ledger import SQLiteLifecycleEffectLedger
+
+    database = tmp_path / "lifecycle-replay.sqlite3"
+    first = LifecycleSecurityController(
+        effect_ledger=SQLiteLifecycleEffectLedger(database)
+    )
+    first.start_session(
+        session_id="session-1",
+        principal="agent-1",
+        tenant="acme",
+        task_id="task-1",
+        purpose="test",
+        policy_epoch=7,
+    )
+    request = _request()
+    first.commit_authorization(request)
+
+    # A new controller and ledger object model a process restart.
+    restarted = LifecycleSecurityController(
+        effect_ledger=SQLiteLifecycleEffectLedger(database)
+    )
+    restarted.start_session(
+        session_id="session-2",
+        principal="agent-1",
+        tenant="acme",
+        task_id="task-1",
+        purpose="test",
+        policy_epoch=7,
+    )
+    with pytest.raises(LifecycleSecurityError, match="durable replay ledger"):
+        restarted.commit_authorization(request)
+
+
+def test_durable_lifecycle_ledger_serializes_duplicate_claims(tmp_path):
+    from paca.lifecycle_ledger import SQLiteLifecycleEffectLedger
+
+    database = tmp_path / "lifecycle-replay.sqlite3"
+    first = SQLiteLifecycleEffectLedger(database)
+    second = SQLiteLifecycleEffectLedger(database)
+    digest = "d" * 64
+
+    assert first.claim(
+        digest=digest,
+        session_id="session-1",
+        action="write_file",
+        created_at=1_795_600_800.0,
+    )
+    assert not second.claim(
+        digest=digest,
+        session_id="session-2",
+        action="write_file",
+        created_at=1_795_600_801.0,
+    )
+    assert first.receipt_count() == 1
+
+
+def test_durable_lifecycle_ledger_fails_closed_at_capacity(tmp_path):
+    from paca.lifecycle_ledger import LifecycleLedgerError, SQLiteLifecycleEffectLedger
+
+    ledger = SQLiteLifecycleEffectLedger(
+        tmp_path / "lifecycle-replay.sqlite3",
+        max_receipts=128,
+    )
+    for index in range(128):
+        digest = f"{index:064x}"
+        assert ledger.claim(
+            digest=digest,
+            session_id="session-capacity",
+            action="write_file",
+            created_at=1_795_600_800.0 + index,
+        )
+    with pytest.raises(LifecycleLedgerError, match="capacity is exhausted"):
+        ledger.claim(
+            digest="f" * 64,
+            session_id="session-capacity",
+            action="write_file",
+            created_at=1_795_600_999.0,
+        )
+    assert ledger.receipt_count() == 128
