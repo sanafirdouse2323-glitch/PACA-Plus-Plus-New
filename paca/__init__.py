@@ -30,6 +30,7 @@ from .durable import (
 from .engine import PolicyEngine
 from .evaluator import evaluate_policy, evaluate_policy_set
 from .filesystem_commit import FilesystemFencedResourceExecutor
+from .lifecycle_ledger import LifecycleLedgerError, SQLiteLifecycleEffectLedger
 from .lifecycle import (
     LifecycleAuditEvent,
     LifecyclePhase,
@@ -91,6 +92,7 @@ __all__ = [
     "LifecycleAuditEvent",
     "LifecyclePhase",
     "LifecycleSecurityController",
+    "LifecycleLedgerError",
     "LifecycleSecurityError",
     "LifecycleSecurityPolicy",
     "LifecycleSession",
@@ -110,6 +112,7 @@ __all__ = [
     "ProvenanceStoreError",
     "ResourceCommitDenied",
     "SQLiteAuthorityRegistry",
+    "SQLiteLifecycleEffectLedger",
     "SQLiteFencedResourceExecutor",
     "SQLiteMemoryValueStore",
     "SQLiteProvenanceRepository",
