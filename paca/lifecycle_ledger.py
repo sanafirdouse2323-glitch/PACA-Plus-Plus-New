@@ -141,7 +141,7 @@ class SQLiteLifecycleEffectLedger:
         ):
             raise ValueError("created_at must be a finite non-negative timestamp")
         try:
-            with closing(self._connect()) as connection:
+            with contextlib.closing(self._connect()) as connection:
                 connection.execute("BEGIN IMMEDIATE")
                 try:
                     existing = connection.execute(
@@ -180,7 +180,7 @@ class SQLiteLifecycleEffectLedger:
     def receipt_count(self) -> int:
         """Return the number of retained one-use receipts."""
         try:
-            with closing(self._connect()) as connection:
+            with contextlib.closing(self._connect()) as connection:
                 row = connection.execute(
                     "SELECT COUNT(*) AS receipt_count "
                     "FROM paca_lifecycle_effect_receipts"
