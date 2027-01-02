@@ -13,8 +13,8 @@ import os
 import re
 import sqlite3
 from contextlib import closing
-from typing import Protocol
 from pathlib import Path
+from typing import Protocol
 
 
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
