@@ -486,7 +486,9 @@ class PostgresLifecycleEffectLedger:
                             "INSERT INTO paca_authority_meta(key,value) "
                             "VALUES('lifecycle_effect_ledger_schema_version','1')"
                         )
-                    elif marker["value"] != "1" or table is None or not table["receipts"]:
+                    elif (
+                        marker["value"] != "1" or table is None or not table["receipts"]
+                    ):
                         raise LifecycleLedgerError(
                             "PostgreSQL lifecycle receipt schema is missing or unsupported; refusing to recreate state"
                         )
@@ -495,15 +497,19 @@ class PostgresLifecycleEffectLedger:
                             row["column_name"]
                             for row in connection.execute(
                                 "SELECT column_name FROM information_schema.columns "
-                                "WHERE table_name='paca_lifecycle_effect_receipts'"
+                                "WHERE table_schema=current_schema() "
+                                "AND table_name='paca_lifecycle_effect_receipts'"
                             ).fetchall()
                         }
-                        if not {
-                            "request_digest",
-                            "session_id",
-                            "action",
-                            "claimed_at",
-                        } <= columns:
+                        if (
+                            not {
+                                "request_digest",
+                                "session_id",
+                                "action",
+                                "claimed_at",
+                            }
+                            <= columns
+                        ):
                             raise LifecycleLedgerError(
                                 "PostgreSQL lifecycle receipt schema is incomplete"
                             )
@@ -548,11 +554,7 @@ class PostgresLifecycleEffectLedger:
         """Atomically claim a digest across clients on the same PostgreSQL primary."""
         if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
             raise ValueError("digest must be a lowercase SHA-256 hexadecimal value")
-        if (
-            not isinstance(session_id, str)
-            or not session_id
-            or "\x00" in session_id
-        ):
+        if not isinstance(session_id, str) or not session_id or "\x00" in session_id:
             raise ValueError("session_id must be a non-empty NUL-free string")
         if not isinstance(action, str) or not action or "\x00" in action:
             raise ValueError("action must be a non-empty NUL-free string")
