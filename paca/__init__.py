@@ -38,6 +38,7 @@ from .lifecycle import (
     LifecycleSecurityPolicy,
     LifecycleSession,
 )
+from .lifecycle_ledger import LifecycleLedgerError, SQLiteLifecycleEffectLedger
 from .memory import (
     HMACAgentMessageCodec,
     MemoryAccessContext,
@@ -91,6 +92,7 @@ __all__ = [
     "LifecycleAuditEvent",
     "LifecyclePhase",
     "LifecycleSecurityController",
+    "LifecycleLedgerError",
     "LifecycleSecurityError",
     "LifecycleSecurityPolicy",
     "LifecycleSession",
@@ -110,6 +112,7 @@ __all__ = [
     "ProvenanceStoreError",
     "ResourceCommitDenied",
     "SQLiteAuthorityRegistry",
+    "SQLiteLifecycleEffectLedger",
     "SQLiteFencedResourceExecutor",
     "SQLiteMemoryValueStore",
     "SQLiteProvenanceRepository",
