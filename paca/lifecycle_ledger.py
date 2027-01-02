@@ -7,12 +7,13 @@ receipt. It records that a request digest has been claimed before effect executi
 
 from __future__ import annotations
 
+import contextlib
 import math
 import os
 import re
 import sqlite3
-from collections.abc import Protocol
 from contextlib import closing
+from typing import Protocol
 from pathlib import Path
 
 
@@ -106,11 +107,9 @@ class SQLiteLifecycleEffectLedger:
                 except Exception:
                     connection.rollback()
                     raise
-            try:
-                os.chmod(self.database, 0o600)
-            except OSError:
+            with contextlib.suppress(OSError):
                 # Non-POSIX filesystems require deployment ACLs.
-                pass
+                os.chmod(self.database, 0o600)
         except sqlite3.Error as exc:
             raise LifecycleLedgerError(
                 "could not initialize lifecycle replay ledger"
